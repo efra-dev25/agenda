@@ -24,19 +24,35 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
+  <script>
+(function () {
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+  let mode = 'system';
+  try { mode = localStorage.getItem('agenda-theme') || 'system'; } catch (_) {}
+  if (!['system','dark','light'].includes(mode)) mode = 'system';
+  function apply() { document.documentElement.dataset.theme = mode === 'system' ? (media.matches ? 'dark' : 'light') : mode; }
+  apply();
+  if (media.addEventListener) media.addEventListener('change', apply); else media.addListener(apply);
+  document.addEventListener('DOMContentLoaded', () => {
+    const select = document.getElementById('theme-select');
+    select.value = mode;
+    select.addEventListener('change', () => { mode = select.value; try { localStorage.setItem('agenda-theme', mode); } catch (_) {} apply(); });
+  });
+})();
+</script>
   <style>
     :root {
-      --gcal-bg: #131314;
-      --gcal-surface: #1e1f20;
-      --gcal-surface-hover: #282a2c;
-      --gcal-surface-active: #333537;
-      --gcal-border: #3c4043;
-      --gcal-grid-line: #2c2d30;
-      --gcal-text: #e3e3e3;
-      --gcal-text-muted: #9aa0a6;
-      --gcal-accent: #8ab4f8;
+      --gcal-bg: var(--theme-131314);
+      --gcal-surface: var(--theme-1e1f20);
+      --gcal-surface-hover: var(--theme-282a2c);
+      --gcal-surface-active: var(--theme-333537);
+      --gcal-border: var(--theme-3c4043);
+      --gcal-grid-line: var(--theme-2c2d30);
+      --gcal-text: var(--theme-e3e3e3);
+      --gcal-text-muted: var(--theme-9aa0a6);
+      --gcal-accent: var(--theme-8ab4f8);
       --gcal-accent-solid: #1a73e8;
-      --gcal-accent-text: #062e6f;
+      --gcal-accent-text: var(--theme-062e6f);
     }
 
     * {
@@ -82,7 +98,7 @@
       border: 1px solid var(--gcal-border);
       border-radius: 8px;
       font-size: 16px;
-      background: #131314;
+      background: var(--theme-131314);
       color: var(--gcal-text);
     }
     .form-group input:focus, .form-group select:focus {
@@ -323,7 +339,7 @@
       right: 0;
       top: 42px;
       width: 220px;
-      background: #282a2c;
+      background: var(--theme-282a2c);
       border: 1px solid var(--gcal-border);
       border-radius: 10px;
       padding: 6px 0;
@@ -345,7 +361,7 @@
       cursor: pointer;
       text-align: left;
     }
-    .view-option:hover { background: #37393b; }
+    .view-option:hover { background: var(--theme-37393b); }
     .view-option.active {
       background: rgba(138, 180, 248, 0.16);
       color: var(--gcal-accent);
@@ -429,7 +445,7 @@
       padding: 0 20px 0 15px;
       border-radius: 16px;
       border: 1px solid rgba(255,255,255,0.08);
-      background: #2b2d30;
+      background: var(--theme-2b2d30);
       color: var(--gcal-text);
       font-size: 0.92rem;
       font-weight: 500;
@@ -441,7 +457,7 @@
       transition: background 0.15s, box-shadow 0.15s;
     }
     .gcal-create-btn:hover {
-      background: #35383c;
+      background: var(--theme-35383c);
       box-shadow: 0 5px 14px rgba(0,0,0,0.55);
     }
     .gcal-plus-icon {
@@ -527,8 +543,8 @@
       transition: background 0.12s;
     }
     .mini-cal-day:hover { background: var(--gcal-surface-hover); }
-    .mini-cal-day.other-month { color: #5f6368; }
-    .mini-cal-day.is-holiday { color: #f28b82; font-weight: 700; }
+    .mini-cal-day.other-month { color: var(--theme-5f6368); }
+    .mini-cal-day.is-holiday { color: var(--theme-f28b82); font-weight: 700; }
     .mini-cal-day.is-today {
       background: var(--gcal-accent);
       color: var(--gcal-accent-text);
@@ -546,10 +562,10 @@
       width: 4px;
       height: 4px;
       border-radius: 50%;
-      background: #8ab4f8;
+      background: var(--theme-8ab4f8);
     }
     .mini-cal-day.is-today.has-aud::after {
-      background: #062e6f;
+      background: var(--theme-062e6f);
     }
 
     /* Secciones Sidebar */
@@ -589,7 +605,7 @@
     .sidebar-action-btn.gcal-sync-btn {
       border-color: rgba(138, 180, 248, 0.45);
       background: rgba(26, 115, 232, 0.14);
-      color: #a8c7fa;
+      color: var(--theme-a8c7fa);
     }
     .sidebar-action-btn.gcal-sync-btn:hover {
       background: rgba(26, 115, 232, 0.25);
@@ -622,7 +638,7 @@
     }
     .legend-dot.dashed {
       background: rgba(148, 163, 184, 0.28);
-      border: 1.5px dashed #cbd5e1;
+      border: 1.5px dashed var(--theme-cbd5e1);
     }
 
     /* =====================================================================
@@ -637,7 +653,7 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      border: 1px solid #26272a;
+      border: 1px solid var(--theme-26272a);
     }
     #calendar { height: 100%; }
 
@@ -646,7 +662,7 @@
     .fc {
       --fc-border-color: var(--gcal-grid-line);
       --fc-page-bg-color: var(--gcal-surface);
-      --fc-neutral-bg-color: #252629;
+      --fc-neutral-bg-color: var(--theme-252629);
       --fc-today-bg-color: rgba(138, 180, 248, 0.06);
       color: var(--gcal-text);
     }
@@ -695,7 +711,7 @@
 
     .day-count-badge {
       display: inline-block;
-      background: #2b2d30;
+      background: var(--theme-2b2d30);
       color: var(--gcal-text-muted);
       font-size: 0.66rem;
       font-weight: 600;
@@ -733,7 +749,7 @@
     .day-view-count-prominent {
       font-size: 1.12rem;
       font-weight: 700;
-      color: #f28b82;
+      color: var(--theme-f28b82);
       background: rgba(234, 67, 53, 0.14);
       border: 1px solid rgba(234, 67, 53, 0.42);
       padding: 3px 11px;
@@ -753,7 +769,7 @@
       gap: 6px;
       background: rgba(220, 38, 38, 0.22);
       border: 1px solid #f87171;
-      color: #fecaca;
+      color: var(--theme-fecaca);
       font-size: 0.78rem;
       font-weight: 700;
       padding: 4px 11px;
@@ -766,7 +782,7 @@
       gap: 4px;
       background: rgba(220, 38, 38, 0.24);
       border: 1px solid #f87171;
-      color: #fecaca;
+      color: var(--theme-fecaca);
       font-size: 0.64rem;
       font-weight: 700;
       padding: 1px 6px;
@@ -785,7 +801,7 @@
       align-items: center;
       gap: 4px;
       background: rgba(20, 184, 166, 0.2);
-      color: #5eead4;
+      color: var(--theme-5eead4);
       border: 1px solid rgba(45, 212, 191, 0.5);
       font-size: 0.64rem;
       font-weight: 700;
@@ -814,7 +830,7 @@
       padding: 1px 5px;
       border-radius: 4px;
       background: rgba(20, 184, 166, 0.18);
-      color: #5eead4;
+      color: var(--theme-5eead4);
       border: 1px solid rgba(45, 212, 191, 0.45);
       font-size: 0.64rem;
       font-weight: 700;
@@ -824,7 +840,7 @@
     }
     .mini-cal-day.is-rpa-day:not(.is-today) {
       box-shadow: inset 0 0 0 1.5px #2dd4bf;
-      color: #5eead4;
+      color: var(--theme-5eead4);
       font-weight: 700;
     }
     @keyframes pulseOverload {
@@ -836,7 +852,7 @@
     .plazos-btn {
       border-color: rgba(129, 201, 149, 0.45);
       background: rgba(19, 115, 51, 0.18);
-      color: #a8dab5;
+      color: var(--theme-a8dab5);
     }
     .plazos-btn:hover {
       background: rgba(19, 115, 51, 0.32);
@@ -846,7 +862,7 @@
     .matriz-btn {
       border-color: rgba(138, 180, 248, 0.45);
       background: rgba(26, 115, 232, 0.16);
-      color: #a8c7fa;
+      color: var(--theme-a8c7fa);
     }
     .matriz-btn:hover {
       background: rgba(26, 115, 232, 0.30);
@@ -856,7 +872,7 @@
     }
     .matriz-admin-box {
       display: none;
-      background: #131314;
+      background: var(--theme-131314);
       border: 1px solid var(--gcal-border);
       border-left: 4px solid #7c3aed;
       border-radius: 10px;
@@ -867,7 +883,7 @@
       width: 100%;
       height: 62dvh;
       min-height: 340px;
-      background: #131314;
+      background: var(--theme-131314);
       border: 1px solid var(--gcal-grid-line);
       border-radius: 10px;
       overflow: hidden;
@@ -883,7 +899,7 @@
       margin-top: 0.75rem;
     }
     .plazo-card {
-      background: #131314;
+      background: var(--theme-131314);
       border: 1px solid var(--gcal-grid-line);
       border-left: 4px solid #1a73e8;
       border-radius: 10px;
@@ -895,7 +911,7 @@
       flex-wrap: wrap;
     }
     .plazo-card.criterio {
-      border-left-color: #8ab4f8;
+      border-left-color: var(--theme-8ab4f8);
     }
     .plazo-card-title {
       font-size: 0.88rem;
@@ -917,7 +933,7 @@
     .plazo-date-pill {
       font-size: 0.84rem;
       font-weight: 700;
-      color: #81c995;
+      color: var(--theme-81c995);
       background: rgba(129, 201, 149, 0.14);
       border: 1px solid rgba(129, 201, 149, 0.35);
       padding: 3px 9px;
@@ -926,7 +942,7 @@
     }
     .plazo-sub-note {
       font-size: 0.71rem;
-      color: #fdd663;
+      color: var(--theme-fdd663);
     }
     .plazo-jump-links {
       display: flex;
@@ -935,7 +951,7 @@
       justify-content: flex-end;
     }
     .plazo-jump-btn {
-      background: #282a2c;
+      background: var(--theme-282a2c);
       border: 1px solid var(--gcal-border);
       color: var(--gcal-accent);
       font-size: 0.71rem;
@@ -945,13 +961,13 @@
       cursor: pointer;
     }
     .plazo-jump-btn:hover {
-      background: #333537;
+      background: var(--theme-333537);
     }
 
     .holiday-header-pill {
       display: inline-block;
       background: rgba(242, 139, 130, 0.18);
-      color: #f28b82;
+      color: var(--theme-f28b82);
       border: 1px solid rgba(242, 139, 130, 0.45);
       font-size: 0.63rem;
       font-weight: 600;
@@ -1088,7 +1104,7 @@
       padding: 1px 5px;
       border-radius: 4px;
       background: rgba(242, 139, 130, 0.18);
-      color: #f28b82;
+      color: var(--theme-f28b82);
       border: 1px solid rgba(242, 139, 130, 0.4);
       font-size: 0.65rem;
       font-weight: 600;
@@ -1104,7 +1120,7 @@
       font-size: 0.86rem;
     }
     .fc-list-sticky .fc-list-day > * {
-      background: #25272a !important;
+      background: var(--theme-25272a) !important;
       border-color: var(--gcal-grid-line) !important;
       padding: 8px 12px !important;
     }
@@ -1124,7 +1140,7 @@
       transition: background 0.14s ease;
     }
     .fc-list-event:hover td {
-      background: #282a2c !important;
+      background: var(--theme-282a2c) !important;
     }
     .fc-list-event td {
       border-color: var(--gcal-grid-line) !important;
@@ -1157,7 +1173,7 @@
     }
     .fc-list-event.is-receso-block .fc-list-event-title,
     .fc-list-event.is-receso-block .fc-list-event-time {
-      color: #fde047 !important;
+      color: var(--theme-fde047) !important;
       font-weight: 700 !important;
     }
     .fc-list-event.is-jefatura-block td {
@@ -1191,13 +1207,13 @@
     .predict-btn {
       border-color: rgba(251, 188, 4, 0.50);
       background: rgba(251, 188, 4, 0.14);
-      color: #fde293;
+      color: var(--theme-fde293);
     }
     .predict-btn:hover {
       background: rgba(251, 188, 4, 0.28);
     }
     .predict-slot-card {
-      background: #131314;
+      background: var(--theme-131314);
       border: 1px solid var(--gcal-grid-line);
       border-left: 4px solid #34a853;
       border-radius: 10px;
@@ -1226,12 +1242,12 @@
       border-radius: 6px;
       margin-right: 4px;
     }
-    .predict-badge.ok { background: rgba(52, 168, 83, 0.18); color: #81c995; border: 1px solid rgba(52, 168, 83, 0.4); }
-    .predict-badge.p90 { background: rgba(251, 188, 4, 0.18); color: #fde293; border: 1px solid rgba(251, 188, 4, 0.4); }
-    .predict-badge.warn { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.4); }
-    .predict-badge.rpa { background: rgba(20, 184, 166, 0.18); color: #5eead4; border: 1px solid rgba(45, 212, 191, 0.4); }
+    .predict-badge.ok { background: rgba(52, 168, 83, 0.18); color: var(--theme-81c995); border: 1px solid rgba(52, 168, 83, 0.4); }
+    .predict-badge.p90 { background: rgba(251, 188, 4, 0.18); color: var(--theme-fde293); border: 1px solid rgba(251, 188, 4, 0.4); }
+    .predict-badge.warn { background: rgba(168, 85, 247, 0.18); color: var(--theme-d8b4fe); border: 1px solid rgba(168, 85, 247, 0.4); }
+    .predict-badge.rpa { background: rgba(20, 184, 166, 0.18); color: var(--theme-5eead4); border: 1px solid rgba(45, 212, 191, 0.4); }
     .predict-inline-box {
-      background: #131314;
+      background: var(--theme-131314);
       border: 1px solid var(--gcal-border);
       border-left: 4px solid #fbbc04;
       border-radius: 10px;
@@ -1240,9 +1256,9 @@
       font-size: 0.81rem;
     }
     .predict-chip-btn {
-      background: #282a2c;
+      background: var(--theme-282a2c);
       border: 1px solid rgba(129, 201, 149, 0.45);
-      color: #81c995;
+      color: var(--theme-81c995);
       border-radius: 8px;
       padding: 4px 9px;
       font-size: 0.76rem;
@@ -1256,7 +1272,7 @@
       background: rgba(52, 168, 83, 0.22);
     }
     .rule-card {
-      background: #131314;
+      background: var(--theme-131314);
       border: 1px solid var(--gcal-grid-line);
       border-radius: 10px;
       padding: 0.75rem 0.9rem;
@@ -1285,7 +1301,7 @@
       padding: 0.75rem;
     }
     .modal {
-      background: #1e1f20;
+      background: var(--theme-1e1f20);
       color: var(--gcal-text);
       border: 1px solid var(--gcal-border);
       border-radius: 16px;
@@ -1311,7 +1327,7 @@
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.15rem; flex-wrap: wrap; }
     .meta-info { font-size: 0.75rem; color: var(--gcal-text-muted); margin-top: 0.5rem; }
-    #login-error { color: #f28b82; font-size: 0.82rem; margin-top: 0.6rem; display: none; }
+    #login-error { color: var(--theme-f28b82); font-size: 0.82rem; margin-top: 0.6rem; display: none; }
     #login-status { color: var(--gcal-accent); font-size: 0.82rem; margin-top: 0.6rem; display: none; }
 
     /* Barra de progreso de operaciones masivas (Excel / Firebase) */
@@ -1319,7 +1335,7 @@
       display: none;
       margin-top: 0.95rem;
       padding: 0.85rem 1rem;
-      background: #131314;
+      background: var(--theme-131314);
       border: 1px solid var(--gcal-border);
       border-radius: 10px;
     }
@@ -1341,10 +1357,10 @@
     .sync-progress-track {
       width: 100%;
       height: 12px;
-      background: #282a2c;
+      background: var(--theme-282a2c);
       border-radius: 999px;
       overflow: hidden;
-      border: 1px solid #3c4043;
+      border: 1px solid var(--theme-3c4043);
     }
     .sync-progress-fill {
       height: 100%;
@@ -1368,7 +1384,7 @@
       display: none;
       background: rgba(253, 214, 99, 0.14);
       border: 1px solid rgba(253, 214, 99, 0.45);
-      color: #fde293;
+      color: var(--theme-fde293);
       padding: 0.55rem 0.75rem;
       border-radius: 8px;
       font-size: 0.8rem;
@@ -1383,18 +1399,18 @@
 
     /* KPIs, Tablas y Auditoría */
     .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 0.55rem; margin-bottom: 0.9rem; }
-    .kpi-card { border: 1px solid var(--gcal-grid-line); border-radius: 10px; padding: 0.65rem; background: #131314; }
+    .kpi-card { border: 1px solid var(--gcal-grid-line); border-radius: 10px; padding: 0.65rem; background: var(--theme-131314); }
     .kpi-card .num { font-size: 1.3rem; font-weight: 600; color: var(--gcal-text); }
     .kpi-card .lbl { font-size: 0.73rem; color: var(--gcal-text-muted); }
     .diff-section { margin-top: 0.9rem; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     .diff-section h4 { margin: 0 0 0.4rem 0; font-size: 0.88rem; color: var(--gcal-text); }
     .diff-table { width: 100%; border-collapse: collapse; font-size: 0.79rem; margin-bottom: 0.8rem; min-width: 520px; }
     .diff-table th, .diff-table td { border: 1px solid var(--gcal-grid-line); padding: 0.42rem 0.55rem; text-align: left; vertical-align: top; }
-    .diff-table th { background: #282a2c; color: var(--gcal-text); font-weight: 600; position: sticky; top: 0; }
-    .badge-new { background: rgba(129, 201, 149, 0.18); color: #81c995; padding: 2px 7px; border-radius: 6px; font-weight: 600; font-size: 0.72rem; }
-    .badge-mod { background: rgba(253, 214, 99, 0.18); color: #fdd663; padding: 2px 7px; border-radius: 6px; font-weight: 600; font-size: 0.72rem; }
-    .badge-del { background: rgba(242, 139, 130, 0.18); color: #f28b82; padding: 2px 7px; border-radius: 6px; font-weight: 600; font-size: 0.72rem; }
-    .badge-imp { background: rgba(138, 180, 248, 0.18); color: #8ab4f8; padding: 2px 7px; border-radius: 6px; font-weight: 600; font-size: 0.72rem; }
+    .diff-table th { background: var(--theme-282a2c); color: var(--gcal-text); font-weight: 600; position: sticky; top: 0; }
+    .badge-new { background: rgba(129, 201, 149, 0.18); color: var(--theme-81c995); padding: 2px 7px; border-radius: 6px; font-weight: 600; font-size: 0.72rem; }
+    .badge-mod { background: rgba(253, 214, 99, 0.18); color: var(--theme-fdd663); padding: 2px 7px; border-radius: 6px; font-weight: 600; font-size: 0.72rem; }
+    .badge-del { background: rgba(242, 139, 130, 0.18); color: var(--theme-f28b82); padding: 2px 7px; border-radius: 6px; font-weight: 600; font-size: 0.72rem; }
+    .badge-imp { background: rgba(138, 180, 248, 0.18); color: var(--theme-8ab4f8); padding: 2px 7px; border-radius: 6px; font-weight: 600; font-size: 0.72rem; }
 
     .color-swatch-pill {
       display: inline-block; width: 11px; height: 11px; border-radius: 3px;
@@ -1415,21 +1431,21 @@
     .admin-panel.active { display: block; }
     .filter-bar {
       display: flex; gap: 0.55rem; align-items: flex-end; flex-wrap: wrap;
-      background: #131314; padding: 0.75rem; border-radius: 10px; border: 1px solid var(--gcal-grid-line); margin-bottom: 0.9rem;
+      background: var(--theme-131314); padding: 0.75rem; border-radius: 10px; border: 1px solid var(--gcal-grid-line); margin-bottom: 0.9rem;
     }
     .filter-bar .fg { display: flex; flex-direction: column; gap: 0.25rem; flex: 1 1 140px; }
     .filter-bar .fg label { font-size: 0.74rem; font-weight: 500; color: var(--gcal-text-muted); }
     .filter-bar .fg input, .filter-bar .fg select {
       padding: 0.45rem 0.6rem; border: 1px solid var(--gcal-border); border-radius: 8px;
-      font-size: 0.84rem; background: #1e1f20; color: var(--gcal-text);
+      font-size: 0.84rem; background: var(--theme-1e1f20); color: var(--gcal-text);
     }
     .purge-box {
       border: 1px solid rgba(242, 139, 130, 0.45); background: rgba(242, 139, 130, 0.06); border-radius: 12px; padding: 1rem;
     }
-    .purge-box h4 { margin-top: 0; color: #f28b82; }
+    .purge-box h4 { margin-top: 0; color: var(--theme-f28b82); }
     .admin-list-item {
       display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;
-      padding: 0.55rem 0.75rem; border: 1px solid var(--gcal-grid-line); border-radius: 8px; margin-bottom: 0.45rem; background: #131314;
+      padding: 0.55rem 0.75rem; border: 1px solid var(--gcal-grid-line); border-radius: 8px; margin-bottom: 0.45rem; background: var(--theme-131314);
       font-size: 0.84rem;
     }
 
@@ -1481,7 +1497,7 @@
         height: 54px;
         border-radius: 16px;
         border: 1px solid rgba(255,255,255,0.14);
-        background: #2b2d30;
+        background: var(--theme-2b2d30);
         box-shadow: 0 6px 18px rgba(0,0,0,0.6);
         font-size: 1.8rem;
         cursor: pointer;
@@ -1571,6 +1587,34 @@
         flex: 1 1 auto;
       }
     }
+  
+    /* Barra superior adaptable: grupos sin superposiciones. */
+    .gcal-topbar { flex-wrap: wrap; justify-content: flex-start; gap: 8px 12px; }
+    .gcal-top-left { flex: 0 0 auto; min-width: 0; order: 1; }
+    .gcal-top-center { flex: 1 1 340px; min-width: 0; order: 2; flex-wrap: wrap; justify-content: flex-start; }
+    .gcal-top-right { flex: 1 1 100%; min-width: 0; order: 3; flex-wrap: wrap; justify-content: flex-start; margin-left: 0; }
+    .gcal-current-title { flex: 1 1 120px; min-width: 0; }
+    .gcal-top-right .btn, .gcal-top-right .gcal-pill-btn, .view-dropdown-wrap, .user-pill { flex-shrink: 0; }
+    .view-dropdown-menu { right: auto; left: 0; max-width: calc(100vw - 24px); }
+    @media (min-width: 681px) {
+      .gcal-top-right { justify-content: flex-end; }
+    }
+    @media (max-width: 680px) {
+      .gcal-top-left { flex-basis: 100%; }
+      .gcal-top-center { flex-basis: 100%; }
+      .gcal-top-right { gap: 5px; }
+      .gcal-top-right .view-dropdown-wrap { max-width: 100%; }
+    }
+
+  :root { color-scheme: dark; --theme-131314:#131314;--theme-1e1f20:#1e1f20;--theme-282a2c:#282a2c;--theme-333537:#333537;--theme-3c4043:#3c4043;--theme-2c2d30:#2c2d30;--theme-e3e3e3:#e3e3e3;--theme-9aa0a6:#9aa0a6;--theme-8ab4f8:#8ab4f8;--theme-062e6f:#062e6f;--theme-37393b:#37393b;--theme-2b2d30:#2b2d30;--theme-35383c:#35383c;--theme-26272a:#26272a;--theme-252629:#252629;--theme-25272a:#25272a;--theme-5f6368:#5f6368;--theme-cbd5e1:#cbd5e1;--theme-81c995:#81c995;--theme-a8dab5:#a8dab5;--theme-fde293:#fde293;--theme-fdd663:#fdd663;--theme-f28b82:#f28b82;--theme-a8c7fa:#a8c7fa;--theme-5eead4:#5eead4;--theme-d8b4fe:#d8b4fe;--theme-fecaca:#fecaca;--theme-fde047:#fde047; }
+:root[data-theme="light"] { color-scheme: light; --theme-131314:#f8f9fa;--theme-1e1f20:#ffffff;--theme-282a2c:#e8eaed;--theme-333537:#dce1e7;--theme-3c4043:#c4c9d0;--theme-2c2d30:#dadce0;--theme-e3e3e3:#202124;--theme-9aa0a6:#5f6368;--theme-8ab4f8:#174ea6;--theme-062e6f:#ffffff;--theme-37393b:#dce1e7;--theme-2b2d30:#e8eaed;--theme-35383c:#dce1e7;--theme-26272a:#dadce0;--theme-252629:#f1f3f4;--theme-25272a:#f1f3f4;--theme-5f6368:#70757a;--theme-cbd5e1:#374151;--theme-81c995:#137333;--theme-a8dab5:#137333;--theme-fde293:#805500;--theme-fdd663:#805500;--theme-f28b82:#b3261e;--theme-a8c7fa:#174ea6;--theme-5eead4:#08766b;--theme-d8b4fe:#681da8;--theme-fecaca:#b3261e;--theme-fde047:#795500; }
+
+    .theme-select { max-width: 160px; background: var(--gcal-surface); color: var(--gcal-text); }
+    :root[data-theme="light"] .fc-daygrid-event, :root[data-theme="light"] .fc-daygrid-event .fc-event-main, :root[data-theme="light"] .fc-daygrid-event .fc-event-title { color: #fff !important; }
+    :root[data-theme="light"] .day-view-count-prominent.is-overload, :root[data-theme="light"] .day-count-badge.is-overload-week { color:#fff; }
+    :root[data-theme="light"] .modal-backdrop { background:rgba(32,33,36,.45); }
+    :root[data-theme="light"] .gcal-col-num, :root[data-theme="light"] .mini-cal-day { color:var(--gcal-text); }
+    :root[data-theme="light"] .fc-day-today .gcal-col-num, :root[data-theme="light"] .mini-cal-day.is-today { color:#fff; }
   </style>
 </head>
 <body>
@@ -1579,7 +1623,7 @@
   <div id="login-screen">
     <div class="login-box">
       <h2>Agenda de Audiencias — JG Illapel</h2>
-      <p style="font-size:0.83rem; color:#9aa0a6; margin-bottom:1.2rem;">
+      <p style="font-size:0.83rem; color:var(--theme-9aa0a6); margin-bottom:1.2rem;">
         Ingrese con su cuenta institucional autorizada.
       </p>
       <form id="login-form" onsubmit="return iniciarSesion(event);">
@@ -1627,10 +1671,6 @@
       </div>
 
       <div class="gcal-top-right">
-        <button type="button" class="gcal-pill-btn predict-btn" onclick="abrirModalPredictivo()" title="Motor Predictivo de Disponibilidad y Agendamiento Inteligente (Matriz Base)">
-          <span>⚡</span><span class="btn-text-hide-mobile">Disponibilidad</span>
-        </button>
-
         <button type="button" class="gcal-pill-btn matriz-btn" id="btn-ver-matriz" onclick="abrirModalMatriz()" title="Visualizar o descargar Matriz de Programación vigente">
           <span>📋</span><span class="btn-text-hide-mobile">Matriz Prog.</span>
         </button>
@@ -1650,7 +1690,7 @@
         <div class="view-dropdown-wrap" id="view-dropdown-wrap">
           <button type="button" class="view-dropdown-trigger" id="view-dropdown-btn" onclick="toggleMenuVistas(event)">
             <span id="current-view-label">Semana laboral</span>
-            <span style="font-size:0.75rem; color:#9aa0a6;">▼</span>
+            <span style="font-size:0.75rem; color:var(--theme-9aa0a6);">▼</span>
           </button>
           <div class="view-dropdown-menu" id="view-dropdown-menu">
             <button type="button" class="view-option" data-view="listDay" onclick="seleccionarVista('listDay')">
@@ -1674,6 +1714,7 @@
           </div>
         </div>
 
+        <select id="theme-select" class="gcal-pill-btn theme-select" aria-label="Apariencia" title="Configuración de apariencia"><option value="system">Según sistema</option><option value="dark">Tono oscuro</option><option value="light">Tono claro</option></select>
         <div class="user-pill" id="user-display"></div>
         <button type="button" class="btn btn-danger" style="padding:0.42rem 0.72rem;" onclick="cerrarSesion()">Salir</button>
       </div>
@@ -1690,7 +1731,7 @@
         </button>
 
         <button type="button" class="sidebar-action-btn predict-btn" onclick="cerrarSidebarMovil(); abrirModalPredictivo();" title="Buscar primeras fechas y bloques libres según Matriz Base">
-          <span>⚡ Sugerir Disponibilidad (1 Clic)</span>
+          <span>⚡ Sugerir Disponibilidad</span>
         </button>
 
         <!-- Mini Calendario Mensual Interactivo -->
@@ -1748,7 +1789,7 @@
             <div class="legend-item"><span class="legend-dot" style="background:#eab308;"></span> Receso Institucional (Lun–Jue 10:45–11:00)</div>
             <div class="legend-item"><span class="legend-dot dashed"></span> Bloqueo Jefatura (Google — Flexible)</div>
             <div class="legend-item"><span class="legend-dot" style="background:#14b8a6;"></span> Día Reservado causas RPA (Últ. Mié.)</div>
-            <div class="legend-item"><span class="legend-dot" style="background:#f28b82;"></span> Día Feriado Legal</div>
+            <div class="legend-item"><span class="legend-dot" style="background:var(--theme-f28b82);"></span> Día Feriado Legal</div>
           </div>
         </div>
       </aside>
@@ -1770,7 +1811,7 @@
       <h3 id="det-title">Detalle</h3>
       <input type="hidden" id="det-id" />
       <div class="detail-grid" id="det-content"></div>
-      <div class="meta-info" id="det-audit" style="margin-top:0.9rem; padding-top:0.5rem; border-top:1px solid #2c2d30;"></div>
+      <div class="meta-info" id="det-audit" style="margin-top:0.9rem; padding-top:0.5rem; border-top:1px solid var(--theme-2c2d30);"></div>
       <div class="modal-actions">
         <button type="button" class="btn btn-danger" style="margin-right:auto;" onclick="eliminarDesdeDetalle()">Eliminar</button>
         <button type="button" class="btn btn-success" id="btn-agendar-encima" style="display:none;" onclick="agendarEncimaDesdeBloqueo()">+ Agendar audiencia aquí</button>
@@ -1788,20 +1829,6 @@
       <input type="hidden" id="ev-kind" value="audiencia" />
 
       <div class="soft-conflict-banner" id="ev-soft-warning"></div>
-
-      <div class="predict-inline-box" id="ev-predict-helper">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
-          <span style="color:#fde293; font-weight:600;">⚡ Asistente Predictivo (Matriz Base en memoria):</span>
-          <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
-            <input type="number" id="ev-predict-intervinientes" min="0" max="50" value="0" title="N° adicional de testigos/peritos/imputados (para fórmula JOS)" style="width:66px; padding:3px 6px; border-radius:6px; border:1px solid #3c4043; background:#1e1f20; color:#e3e3e3; font-size:0.78rem;" onchange="actualizarSugerenciasInlineModal()" />
-            <span style="font-size:0.72rem; color:#9aa0a6;">test./imp.</span>
-            <button type="button" class="predict-chip-btn" onclick="actualizarSugerenciasInlineModal()">Buscar cupos</button>
-          </div>
-        </div>
-        <div id="ev-predict-inline-results" style="margin-top:0.45rem; color:#9aa0a6;">
-          Seleccione el tipo de audiencia para sugerir los primeros 3 bloques compatibles según Matriz PAT 2027 (L–J 08:45–13:15, bloques B1–B6; receso 10:45–11:00 fuera de los bloques y bloqueos de Jefatura sin descuento de cupos).
-        </div>
-      </div>
 
       <div class="row-2">
         <div class="form-group">
@@ -1873,8 +1900,8 @@
   <div class="modal-backdrop" id="pdf-modal">
     <div class="modal modal-sm">
       <h3>Imprimir Agenda en PDF (8,5" x 13")</h3>
-      <p style="font-size:0.83rem; color:#9aa0a6; margin-top:0;">
-        Genera el reporte PDF tamaño Oficio chileno (8,5 x 13 pulgadas) correspondiente al período actualmente visible en el calendario (<strong id="pdf-period-preview" style="color:#e3e3e3;"></strong>).
+      <p style="font-size:0.83rem; color:var(--theme-9aa0a6); margin-top:0;">
+        Genera el reporte PDF tamaño Oficio chileno (8,5 x 13 pulgadas) correspondiente al período actualmente visible en el calendario (<strong id="pdf-period-preview" style="color:var(--theme-e3e3e3);"></strong>).
       </p>
 
       <div class="form-group">
@@ -1995,12 +2022,12 @@
   <div class="modal-backdrop" id="matriz-modal">
     <div class="modal modal-xl">
       <h3>📋 Matriz de Programación — Juzgado de Garantía de Illapel</h3>
-      <div id="matriz-meta-info" style="font-size:0.82rem; color:#9aa0a6; margin-bottom:0.7rem;"></div>
+      <div id="matriz-meta-info" style="font-size:0.82rem; color:var(--theme-9aa0a6); margin-bottom:0.7rem;"></div>
 
       <!-- Panel de carga y reemplazo: visible únicamente si el usuario tiene rol Admin -->
       <div class="matriz-admin-box" id="matriz-admin-upload">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.65rem;">
-          <div style="font-size:0.82rem; color:#e3e3e3; line-height:1.35;">
+          <div style="font-size:0.82rem; color:var(--theme-e3e3e3); line-height:1.35;">
             <span class="admin-pill" style="margin-right:6px;">Admin</span>
             <strong>Gestión del documento vigente:</strong> Suba o reemplace el PDF con los criterios de la matriz de programación (máx. 4,5 MB). Quedará disponible al instante para todos los usuarios.
           </div>
@@ -2012,12 +2039,12 @@
             <button type="button" class="btn btn-danger" id="btn-matriz-delete" style="display:none;" onclick="eliminarPdfMatrizFirebase()">Eliminar PDF</button>
           </div>
         </div>
-        <div id="matriz-upload-status" style="display:none; font-size:0.78rem; color:#8ab4f8; margin-top:0.45rem;"></div>
+        <div id="matriz-upload-status" style="display:none; font-size:0.78rem; color:var(--theme-8ab4f8); margin-top:0.45rem;"></div>
       </div>
 
       <!-- Visor PDF embebido -->
       <div class="matriz-viewer-box" id="matriz-viewer-container">
-        <span style="color:#9aa0a6; font-size:0.88rem; padding:1rem; text-align:center;">
+        <span style="color:var(--theme-9aa0a6); font-size:0.88rem; padding:1rem; text-align:center;">
           Aún no se ha publicado el documento PDF de la Matriz de Programación.
         </span>
       </div>
@@ -2033,9 +2060,9 @@
   <!-- 7D. MODAL MOTOR PREDICTIVO DE DISPONIBILIDAD (MEMORIA eventosCache) -->
   <div class="modal-backdrop" id="predict-modal">
     <div class="modal modal-lg">
-      <h3>⚡ Motor Predictivo de Disponibilidad — JG Illapel (Cero Consumo Firebase)</h3>
-      <p style="font-size:0.82rem; color:#9aa0a6; margin-top:0; margin-bottom:0.75rem;">
-        Encuadre oficial <strong style="color:#fde293;">Matriz PAT 2027 (Anexo N.° 3)</strong>: Lunes a Jueves, <strong style="color:#e3e3e3;">08:45–13:15</strong> (Bloques 1–6; 17 cupos). El receso 10:45–11:00 permanece fuera de los bloques. Los bloqueos de Jefatura no descuentan cupos. Búsqueda hasta <strong style="color:#81c995;">100 días corridos</strong>, respetando los plazos configurados.
+      <h3>⚡ Motor Predictivo de Disponibilidad — JG Illapel</h3>
+      <p style="font-size:0.82rem; color:var(--theme-9aa0a6); margin-top:0; margin-bottom:0.75rem;">
+        Encuadre oficial <strong style="color:var(--theme-fde293);">Matriz PAT 2027 (Anexo N.° 3)</strong>: Lunes a Jueves, <strong style="color:var(--theme-e3e3e3);">08:45–13:15</strong> (Bloques 1–6; 17 cupos). El receso 10:45–11:00 permanece fuera de los bloques. Los bloqueos de Jefatura no descuentan cupos. Búsqueda hasta <strong style="color:var(--theme-81c995);">100 días corridos</strong>, respetando los plazos configurados.
       </p>
 
       <div class="filter-bar" style="margin-bottom:0.75rem;">
@@ -2069,7 +2096,7 @@
         </div>
       </div>
       <div style="margin-bottom:0.65rem; display:flex; gap:1rem; flex-wrap:wrap; align-items:center;">
-        <label style="font-size:0.79rem; color:#e3e3e3; display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+        <label style="font-size:0.79rem; color:var(--theme-e3e3e3); display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
           <input type="checkbox" id="pred-ctrl-detencion" onchange="ejecutarBusquedaPredictiva()" />
           Control de Detención Urgente (Regla Operativa N.° 3: sobreagendamiento por turno fuera de los 17 cupos)
         </label>
@@ -2086,7 +2113,7 @@
         </div>
       </div>
 
-      <div id="pred-regla-resumen" style="background:#131314; border:1px solid #2c2d30; border-radius:8px; padding:0.6rem 0.8rem; font-size:0.8rem; margin-bottom:0.75rem; color:#cbd5e1;"></div>
+      <div id="pred-regla-resumen" style="background:var(--theme-131314); border:1px solid var(--theme-2c2d30); border-radius:8px; padding:0.6rem 0.8rem; font-size:0.8rem; margin-bottom:0.75rem; color:var(--theme-cbd5e1);"></div>
 
       <div id="pred-resultados-container" style="max-height: 46dvh; overflow-y: auto;"></div>
 
@@ -2165,7 +2192,7 @@
 
         <div class="kpi-grid" id="audit-kpis"></div>
 
-        <div style="max-height: 360px; overflow: auto; border: 1px solid #2c2d30; border-radius: 8px;">
+        <div style="max-height: 360px; overflow: auto; border: 1px solid var(--theme-2c2d30); border-radius: 8px;">
           <table class="diff-table" style="margin-bottom:0;">
             <thead>
               <tr>
@@ -2186,7 +2213,7 @@
       <div id="tab-purge" class="admin-panel">
         <div class="purge-box">
           <h4>Depuración Histórica de Audiencias</h4>
-          <p style="font-size:0.84rem; color:#e3e3e3; margin-top:0;">
+          <p style="font-size:0.84rem; color:var(--theme-e3e3e3); margin-top:0;">
             Elimina definitivamente de Firebase los registros cuya <strong>fecha de realización sea anterior</strong> a la fecha de corte indicada, conservando únicamente los registros presentes y futuros.
           </p>
 
@@ -2204,7 +2231,7 @@
             </div>
           </div>
 
-          <div id="purge-preview-box" style="background:#131314; border:1px solid #2c2d30; border-radius:8px; padding:0.75rem; font-size:0.84rem; margin-bottom:0.9rem;"></div>
+          <div id="purge-preview-box" style="background:var(--theme-131314); border:1px solid var(--theme-2c2d30); border-radius:8px; padding:0.75rem; font-size:0.84rem; margin-bottom:0.9rem;"></div>
 
           <button type="button" class="btn btn-danger" id="btn-ejecutar-depuracion" onclick="ejecutarDepuracionBD()">
             Ejecutar Depuración Definitiva
@@ -2214,7 +2241,7 @@
 
       <!-- SUBPANEL 3: CONTROL DE PRIVILEGIOS -->
       <div id="tab-roles" class="admin-panel">
-        <p style="font-size:0.84rem; color:#e3e3e3; margin-top:0;">
+        <p style="font-size:0.84rem; color:var(--theme-e3e3e3); margin-top:0;">
           Solo los correos electrónicos autorizados en esta lista pueden visualizar el botón <strong>Auditoría</strong>, consultar la bitácora, ejecutar depuraciones de base de datos y configurar el puente con Google Calendar.
         </p>
 
@@ -2231,7 +2258,7 @@
 
       <!-- SUBPANEL 4: CONFIGURACIÓN DEL PUENTE GOOGLE APPS SCRIPT -->
       <div id="tab-gcal-cfg" class="admin-panel">
-        <p style="font-size:0.84rem; color:#e3e3e3; margin-top:0;">
+        <p style="font-size:0.84rem; color:var(--theme-e3e3e3); margin-top:0;">
           Configure aquí la URL de implementación de <strong>Google Apps Script</strong> y el token opcional para habilitar la lectura unidireccional desde el calendario compartido de Jefatura (<strong>Google Calendar → Agenda Web</strong>, sin escribir en Google Calendar).
         </p>
 
@@ -2254,20 +2281,20 @@
         <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap; margin-top:0.5rem;">
           <button type="button" class="btn btn-primary" onclick="guardarConfigGoogle()">Guardar Configuración</button>
           <button type="button" class="btn btn-info" onclick="probarConexionGoogle()">Probar Conexión</button>
-          <span id="cfg-gcal-status" style="font-size:0.82rem; color:#9aa0a6;"></span>
+          <span id="cfg-gcal-status" style="font-size:0.82rem; color:var(--theme-9aa0a6);"></span>
         </div>
       </div>
 
       <!-- SUBPANEL 5: ADMINISTRADOR DE REGLAS DINÁMICAS (MATRIZ OPERATIVA PAT 2027 - ANEXO N.° 3) -->
       <div id="tab-predict-cfg" class="admin-panel">
-        <p style="font-size:0.83rem; color:#e3e3e3; margin-top:0; margin-bottom:0.75rem;">
+        <p style="font-size:0.83rem; color:var(--theme-e3e3e3); margin-top:0; margin-bottom:0.75rem;">
           Configure dinámicamente los parámetros oficiales de la <strong>Matriz Operativa de Programación de Sala PAT 2027 (Anexo N.° 3)</strong> en <code>agenda_config/criterios_predictivos</code>. Los cambios se sincronizan en tiempo real con todo el equipo.
         </p>
 
         <!-- Parámetros estructurales PAT 2027 -->
         <div class="rule-card" style="border-left:4px solid #1a73e8;">
           <div class="rule-card-hdr">
-            <strong style="font-size:0.88rem; color:#8ab4f8;">Parámetros Estructurales PAT 2027 (Lunes a Jueves: 17 cupos / 18 int. 15')</strong>
+            <strong style="font-size:0.88rem; color:var(--theme-8ab4f8);">Parámetros Estructurales PAT 2027 (Lunes a Jueves: 17 cupos / 18 int. 15')</strong>
             <button type="button" class="btn btn-outline" style="padding:0.25rem 0.65rem; font-size:0.75rem;" onclick="restaurarCriteriosPredictivosDefault()">Restaurar Matriz PAT 2027 Oficial</button>
           </div>
           <div class="row-2" style="margin-bottom:0.55rem;">
@@ -2310,11 +2337,11 @@
             </div>
           </div>
           <div style="display:flex; gap:0.9rem; align-items:center; flex-wrap:wrap;">
-            <label style="font-size:0.8rem; color:#e3e3e3; display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+            <label style="font-size:0.8rem; color:var(--theme-e3e3e3); display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
               <input type="checkbox" id="cfg-pred-auto-p90" checked />
               Conversión automática a duración P90 cuando el día supera 65% de carga
             </label>
-            <label style="font-size:0.8rem; color:#e3e3e3; display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+            <label style="font-size:0.8rem; color:var(--theme-e3e3e3); display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
               <input type="checkbox" id="cfg-pred-descontar-jef" checked />
               Descontar bloqueos de Jefatura / Google Calendar como franjas no disponibles
             </label>
@@ -2322,9 +2349,9 @@
         </div>
 
         <!-- Tabla Editable de Bloques 1 a 6 PAT 2027 -->
-        <div class="rule-card" style="border-left:4px solid #a8c7fa;">
+        <div class="rule-card" style="border-left:4px solid var(--theme-a8c7fa);">
           <div class="rule-card-hdr">
-            <strong style="font-size:0.88rem; color:#a8c7fa;">Estructura Horaria y Cupos por Bloque (B1 a B6 — UNIJUD)</strong>
+            <strong style="font-size:0.88rem; color:var(--theme-a8c7fa);">Estructura Horaria y Cupos por Bloque (B1 a B6 — UNIJUD)</strong>
           </div>
           <div style="overflow-x:auto;">
             <table class="audit-table" style="width:100%; font-size:0.78rem;">
@@ -2347,7 +2374,7 @@
         <!-- Reglas Manuales Adicionales de Administración (reducción cupos, bloqueo día semana, tope diario) -->
         <div class="rule-card" style="border-left:4px solid #fbbc04;">
           <div class="rule-card-hdr">
-            <strong style="font-size:0.88rem; color:#fde293;">Reglas Manuales de Excepción / Administración (Sin alterar Matriz Base)</strong>
+            <strong style="font-size:0.88rem; color:var(--theme-fde293);">Reglas Manuales de Excepción / Administración (Sin alterar Matriz Base)</strong>
           </div>
           <div class="row-2" style="margin-bottom:0.45rem;">
             <div class="form-group" style="margin-bottom:0;">
@@ -2401,7 +2428,7 @@
         <!-- Formulario Agregar / Editar Regla por Tipología de Audiencia PAT 2027 -->
         <div class="rule-card" style="border-left:4px solid #34a853;">
           <div class="rule-card-hdr">
-            <strong id="cfg-rule-form-title" style="font-size:0.88rem; color:#81c995;">+ Agregar / Editar Tipología de Audiencia PAT 2027</strong>
+            <strong id="cfg-rule-form-title" style="font-size:0.88rem; color:var(--theme-81c995);">+ Agregar / Editar Tipología de Audiencia PAT 2027</strong>
             <button type="button" class="btn btn-outline" style="padding:0.2rem 0.6rem; font-size:0.74rem;" onclick="limpiarFormReglaPredictiva()">Limpiar</button>
           </div>
           <input type="hidden" id="cfg-rule-id" />
@@ -2484,7 +2511,7 @@
 
         <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap;">
           <button type="button" class="btn btn-primary" onclick="guardarCriteriosPredictivosFirebase()">💾 Sincronizar Matriz PAT 2027 con Firebase</button>
-          <span id="cfg-predict-status" style="font-size:0.82rem; color:#9aa0a6;"></span>
+          <span id="cfg-predict-status" style="font-size:0.82rem; color:var(--theme-9aa0a6);"></span>
         </div>
       </div>
 
@@ -2648,9 +2675,18 @@
       }
     });
 
+    let cursorSobreCalendario = false;
+    const zonaCalendario = document.getElementById('calendar-container');
+    zonaCalendario.addEventListener('pointerenter', () => { cursorSobreCalendario = true; });
+    zonaCalendario.addEventListener('pointerleave', () => { cursorSobreCalendario = false; });
     document.addEventListener('keydown', (e) => {
       const tag = (e.target && e.target.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!calendar || e.defaultPrevented || e.target?.closest?.('[contenteditable], button, [role="textbox"]') || document.getElementById('app-screen').style.display === 'none' || Array.from(document.querySelectorAll('.modal-backdrop')).some(el => getComputedStyle(el).display !== 'none')) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        if (cursorSobreCalendario && !e.shiftKey) { e.preventDefault(); navegarCalendario(e.key === 'ArrowRight' ? 'next' : 'prev'); }
+        return;
+      }
       const k = e.key.toLowerCase();
       if (k === 'a') seleccionarVista('listDay');
       else if (k === 's') seleccionarVista('listWeek');
@@ -3112,14 +3148,14 @@
 
       kpis.innerHTML = `
         <div class="kpi-card"><div class="num">${filtrados.length}</div><div class="lbl">Movimientos en período</div></div>
-        <div class="kpi-card"><div class="num" style="color:#81c995;">${creaciones}</div><div class="lbl">Altas / Importaciones</div></div>
-        <div class="kpi-card"><div class="num" style="color:#fdd663;">${ediciones}</div><div class="lbl">Ediciones / Conciliaciones</div></div>
-        <div class="kpi-card"><div class="num" style="color:#f28b82;">${eliminaciones}</div><div class="lbl">Eliminaciones / Depuraciones</div></div>
-        <div class="kpi-card"><div class="num" style="color:#8ab4f8;">${usuariosUnicos}</div><div class="lbl">Funcionarios activos</div></div>
+        <div class="kpi-card"><div class="num" style="color:var(--theme-81c995);">${creaciones}</div><div class="lbl">Altas / Importaciones</div></div>
+        <div class="kpi-card"><div class="num" style="color:var(--theme-fdd663);">${ediciones}</div><div class="lbl">Ediciones / Conciliaciones</div></div>
+        <div class="kpi-card"><div class="num" style="color:var(--theme-f28b82);">${eliminaciones}</div><div class="lbl">Eliminaciones / Depuraciones</div></div>
+        <div class="kpi-card"><div class="num" style="color:var(--theme-8ab4f8);">${usuariosUnicos}</div><div class="lbl">Funcionarios activos</div></div>
       `;
 
       if (!filtrados.length) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#9aa0a6; padding:1rem;">No se registran movimientos de auditoría para los filtros seleccionados.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--theme-9aa0a6); padding:1rem;">No se registran movimientos de auditoría para los filtros seleccionados.</td></tr>`;
         return;
       }
 
@@ -3179,8 +3215,8 @@
 
       box.innerHTML = `
         <div>• <strong>Total registros actualmente en base de datos:</strong> ${todas.length}</div>
-        <div style="color:#f28b82;">• <strong>Registros anteriores al ${formatearFechaCL(cutoff)} que se eliminarán:</strong> ${aEliminar.length} (${rangoElim})</div>
-        <div style="color:#81c995;">• <strong>Registros presentes y futuros que se conservarán (≥ ${formatearFechaCL(cutoff)}):</strong> ${aConservar}</div>
+        <div style="color:var(--theme-f28b82);">• <strong>Registros anteriores al ${formatearFechaCL(cutoff)} que se eliminarán:</strong> ${aEliminar.length} (${rangoElim})</div>
+        <div style="color:var(--theme-81c995);">• <strong>Registros presentes y futuros que se conservarán (≥ ${formatearFechaCL(cutoff)}):</strong> ${aConservar}</div>
       `;
     }
 
@@ -3269,7 +3305,7 @@
 
       const entradas = Object.entries(listaAdminsCache || {});
       if (!entradas.length) {
-        container.innerHTML = `<p style="font-size:0.82rem; color:#9aa0a6;">No hay administradores configurados.</p>`;
+        container.innerHTML = `<p style="font-size:0.82rem; color:var(--theme-9aa0a6);">No hay administradores configurados.</p>`;
         return;
       }
 
@@ -3280,11 +3316,11 @@
           <div class="admin-list-item">
             <div>
               <strong>${email}</strong> ${esMismo ? '<span class="badge-new">Tu cuenta</span>' : ''}
-              <div style="font-size:0.73rem; color:#9aa0a6;">
+              <div style="font-size:0.73rem; color:var(--theme-9aa0a6);">
                 Asignado por: ${info.asignadoPor || 'Sistema'}
               </div>
             </div>
-            ${entradas.length > 1 ? `<button type="button" class="btn btn-danger" style="padding:0.3rem 0.65rem; font-size:0.76rem;" onclick="revocarAdministrador('${key}', '${email}')">Revocar</button>` : '<span style="font-size:0.74rem; color:#9aa0a6;">Admin único</span>'}
+            ${entradas.length > 1 ? `<button type="button" class="btn btn-danger" style="padding:0.3rem 0.65rem; font-size:0.76rem;" onclick="revocarAdministrador('${key}', '${email}')">Revocar</button>` : '<span style="font-size:0.74rem; color:var(--theme-9aa0a6);">Admin único</span>'}
           </div>
         `;
       }).join("");
@@ -4438,7 +4474,6 @@
       if (document.getElementById('ev-kind').value === 'bloqueo_jefatura') return;
       const tipo = document.getElementById('ev-tipo').value;
       document.getElementById('ev-color').value = inferirColorAudiencia(tipo);
-      actualizarSugerenciasInlineModal();
     }
 
     function configurarEtiquetasModalEdicion(esBloq) {
@@ -4461,7 +4496,6 @@
       document.getElementById('ev-audit').textContent = '';
       document.getElementById('btn-delete').style.display = 'none';
       verificarCruceBloqueoJefatura();
-      actualizarSugerenciasInlineModal();
       document.getElementById('event-modal').style.display = 'flex';
     }
 
@@ -5301,25 +5335,25 @@
       const totalNoCoincidentes = nuevasEnExcel.length + conDiferencias.length + sobrantesEnSistema.length;
 
       let html = `
-        <p style="font-size:0.84rem; color:#9aa0a6; margin-top:0;">
-          <strong style="color:#e3e3e3;">Período analizado:</strong> ${res.fechasDetectadas.map(formatearFechaCL).join(", ") || "Sin fechas"}
+        <p style="font-size:0.84rem; color:var(--theme-9aa0a6); margin-top:0;">
+          <strong style="color:var(--theme-e3e3e3);">Período analizado:</strong> ${res.fechasDetectadas.map(formatearFechaCL).join(", ") || "Sin fechas"}
           (Encabezados en fila ${res.headerRowNum} | Los bloqueos de Jefatura se conservan intactos)
         </p>
         <div class="kpi-grid">
           <div class="kpi-card"><div class="num">${res.audiencias.length}</div><div class="lbl">Programadas en Excel</div></div>
           <div class="kpi-card"><div class="num">${coincidentes.length}</div><div class="lbl">Coincidentes exactas</div></div>
-          <div class="kpi-card"><div class="num" style="color:#81c995;">${nuevasEnExcel.length}</div><div class="lbl">Nuevas en Excel</div></div>
-          <div class="kpi-card"><div class="num" style="color:#fdd663;">${conDiferencias.length}</div><div class="lbl">Con cambios (Tipo/Horario/Sala)</div></div>
-          <div class="kpi-card"><div class="num" style="color:#f28b82;">${sobrantesEnSistema.length}</div><div class="lbl">En Sistema pero no en Excel</div></div>
+          <div class="kpi-card"><div class="num" style="color:var(--theme-81c995);">${nuevasEnExcel.length}</div><div class="lbl">Nuevas en Excel</div></div>
+          <div class="kpi-card"><div class="num" style="color:var(--theme-fdd663);">${conDiferencias.length}</div><div class="lbl">Con cambios (Tipo/Horario/Sala)</div></div>
+          <div class="kpi-card"><div class="num" style="color:var(--theme-f28b82);">${sobrantesEnSistema.length}</div><div class="lbl">En Sistema pero no en Excel</div></div>
         </div>
       `;
 
       if (totalNoCoincidentes === 0) {
-        html += `<p style="background:rgba(129,201,149,0.16); color:#81c995; padding:0.75rem; border-radius:8px; font-weight:500;">
+        html += `<p style="background:rgba(129,201,149,0.16); color:var(--theme-81c995); padding:0.75rem; border-radius:8px; font-weight:500;">
           ✔ Conciliación perfecta: Todos los registros del Excel coinciden exactamente con las audiencias pobladas en el sistema.
         </p>`;
       } else {
-        html += `<p style="font-size:0.83rem; font-weight:500; color:#f28b82;">
+        html += `<p style="font-size:0.83rem; font-weight:500; color:var(--theme-f28b82);">
           Se detectaron ${totalNoCoincidentes} registros NO coincidentes entre el Excel y el sistema:
         </p>`;
 
@@ -5345,8 +5379,8 @@
                   <tr>
                     <td>${formatearFechaCL(d.excel.fecha)} ${d.excel.inicio}</td>
                     <td>${formatearRitVisual(d.excel.rit, d.excel.tipoCausa)}</td>
-                    <td>${d.sistema.tipo} (${d.sistema.inicio}-${calcularFinEfectivo(d.sistema)})<br><small style="color:#9aa0a6;">${d.sistema.sala || '-'}</small></td>
-                    <td>${d.excel.tipo} (${d.excel.inicio}-${d.excel.fin})<br><small style="color:#9aa0a6;">${d.excel.sala || '-'}</small></td>
+                    <td>${d.sistema.tipo} (${d.sistema.inicio}-${calcularFinEfectivo(d.sistema)})<br><small style="color:var(--theme-9aa0a6);">${d.sistema.sala || '-'}</small></td>
+                    <td>${d.excel.tipo} (${d.excel.inicio}-${d.excel.fin})<br><small style="color:var(--theme-9aa0a6);">${d.excel.sala || '-'}</small></td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -5651,7 +5685,7 @@
       const bodyDiv = document.getElementById('gcal-sync-body');
       const btnApply = document.getElementById('btn-apply-gcal-sync');
       btnApply.style.display = 'none';
-      bodyDiv.innerHTML = `<p style="color:#8ab4f8; font-size:0.9rem;">Leyendo eventos desde Google Calendar (${formatearFechaCL(startISO)} al ${formatearFechaCL(endISO)}) y cotejando contra la Agenda Web...</p>`;
+      bodyDiv.innerHTML = `<p style="color:var(--theme-8ab4f8); font-size:0.9rem;">Leyendo eventos desde Google Calendar (${formatearFechaCL(startISO)} al ${formatearFechaCL(endISO)}) y cotejando contra la Agenda Web...</p>`;
       document.getElementById('gcal-sync-modal').style.display = 'flex';
 
       try {
@@ -5664,14 +5698,14 @@
 
         const esExito = data && (data.ok === true || data.status === "ok");
         if (!esExito) {
-          bodyDiv.innerHTML = `<p style="color:#f28b82;">Error al consultar Google Calendar: ${(data && (data.error || data.message)) || "Respuesta inválida"}</p>`;
+          bodyDiv.innerHTML = `<p style="color:var(--theme-f28b82);">Error al consultar Google Calendar: ${(data && (data.error || data.message)) || "Respuesta inválida"}</p>`;
           return;
         }
 
         const eventosNormalizados = normalizarEventosGoogleBridge(data.events || []);
         construirPlanLecturaGoogle(startISO, endISO, eventosNormalizados);
       } catch (err) {
-        bodyDiv.innerHTML = `<p style="color:#f28b82;">No se pudo conectar con Google Apps Script: ${err.message}</p>`;
+        bodyDiv.innerHTML = `<p style="color:var(--theme-f28b82);">No se pudo conectar con Google Apps Script: ${err.message}</p>`;
       }
     }
 
@@ -5794,20 +5828,20 @@
       const totalBloqPropuestos = entrantesDesdeGoogle.filter(x => x.categoria === "bloqueo_jefatura").length;
 
       let html = `
-        <p style="font-size:0.84rem; color:#9aa0a6; margin-top:0;">
-          <strong style="color:#e3e3e3;">Ventana consultada:</strong> ${formatearFechaCL(startISO)} al ${formatearFechaCL(endISO)}
-          | <span style="color:#8ab4f8;">Lectura unidireccional (Google Calendar → Agenda Web).</span>
+        <p style="font-size:0.84rem; color:var(--theme-9aa0a6); margin-top:0;">
+          <strong style="color:var(--theme-e3e3e3);">Ventana consultada:</strong> ${formatearFechaCL(startISO)} al ${formatearFechaCL(endISO)}
+          | <span style="color:var(--theme-8ab4f8);">Lectura unidireccional (Google Calendar → Agenda Web).</span>
         </p>
         <div class="kpi-grid">
           <div class="kpi-card"><div class="num">${googleEvents.length}</div><div class="lbl">Leídos en Google</div></div>
-          <div class="kpi-card"><div class="num" style="color:#9aa0a6;">${descartadosSilenciosos}</div><div class="lbl">Ya registrados (omitidos)</div></div>
-          <div class="kpi-card"><div class="num" style="color:#81c995;">${totalAudPropuestas}</div><div class="lbl">Audiencias propuestas</div></div>
-          <div class="kpi-card"><div class="num" style="color:#fdd663;">${totalBloqPropuestos}</div><div class="lbl">Bloqueos Jefatura</div></div>
+          <div class="kpi-card"><div class="num" style="color:var(--theme-9aa0a6);">${descartadosSilenciosos}</div><div class="lbl">Ya registrados (omitidos)</div></div>
+          <div class="kpi-card"><div class="num" style="color:var(--theme-81c995);">${totalAudPropuestas}</div><div class="lbl">Audiencias propuestas</div></div>
+          <div class="kpi-card"><div class="num" style="color:var(--theme-fdd663);">${totalBloqPropuestos}</div><div class="lbl">Bloqueos Jefatura</div></div>
         </div>
       `;
 
       if (entrantesDesdeGoogle.length === 0) {
-        html += `<p style="background:rgba(129,201,149,0.16); color:#81c995; padding:0.75rem; border-radius:8px; font-weight:500;">
+        html += `<p style="background:rgba(129,201,149,0.16); color:var(--theme-81c995); padding:0.75rem; border-radius:8px; font-weight:500;">
           ✔ Todo al día: No hay audiencias nuevas ni bloqueos pendientes de incorporar en este período (${descartadosSilenciosos} ya estaban registrados exactamente en la Agenda Web).
         </p>`;
       } else {
@@ -5858,9 +5892,9 @@
                   <tr>
                     <td><input type="checkbox" class="chk-gcal-in" data-idx="${idx}" ${item.checked ? 'checked' : ''} /></td>
                     <td>${badge}</td>
-                    <td>${formatearFechaCL(g.fecha)}<br><small style="color:#9aa0a6;">${g.inicio} – ${g.fin}</small></td>
+                    <td>${formatearFechaCL(g.fecha)}<br><small style="color:var(--theme-9aa0a6);">${g.inicio} – ${g.fin}</small></td>
                     <td>${tituloPropuesto}</td>
-                    <td style="font-size:0.76rem; color:#cbd5e1;">${detalleCotejo}</td>
+                    <td style="font-size:0.76rem; color:var(--theme-cbd5e1);">${detalleCotejo}</td>
                   </tr>
                 `;
               }).join("")}
@@ -6128,11 +6162,11 @@
       const ley50 = calcularFechaPlazo(baseISO, 50, trasladar);
 
       container.innerHTML = `
-        <p style="font-size:0.82rem; color:#9aa0a6; margin:0.2rem 0 0.6rem 0;">
-          Calculando desde: <strong style="color:#e3e3e3; text-transform:capitalize;">${nombreDiaBase} ${formatearFechaCL(baseISO)}</strong>
+        <p style="font-size:0.82rem; color:var(--theme-9aa0a6); margin:0.2rem 0 0.6rem 0;">
+          Calculando desde: <strong style="color:var(--theme-e3e3e3); text-transform:capitalize;">${nombreDiaBase} ${formatearFechaCL(baseISO)}</strong>
         </p>
 
-        <div style="font-size:0.78rem; font-weight:700; color:#81c995; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:0.35rem;">
+        <div style="font-size:0.78rem; font-weight:700; color:var(--theme-81c995); text-transform:uppercase; letter-spacing:0.4px; margin-bottom:0.35rem;">
           Plazos Legales de Programación
         </div>
         <div class="plazos-grid" style="margin-top:0; margin-bottom:0.95rem;">
@@ -6152,7 +6186,7 @@
           )}
         </div>
 
-        <div style="font-size:0.78rem; font-weight:700; color:#8ab4f8; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:0.35rem;">
+        <div style="font-size:0.78rem; font-weight:700; color:var(--theme-8ab4f8); text-transform:uppercase; letter-spacing:0.4px; margin-bottom:0.35rem;">
           Criterios de Agendamiento
         </div>
         <div class="plazos-grid" style="margin-top:0;">
@@ -6226,7 +6260,7 @@
 
       if (!matrizCache || !matrizCache.dataUrl) {
         metaEl.textContent = "Estado: Aún no se ha cargado el documento PDF de la Matriz de Programación.";
-        viewer.innerHTML = `<span style="color:#9aa0a6; font-size:0.88rem; padding:1rem; text-align:center;">
+        viewer.innerHTML = `<span style="color:var(--theme-9aa0a6); font-size:0.88rem; padding:1rem; text-align:center;">
           Aún no se ha publicado el documento PDF de la Matriz de Programación.${esUsuarioAdmin ? ' Utilice el botón superior «Subir / Actualizar PDF» para publicarlo.' : ''}
         </span>`;
         btnTab.style.display = 'none';
@@ -6238,7 +6272,7 @@
       const fechaUpd = matrizCache.actualizadoEn
         ? new Date(matrizCache.actualizadoEn).toLocaleString('es-CL')
         : '-';
-      metaEl.innerHTML = `Documento vigente: <strong style="color:#e3e3e3;">${matrizCache.nombre || 'Matriz_Programacion.pdf'}</strong> (${matrizCache.tamanoKB || '?'} KB) — Publicado por <strong>${matrizCache.actualizadoPor || 'Administrador'}</strong> el ${fechaUpd}`;
+      metaEl.innerHTML = `Documento vigente: <strong style="color:var(--theme-e3e3e3);">${matrizCache.nombre || 'Matriz_Programacion.pdf'}</strong> (${matrizCache.tamanoKB || '?'} KB) — Publicado por <strong>${matrizCache.actualizadoPor || 'Administrador'}</strong> el ${fechaUpd}`;
 
       try {
         matrizBlobUrlActual = base64DataUrlToBlobUrl(matrizCache.dataUrl);
@@ -6252,7 +6286,7 @@
         btnTab.style.display = 'inline-flex';
         btnDl.style.display = 'inline-flex';
       } else {
-        viewer.innerHTML = `<span style="color:#f28b82; font-size:0.86rem; padding:1rem;">No se pudo renderizar la vista previa en este navegador. Intente descargar el archivo.</span>`;
+        viewer.innerHTML = `<span style="color:var(--theme-f28b82); font-size:0.86rem; padding:1rem;">No se pudo renderizar la vista previa en este navegador. Intente descargar el archivo.</span>`;
         btnTab.style.display = 'none';
         btnDl.style.display = 'none';
       }
@@ -7243,14 +7277,14 @@
         resumenEl.innerHTML = `
           <strong>Encuadre PAT 2027:</strong> ${descBloque} |
           <strong>Duración:</strong> P75 = ${duraciones.p75} min / P90 = ${duraciones.p90} min
-          ${duraciones.tieneFormulaExtra ? `<span style="color:#81c995;">(+${duraciones.extraMin} min por ${extraCount} test./imp.)</span>` : ''} |
+          ${duraciones.tieneFormulaExtra ? `<span style="color:var(--theme-81c995);">(+${duraciones.extraMin} min por ${extraCount} test./imp.)</span>` : ''} |
           <strong>Horizonte:</strong> ${descVentana}
         `;
       }
 
       const cont = document.getElementById('pred-resultados-container');
       if (!resultados.length) {
-        cont.innerHTML = `<div role="alert" style="padding:1rem; background:rgba(197,34,31,0.16); border:1px solid #c5221f; border-radius:10px; color:#f28b82; font-size:0.84rem;">
+        cont.innerHTML = `<div role="alert" style="padding:1rem; background:rgba(197,34,31,0.16); border:1px solid #c5221f; border-radius:10px; color:var(--theme-f28b82); font-size:0.84rem;">
           <strong>ALERTA: SIN DISPONIBILIDAD.</strong><br>
           No se encontraron cupos en los bloques PAT B1-B6, de lunes a jueves, entre 08:45 y 13:15 (con receso 10:45–11:00), dentro del rango consultado (+${dMin} a +${dMax} días).
         </div>`;
@@ -7280,14 +7314,14 @@
         return `
           <div class="${cardCls}">
             <div>
-              <div style="font-size:0.9rem; font-weight:600; color:#e3e3e3; margin-bottom:3px;">
-                ${diaCap} ${formatearFechaCL(slot.fecha)} — Citación <span style="color:#8ab4f8;">${slot.inicio} hrs</span> (${slot.inicio}–${slot.fin})
-                <span style="font-size:0.75rem; color:#9aa0a6;">(+${slot.offsetDias} días)</span>
+              <div style="font-size:0.9rem; font-weight:600; color:var(--theme-e3e3e3); margin-bottom:3px;">
+                ${diaCap} ${formatearFechaCL(slot.fecha)} — Citación <span style="color:var(--theme-8ab4f8);">${slot.inicio} hrs</span> (${slot.inicio}–${slot.fin})
+                <span style="font-size:0.75rem; color:var(--theme-9aa0a6);">(+${slot.offsetDias} días)</span>
               </div>
               <div style="margin-bottom:4px;">${badges.join("")}</div>
-              <div style="font-size:0.75rem; color:#9aa0a6;">
+              <div style="font-size:0.75rem; color:var(--theme-9aa0a6);">
                 Saldo bloque ${slot.bloqueId}: <strong>${slot.cuposBloqueDisp}/${slot.cuposBloqueMax} cupos</strong> · Saldo diario B1–B6: <strong>${slot.totalDisponibleDia}/${slot.maxDisponibleDia} cupos</strong>
-                ${slot.notasBloque && slot.notasBloque.length ? `<br><span style="color:#fde293;">⚠ ${slot.notasBloque.join(" | ")}</span>` : ''}
+                ${slot.notasBloque && slot.notasBloque.length ? `<br><span style="color:var(--theme-fde293);">⚠ ${slot.notasBloque.join(" | ")}</span>` : ''}
               </div>
             </div>
             <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
@@ -7433,47 +7467,6 @@
       }
     }
 
-    function actualizarSugerenciasInlineModal() {
-      const box = document.getElementById('ev-predict-helper');
-      const resEl = document.getElementById('ev-predict-inline-results');
-      if (!box || !resEl) return;
-
-      const esBloq = document.getElementById('ev-kind').value === 'bloqueo_jefatura';
-      box.style.display = esBloq ? 'none' : 'block';
-      if (esBloq) return;
-
-      const tipoTxt = document.getElementById('ev-tipo').value.trim();
-      const extraInt = Number(document.getElementById('ev-predict-intervinientes').value) || 0;
-      const fechaBase = fechaLocalISO(new Date());
-      const regla = resolverReglaPorTextoTipo(tipoTxt);
-
-      const { duraciones, resultados } = buscarPrimerosCuposCompatibles(regla, fechaBase, extraInt, null, 3);
-      if (!resultados.length) {
-        resEl.innerHTML = `<span style="color:#f28b82;">Sin cupos libres detectados en la ventana PAT 2027 de ${regla.nombre}.</span>`;
-        return;
-      }
-
-      resEl.innerHTML = `
-        <div style="margin-bottom:5px; color:#cbd5e1;">
-          PAT 2027: <strong>${regla.bloqueNombre || regla.bloquePat}</strong> (${regla.nombre} • P75:${duraciones.p75}m / P90:${duraciones.p90}m) — Primeros cupos:
-        </div>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          ${resultados.map(s => `
-            <button type="button" class="predict-chip-btn" onclick="aplicarSugerenciaInlineModal('${s.fecha}', '${s.inicio}', '${s.fin}')">
-              📅 ${formatearFechaCL(s.fecha)} ${s.inicio}–${s.fin} [${s.bloqueId}]
-            </button>
-          `).join("")}
-        </div>
-      `;
-    }
-
-    function aplicarSugerenciaInlineModal(fecha, inicio, fin) {
-      document.getElementById('ev-fecha').value = fecha;
-      document.getElementById('ev-inicio').value = inicio;
-      document.getElementById('ev-fin').value = fin;
-      verificarCruceBloqueoJefatura();
-    }
-
     // -------------------------------------------------------------------------
     // ADMINISTRADOR DE REGLAS DINÁMICAS (SUBPANEL 5 EN AUDITORÍA - SOLO ADMIN)
     // -------------------------------------------------------------------------
@@ -7519,11 +7512,11 @@
           <div class="admin-list-item" style="padding:0.4rem 0.65rem;">
             <div style="font-size:0.77rem;">
               <strong>${e.nombre}</strong> <span class="badge-mod">${e.tipo}</span>
-              <div style="color:#9aa0a6;">Bloque: ${e.bloque} | Día: ${e.diaSemana === 0 ? 'Todos' : e.diaSemana} | Valor: ${e.valor} ${e.desde || e.hasta ? `| Vigencia: ${e.desde || 'Inicio'} a ${e.hasta || 'Indef.'}` : ''}</div>
+              <div style="color:var(--theme-9aa0a6);">Bloque: ${e.bloque} | Día: ${e.diaSemana === 0 ? 'Todos' : e.diaSemana} | Valor: ${e.valor} ${e.desde || e.hasta ? `| Vigencia: ${e.desde || 'Inicio'} a ${e.hasta || 'Indef.'}` : ''}</div>
             </div>
             <button type="button" class="btn btn-danger" style="padding:0.2rem 0.5rem; font-size:0.72rem;" onclick="eliminarExcepcionAdminPredictiva(${idx})">Quitar</button>
           </div>
-        `).join("") : `<div style="font-size:0.75rem; color:#9aa0a6;">Sin reglas de excepción manuales registradas.</div>`;
+        `).join("") : `<div style="font-size:0.75rem; color:var(--theme-9aa0a6);">Sin reglas de excepción manuales registradas.</div>`;
       }
 
       // Renderizar listado de Tipologías PAT 2027
@@ -7544,7 +7537,7 @@
               <span class="badge-imp" style="margin-left:5px;">${r.bloquePat}</span>
               <span class="badge-new" style="margin-left:4px;">P75: ${r.duracionP75}m / P90: ${r.duracionP90}m</span>
               ${Number(r.extraMinPorInterviniente) > 0 ? `<span class="badge-mod">+${r.extraMinPorInterviniente}m/int.</span>` : ''}
-              <div style="font-size:0.73rem; color:#9aa0a6; margin-top:2px;">
+              <div style="font-size:0.73rem; color:var(--theme-9aa0a6); margin-top:2px;">
                 ${plazoLabel} | Días: [${diasTxt}] | Restricción: ${r.bloqueoTematico || 'ninguno'}
                 ${kws ? `<br>Palabras clave: <em>${kws}</em>` : ''}
               </div>
