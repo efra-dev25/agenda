@@ -1799,7 +1799,7 @@
           </div>
         </div>
         <div id="ev-predict-inline-results" style="margin-top:0.45rem; color:#9aa0a6;">
-          Seleccione el tipo de audiencia para sugerir los primeros 3 bloques compatibles según Matriz PAT 2027 (L–J 08:45–12:15 B1–B5 / 12:15–13:15 Bloque 6; descuenta receso 10:45–11:00 y bloqueos Jefatura/Google).
+          Seleccione el tipo de audiencia para sugerir los primeros 3 bloques compatibles según Matriz PAT 2027 (L–J 08:45–13:15, bloques B1–B6; receso 10:45–11:00 fuera de los bloques y bloqueos de Jefatura sin descuento de cupos).
         </div>
       </div>
 
@@ -2035,7 +2035,7 @@
     <div class="modal modal-lg">
       <h3>⚡ Motor Predictivo de Disponibilidad — JG Illapel (Cero Consumo Firebase)</h3>
       <p style="font-size:0.82rem; color:#9aa0a6; margin-top:0; margin-bottom:0.75rem;">
-        Encuadre oficial <strong style="color:#fde293;">Matriz PAT 2027 (Anexo N.° 3)</strong> en memoria (<code>eventosCache</code>): Lunes a Jueves <strong style="color:#e3e3e3;">08:45–12:15</strong> (Bloques 1–5; 16 cupos) y <strong style="color:#a8c7fa;">12:15–13:15</strong> exclusivo tipologías <strong style="color:#a8c7fa;">Bloque 6</strong> (1 cupo). Descuenta receso protegido (<strong style="color:#fde047;">10:45–11:00</strong>) y bloqueos de Jefatura / Google Calendar. Acota búsqueda por plazo legal o proyecta hasta <strong style="color:#81c995;">100 días corridos</strong> sin plazo legal.
+        Encuadre oficial <strong style="color:#fde293;">Matriz PAT 2027 (Anexo N.° 3)</strong>: Lunes a Jueves, <strong style="color:#e3e3e3;">08:45–13:15</strong> (Bloques 1–6; 17 cupos). El receso 10:45–11:00 permanece fuera de los bloques. Los bloqueos de Jefatura no descuentan cupos. Búsqueda hasta <strong style="color:#81c995;">100 días corridos</strong>, respetando los plazos configurados.
       </p>
 
       <div class="filter-bar" style="margin-bottom:0.75rem;">
@@ -2542,6 +2542,7 @@
     let aniosFeriadosCargados = new Set();
     let operacionMasivaEnCurso = false;
     let renderDebounceTimer = null;
+    let agendamientoUnClicEnCurso = false;
 
     function emailKey(email) {
       return String(email || "").trim().toLowerCase().replace(/\./g, ",");
@@ -6781,7 +6782,7 @@
         horizonteSinPlazoDias: Number(raw.horizonteSinPlazoDias) || def.horizonteSinPlazoDias,
         bloquesPermitidos: bloquesNorm,
         autoConversionP90: raw.autoConversionP90 !== undefined ? Boolean(raw.autoConversionP90) : def.autoConversionP90,
-        descontarBloqueosJefatura: raw.descontarBloqueosJefatura !== undefined ? Boolean(raw.descontarBloqueosJefatura) : def.descontarBloqueosJefatura,
+        descontarBloqueosJefatura: false,
         maxAudienciasAlerta: Number(raw.maxAudienciasAlerta) || def.maxAudienciasAlerta,
         bloquesPat: bloquesPatNorm,
         excepcionesAdmin: Array.isArray(raw.excepcionesAdmin) ? raw.excepcionesAdmin.filter(Boolean) : [],
@@ -6852,13 +6853,17 @@
       const [y, m, d] = isoDate.split("-").map(Number);
       const fechaObj = new Date(y, m - 1, d);
       const dow = fechaObj.getDay(); // 0=Dom..6=Sáb
-      const esUrgencia = Boolean(opts.esControlDetencionUrgente) || regla.bloqueoTematico === "urgencia_inmediata" || regla.bloquePat === "URGENCIA";
+      // La programación predictiva ordinaria incluye los seis bloques PAT, de lunes a jueves.
+      const esUrgencia = false;
+      if (regla.bloquePat === "URGENCIA" || opts.esControlDetencionUrgente) {
+        return { disponible: false, motivo: "Los controles de detención se gestionan por el flujo de urgencias" };
+      }
 
       if (dow === 0 || dow === 6) return { disponible: false, motivo: "Fin de semana" };
       if (feriadosChileMap[isoDate]) return { disponible: false, motivo: `Feriado: ${feriadosChileMap[isoDate]}` };
 
       // Días hábiles de sala configurados (por defecto Lunes a Jueves [1,2,3,4], salvo urgencia/control detención)
-      const diasHabilesSala = Array.isArray(cfg.diasHabiles) && cfg.diasHabiles.length ? cfg.diasHabiles : [1, 2, 3, 4];
+      const diasHabilesSala = [1, 2, 3, 4];
       const diasPermRegla = Array.isArray(regla.diasSemana) && regla.diasSemana.length ? regla.diasSemana : diasHabilesSala;
       if (!esUrgencia) {
         if (!diasHabilesSala.includes(dow) || !diasPermRegla.includes(dow)) {
@@ -6884,8 +6889,9 @@
 
       // Eventos del día desde eventosCache
       const eventosDia = Object.values(eventosCache).filter(ev => ev && ev.fecha === isoDate);
-      const audienciasDia = eventosDia.filter(ev => !esBloqueoJefatura(ev));
-      const bloqueosJefDia = eventosDia.filter(ev => esBloqueoJefatura(ev));
+      // Los bloqueos de Jefatura y los registros de receso no consumen cupos.
+      const audienciasDia = eventosDia.filter(ev => !esBloqueoJefatura(ev) && !esRecesoPredefinido(ev));
+      const bloqueosJefDia = [];
 
       // Verificar tope diario por materia si existe
       const topeMat = Number(regla.topeDiario) || 0;
@@ -6911,9 +6917,11 @@
 
       const pIniM = aMinutos(cfg.pausaLJInicio || "10:45");
       const pFinM = aMinutos(cfg.pausaLJFin || "11:00");
-      const bloquesPat = Array.isArray(cfg.bloquesPat) && cfg.bloquesPat.length ? cfg.bloquesPat : obtenerBloquesPat2027Default();
+      // Se evalúan los seis bloques oficiales PAT 2027. El receso está entre B3 y B4,
+      // por lo que no consume cupos ni se ofrece como horario.
+      const bloquesPat = obtenerBloquesPat2027Default();
 
-      // Evaluar cada uno de los 6 bloques oficiales PAT 2027
+      // Evaluar los seis bloques oficiales PAT 2027
       const bloquesEvaluados = bloquesPat.map(b => {
         if (!b.activo) {
           return { ...b, cuposBase: 0, ocupados: 0, cuposDisponibles: 0, bloqueadoTotal: true, notas: ["Bloque deshabilitado"] };
@@ -6925,12 +6933,8 @@
         let cuposEfectivosMax = Number(b.cuposMax) || 0;
         const notas = [];
 
-        // A. Descuento por Receso Protegido (10:45-11:00) si se superpone
-        const minReceso = calcularMinutosSolapadosRango(bIniM, bFinM, pIniM, pFinM);
-        if (minReceso > 0) {
-          cuposEfectivosMax = Math.floor(cuposEfectivosMax * Math.max(0, (durBloque - minReceso) / durBloque));
-          notas.push(`Receso protegido (${minReceso} min)`);
-        }
+        // El receso no reduce cupos: la matriz ya separa B3 (cierra 10:45)
+        // de B4 (abre 11:00), dejando 15 minutos sin programación.
 
         // B. Descuento por Bloqueos de Jefatura / Google Calendar
         let minBloqJef = 0;
@@ -6943,9 +6947,7 @@
             notas.push(`Bloqueo Jefatura: ${bl.tipo || bl.rit} (${bl.inicio}-${bl.fin})`);
           }
         });
-        if (cfg.descontarBloqueosJefatura && minBloqJef > 0) {
-          cuposEfectivosMax = Math.floor(cuposEfectivosMax * Math.max(0, (durBloque - minBloqJef) / durBloque));
-        }
+        // Los bloqueos de Jefatura/Google son informativos y no reducen cupos PAT.
 
         // C. Excepciones manuales de Administración
         (cfg.excepcionesAdmin || []).forEach(r => {
@@ -6988,10 +6990,11 @@
       });
 
       const bloquesOrdinarios = bloquesEvaluados.filter(b => !b.esExtendido1215);
-      const bloque6 = bloquesEvaluados.find(b => b.id === "B6");
+      const bloque6Evaluado = bloquesEvaluados.find(b => b.id === "B6");
       let dispOrdinario = bloquesOrdinarios.reduce((acc, b) => acc + b.cuposDisponibles, 0);
       const maxOrdinario = bloquesOrdinarios.reduce((acc, b) => acc + b.cuposBase, 0);
-      const dispB6 = bloque6 ? bloque6.cuposDisponibles : 0;
+      const dispB6 = bloque6Evaluado ? bloque6Evaluado.cuposDisponibles : 0;
+      const maxB6 = bloque6Evaluado ? bloque6Evaluado.cuposBase : 0;
 
       // Aplicar tope máximo diario si Administración configuró uno
       const excTope = (cfg.excepcionesAdmin || []).find(r =>
@@ -7008,15 +7011,18 @@
       // Seleccionar el bloque objetivo PAT 2027 según la tipología
       const bloqueObjetivoId = (regla.bloquePat && ["B1", "B2", "B3", "B4", "B5", "B6"].includes(regla.bloquePat))
         ? regla.bloquePat
-        : "B1";
+        : null;
+      if (!bloqueObjetivoId) {
+        return { disponible: false, motivo: "La tipología no pertenece a los bloques PAT B1-B6" };
+      }
       const targetBlq = bloquesEvaluados.find(b => b.id === bloqueObjetivoId) || bloquesEvaluados[0];
 
-      // Validar encuadre estricto: B1..B5 dentro de tramo ordinario (08:45-12:15), B6 exclusivo (12:15-13:15)
-      const ordIniM = aMinutos(cfg.bloques15LJInicio || "08:45");
-      const ordFinM = aMinutos(cfg.bloques15LJFin || "12:15");
-      if (!targetBlq.esExtendido1215 && !esUrgencia) {
-        if (targetBlq.bIniM < ordIniM || targetBlq.bFinM > ordFinM) {
-          return { disponible: false, motivo: `${targetBlq.nombre} fuera de tramo ordinario (${cfg.bloques15LJInicio}–${cfg.bloques15LJFin})` };
+      // Cada tipología debe quedar íntegramente dentro de su bloque PAT asignado.
+      if (targetBlq.esExtendido1215) {
+        const b6Ini = aMinutos(cfg.bloque6LJInicio || "12:15");
+        const b6Fin = aMinutos(cfg.bloque6LJFin || "13:15");
+        if (targetBlq.bIniM < b6Ini || targetBlq.bFinM > b6Fin) {
+          return { disponible: false, motivo: "Bloque 6 fuera del horario 12:15–13:15" };
         }
       }
 
@@ -7028,7 +7034,8 @@
       }
 
       // Determinar duración P75 o P90 y horario exacto dentro del bloque PAT 2027
-      const cargaTotalRatio = (maxOrdinario + 1) > 0 ? (audienciasDia.length / (maxOrdinario + 1)) : 0;
+      const maxTotalDia = maxOrdinario + maxB6;
+      const cargaTotalRatio = maxTotalDia > 0 ? (audienciasDia.length / maxTotalDia) : 0;
       const usoP90 = Boolean(cfg.autoConversionP90 && cargaTotalRatio >= 0.65 && duracionesReq.p90 > duracionesReq.p75);
       const duracionAplicada = usoP90 ? duracionesReq.p90 : duracionesReq.p75;
 
@@ -7039,13 +7046,18 @@
 
       if (esJosRetrospectivo) {
         const cierreB6M = aMinutos(cfg.bloque6LJFin || "13:15");
-        const iniRetroM = Math.max(aMinutos(cfg.bloques15LJInicio || "08:45"), cierreB6M - duracionAplicada);
+        const iniRetroM = Math.max(aMinutos(cfg.bloque6LJInicio || "12:15"), cierreB6M - duracionAplicada);
         horaInicioSug = deMinutos(iniRetroM);
         horaFinSug = deMinutos(cierreB6M);
-      } else if (targetBlq.id === "B2" || targetBlq.id === "B3" || targetBlq.id === "B4") {
-        // Escalonar por sub-intervalo de 15' dentro del bloque si ya hay audiencias agendadas en ese bloque
-        const offsetSub = Math.min(targetBlq.ocupados * 15, Math.max(0, (targetBlq.bFinM - targetBlq.bIniM) - duracionAplicada));
-        const iniSubM = targetBlq.bIniM + offsetSub;
+      } else {
+        // Los cupos son una cuota del bloque completo. Para proponer horas,
+        // se distribuyen de forma uniforme por sus intervalos de 15 minutos;
+        // los cupos sobrantes pueden compartir hora de inicio.
+        const cupos = Math.max(1, Number(targetBlq.cuposMax) || 1);
+        const intervalos = Math.max(1, Number(targetBlq.intervalos15) || 1);
+        const indiceCupo = Math.min(targetBlq.ocupados, cupos - 1);
+        const intervaloAsignado = Math.min(intervalos - 1, Math.floor(indiceCupo * intervalos / cupos));
+        const iniSubM = targetBlq.bIniM + (intervaloAsignado * 15);
         horaInicioSug = deMinutos(iniSubM);
         horaFinSug = deMinutos(Math.min(targetBlq.bFinM, iniSubM + duracionAplicada));
       }
@@ -7067,7 +7079,9 @@
         dispOrdinario,
         maxOrdinario,
         dispB6,
+        maxB6,
         totalDisponibleDia: dispOrdinario + dispB6,
+        maxDisponibleDia: maxOrdinario + maxB6,
         totalAudienciasDia: audienciasDia.length,
         esRpaDia,
         esUrgencia,
@@ -7085,19 +7099,21 @@
       let dMin = tienePlazo ? Math.max(0, Number(regla.diasMin) || 0) : 1;
       let dMax = tienePlazo
         ? Math.max(dMin + 1, Number(regla.diasMax) || 40)
-        : Math.max(15, Number(cfg.horizonteSinPlazoDias) || 100);
+        : 100;
+      dMax = Math.min(100, dMax);
 
       if (overridePlazo && overridePlazo.modo === "NO") {
         tienePlazo = false;
         dMin = 1;
-        dMax = Math.max(15, Number(cfg.horizonteSinPlazoDias) || 100);
+        dMax = 100;
       } else if (overridePlazo && overridePlazo.modo === "SI") {
         tienePlazo = true;
         dMin = 0;
         dMax = Math.max(1, Number(overridePlazo.dias) || 15);
       }
+      dMax = Math.min(100, dMax);
 
-      const esUrgencia = Boolean(overridePlazo && overridePlazo.esControlDetencionUrgente);
+      const esUrgencia = false;
 
       const resultados = [];
       for (let offset = dMin; offset <= dMax; offset++) {
@@ -7132,14 +7148,13 @@
         B2: "Bloque 2 (09:15–10:00 • Citación 09:15 • 4 cupos)",
         B3: "Bloque 3 (10:00–10:45 • Citación 10:00 • 3 cupos)",
         B4: "Bloque 4 (11:00–11:45 • Citación 11:00 • 2 cupos)",
-        B5: "Bloque 5 (11:45–12:15 • Citación 11:45 • 1 cupo)",
-        B6: "Bloque 6 Exclusivo (12:15–13:15 • Citación 12:15 • 1 cupo)",
-        URGENCIA: "Urgencia / Control de Detención (Regla Operativa N.° 3)"
+        B5: "Bloque 5 (11:45–12:15 • 1 cupo)",
+        B6: "Bloque 6 (12:15–13:15 • 1 cupo)"
       };
 
       const porBloque = {};
-      cfg.reglas.forEach(r => {
-        const key = grupos[r.bloquePat] ? r.bloquePat : "B4";
+      cfg.reglas.filter(r => ["B1", "B2", "B3", "B4", "B5", "B6"].includes(r.bloquePat)).forEach(r => {
+        const key = r.bloquePat;
         if (!porBloque[key]) porBloque[key] = [];
         porBloque[key].push(r);
       });
@@ -7205,7 +7220,7 @@
       const durOverride = Number(document.getElementById('pred-duracion-override').value) || 0;
       const modoPlazo = document.getElementById('pred-tiene-plazo').value;
       const diasPlazoManual = Number(document.getElementById('pred-dias-plazo').value) || 15;
-      const esUrgencia = Boolean(document.getElementById('pred-ctrl-detencion').checked);
+      const esUrgencia = false;
 
       const usarOverride = durOverride > 0 && durOverride !== (Number(regla.duracionP75) || 15);
       const { duraciones, resultados, tienePlazo, dMin, dMax } = buscarPrimerosCuposCompatibles(
@@ -7213,15 +7228,11 @@
         fechaBase,
         extraCount,
         usarOverride ? durOverride : null,
-        8,
-        { modo: modoPlazo, dias: diasPlazoManual, esControlDetencionUrgente: esUrgencia }
+        100,
+        { modo: modoPlazo, dias: diasPlazoManual, esControlDetencionUrgente: false }
       );
 
-      const descBloque = regla.bloquePat === "B6"
-        ? `Bloque 6 Exclusivo (${cfg.bloque6LJInicio}–${cfg.bloque6LJFin})`
-        : (regla.bloquePat === "URGENCIA"
-            ? `Urgencia / Control Detención (Turno fuera de 17 cupos)`
-            : `${regla.bloquePat} en Tramo Ordinario (${cfg.bloques15LJInicio}–${cfg.bloques15LJFin})`);
+      const descBloque = `${regla.bloquePat} (${regla.bloquePat === "B6" ? "12:15–13:15" : "08:45–12:15"})`;
 
       const descVentana = tienePlazo
         ? `Plazo legal acotado: +${dMin} a +${dMax} días`
@@ -7239,8 +7250,9 @@
 
       const cont = document.getElementById('pred-resultados-container');
       if (!resultados.length) {
-        cont.innerHTML = `<div style="padding:1rem; background:#131314; border-radius:10px; color:#f28b82; font-size:0.84rem;">
-          No se encontraron cupos disponibles para <strong>${regla.bloquePat}</strong> dentro del rango de +${dMin} a +${dMax} días (${tienePlazo ? 'Plazo Legal' : 'Horizonte 100 días'}).
+        cont.innerHTML = `<div role="alert" style="padding:1rem; background:rgba(197,34,31,0.16); border:1px solid #c5221f; border-radius:10px; color:#f28b82; font-size:0.84rem;">
+          <strong>ALERTA: SIN DISPONIBILIDAD.</strong><br>
+          No se encontraron cupos en los bloques PAT B1-B6, de lunes a jueves, entre 08:45 y 13:15 (con receso 10:45–11:00), dentro del rango consultado (+${dMin} a +${dMax} días).
         </div>`;
         return;
       }
@@ -7265,7 +7277,7 @@
         if (slot.esJosRetrospectivo) badges.push(`<span class="predict-badge p90">⏪ Cálculo retrospectivo desde 13:15</span>`);
         if (slot.esRpaDia) badges.push(`<span class="predict-badge rpa">⚖️ Día RPA</span>`);
 
-        const safeTipo = String(regla.nombre).replace(/'/g, "\'");
+        const safeTipoAttr = encodeURIComponent(String(regla.nombre || ''));
         return `
           <div class="${cardCls}">
             <div>
@@ -7275,8 +7287,7 @@
               </div>
               <div style="margin-bottom:4px;">${badges.join("")}</div>
               <div style="font-size:0.75rem; color:#9aa0a6;">
-                Saldo Tramo 08:45–12:15 (B1–B5): <strong>${slot.dispOrdinario}/${slot.maxOrdinario} cupos</strong> •
-                Bloque 6 (12:15–13:15): <strong>${slot.dispB6}/1</strong>
+                Saldo bloque ${slot.bloqueId}: <strong>${slot.cuposBloqueDisp}/${slot.cuposBloqueMax} cupos</strong> · Saldo diario B1–B6: <strong>${slot.totalDisponibleDia}/${slot.maxDisponibleDia} cupos</strong>
                 ${slot.notasBloque && slot.notasBloque.length ? `<br><span style="color:#fde293;">⚠ ${slot.notasBloque.join(" | ")}</span>` : ''}
               </div>
             </div>
@@ -7284,7 +7295,7 @@
               <button type="button" class="btn btn-outline" style="padding:0.35rem 0.7rem; font-size:0.76rem;" onclick="cerrarModalPredictivo(); seleccionarDiaDesdeMiniCal('${slot.fecha}');">
                 Ver día
               </button>
-              <button type="button" class="btn btn-success" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="agendarEnUnClicDesdePredictivo('${slot.fecha}', '${slot.inicio}', '${slot.fin}', '${safeTipo}')">
+              <button type="button" class="btn btn-success" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="agendarEnUnClicDesdePredictivo('${slot.fecha}', '${slot.inicio}', '${slot.fin}', decodeURIComponent('${safeTipoAttr}'))">
                 ⚡ Agendar en 1 Clic
               </button>
             </div>
@@ -7294,24 +7305,143 @@
     }
 
     function agendarEnUnClicDesdePredictivo(fecha, inicio, fin, tipoAudiencia) {
-      const ritRaw = (document.getElementById('pred-rit-input').value || "").trim();
-      const salaRaw = (document.getElementById('pred-sala-input').value || "").trim();
+      const ritEl = document.getElementById('pred-rit-input');
+      const salaEl = document.getElementById('pred-sala-input');
+      const ritRaw = (ritEl ? ritEl.value : "").trim();
+      const salaRaw = (salaEl ? salaEl.value : "").trim();
 
-      if (ritRaw) {
-        const ritFormateado = formatearRitVisual(ritRaw).replace(/^RIT\s*/i, "");
-        const color = inferirColorAudiencia(tipoAudiencia);
-        agendaRef.push({
-          rit: ritFormateado,
-          fecha,
-          inicio,
-          fin,
-          tipo: tipoAudiencia,
-          sala: salaRaw,
-          color,
-          tipoRegistro: 'audiencia',
-          creadoPor: currentUser.email,
-          creadoEn: new Date().toISOString()
+      // Si no se ingresó RIT, conserva el flujo de formulario existente.
+      if (!ritRaw) {
+        cerrarModalPredictivo();
+        abrirModalNuevo(fecha, inicio, fin);
+        document.getElementById('ev-tipo').value = tipoAudiencia;
+        if (salaRaw) document.getElementById('ev-sala').value = salaRaw;
+        autoseleccionarColorModal();
+        setTimeout(() => {
+          const inputRitModal = document.getElementById('ev-rit');
+          if (inputRitModal) inputRitModal.focus();
+        }, 80);
+        return;
+      }
+
+      if (agendamientoUnClicEnCurso) {
+        alert("El agendamiento está en proceso. Espera la confirmación antes de volver a pulsar.");
+        return;
+      }
+
+      if (!agendaRef || !currentUser) {
+        alert("No hay conexión activa con Firebase o sesión iniciada. Verifica tu conexión antes de agendar.");
+        return;
+      }
+
+      const regla = resolverReglaPorTextoTipo(tipoAudiencia);
+      if (!regla || !["B1", "B2", "B3", "B4", "B5", "B6"].includes(regla.bloquePat)) {
+        alert("No es posible agendar: la tipología no pertenece a los bloques PAT B1-B6.");
+        return;
+      }
+
+      const [yy, mm, dd] = String(fecha || "").split("-").map(Number);
+      const fechaObj = new Date(yy, mm - 1, dd);
+      if (!yy || !mm || !dd || ![1, 2, 3, 4].includes(fechaObj.getDay())) {
+        alert("No es posible agendar: la fecha debe corresponder a lunes, martes, miércoles o jueves.");
+        return;
+      }
+
+      const bloquesOficiales = obtenerBloquesPat2027Default();
+      const bloque = bloquesOficiales.find(b => b.id === regla.bloquePat);
+      const inicioMin = aMinutos(inicio);
+      const finMin = aMinutos(fin);
+      if (!bloque || inicioMin < aMinutos(bloque.inicio) || finMin > aMinutos(bloque.fin) || finMin <= inicioMin) {
+        alert("No es posible agendar: el horario seleccionado no corresponde al bloque PAT asignado o excede su horario de cierre.");
+        return;
+      }
+
+      if (feriadosChileMap[fecha]) {
+        alert("No es posible agendar: la fecha seleccionada corresponde a un feriado (" + feriadosChileMap[fecha] + ").");
+        return;
+      }
+
+      // Revalidar cupo inmediatamente antes de escribir en Firebase.
+      const duracionSeleccionada = finMin - inicioMin;
+      const duraciones = calcularDuracionesRequeridas(regla, 0, duracionSeleccionada);
+      const disponibilidadActual = evaluarDisponibilidadDiaMemoria(fecha, regla, duraciones, {});
+      if (!disponibilidadActual.disponible) {
+        alert("No se pudo agendar porque el cupo ya no está disponible.\n" + (disponibilidadActual.motivo || "Selecciona otra fecha disponible."));
+        ejecutarBusquedaPredictiva();
+        return;
+      }
+
+      const ritFormateado = formatearRitVisual(ritRaw).replace(/^RIT\s*/i, "");
+      const color = inferirColorAudiencia(tipoAudiencia);
+      const payload = {
+        rit: ritFormateado,
+        fecha,
+        inicio,
+        fin,
+        tipo: tipoAudiencia,
+        sala: salaRaw,
+        color,
+        tipoRegistro: 'audiencia',
+        creadoPor: currentUser.email,
+        creadoEn: new Date().toISOString()
+      };
+
+      agendamientoUnClicEnCurso = true;
+      const nuevoId = agendaRef.push().key;
+
+      // Transacción sobre la agenda completa: vuelve a comprobar el cupo con
+      // los datos vigentes en Firebase y evita que dos usuarios ocupen el último cupo.
+      agendaRef.transaction((datosActuales) => {
+        const datos = datosActuales || {};
+        const eventosFecha = Object.values(datos).filter(ev =>
+          ev &&
+          ev.fecha === fecha &&
+          ev.tipoRegistro !== "bloqueo_jefatura" &&
+          ev.tipoRegistro !== "receso_predefinido"
+        );
+
+        const bloqueIni = aMinutos(bloque.inicio);
+        const bloqueFin = aMinutos(bloque.fin);
+        const audienciasBloque = eventosFecha.filter(ev => {
+          const tipoNorm = normTxt(ev.tipo);
+          if (tipoNorm.includes("control de detencion") || tipoNorm.includes("detencion")) return false;
+          const evInicio = aMinutos(normalizarHoraExcel(ev.inicio) || ev.inicio);
+          return evInicio >= bloqueIni && evInicio < bloqueFin;
         });
+
+        let cuposMaximos = Number(bloque.cuposMax) || 0;
+        if (bloque.id === "B4") {
+          const existeReservaCompleja = eventosFecha.some(ev => {
+            const tipoNorm = normTxt(ev.tipo);
+            const evInicio = aMinutos(normalizarHoraExcel(ev.inicio) || ev.inicio);
+            const evFin = aMinutos(calcularFinEfectivo(ev));
+            const duracion = evFin - evInicio;
+            return duracion >= 45 &&
+              (tipoNorm.includes("cat. b") || tipoNorm.includes("cat. c") ||
+               tipoNorm.includes("cat b") || tipoNorm.includes("cat c") ||
+               tipoNorm.includes("compleja"));
+          });
+          if (existeReservaCompleja) cuposMaximos = 0;
+        }
+
+        if (audienciasBloque.length >= cuposMaximos) return;
+        datos[nuevoId] = payload;
+        return datos;
+      }, (error, committed) => {
+        agendamientoUnClicEnCurso = false;
+
+        if (error) {
+          console.error("Error al agendar en 1 clic:", error);
+          alert("Error al guardar en Firebase: " + (error.message || error));
+          return;
+        }
+
+        if (!committed) {
+          alert("El cupo seleccionado acaba de ocuparse o ya no está disponible. Se actualizará la búsqueda.");
+          ejecutarBusquedaPredictiva();
+          return;
+        }
+
         registrarLogAuditoria(
           "CREACION",
           `RIT ${ritFormateado}`,
@@ -7319,17 +7449,14 @@
           `${inicio}-${fin}`,
           `Agendamiento predictivo PAT 2027 en 1 clic "${tipoAudiencia}" | Detalle: ${salaRaw || 'Sin detalle'}.`
         );
+
+        if (ritEl) ritEl.value = "";
+        if (salaEl) salaEl.value = "";
+
         cerrarModalPredictivo();
         seleccionarDiaDesdeMiniCal(fecha);
-        return;
-      }
-
-      cerrarModalPredictivo();
-      abrirModalNuevo(fecha, inicio, fin);
-      document.getElementById('ev-tipo').value = tipoAudiencia;
-      if (salaRaw) document.getElementById('ev-sala').value = salaRaw;
-      autoseleccionarColorModal();
-      setTimeout(() => document.getElementById('ev-rit').focus(), 60);
+        alert(`Audiencia agendada correctamente:\n• RIT: ${ritFormateado}\n• Fecha: ${formatearFechaCL(fecha)} (${inicio}–${fin})\n• Tipología: ${tipoAudiencia}`);
+      }, false);
     }
 
     function actualizarSugerenciasInlineModal() {
