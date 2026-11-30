@@ -1671,6 +1671,7 @@
       </div>
 
       <div class="gcal-top-right">
+        <button type="button" class="gcal-pill-btn" id="btn-buscar-audiencia" onclick="abrirBusquedaAudiencia()" title="Buscar audiencia por RIT y año">🔍 Buscar audiencia</button>
         <button type="button" class="gcal-pill-btn matriz-btn" id="btn-ver-matriz" onclick="abrirModalMatriz()" title="Visualizar o descargar Matriz de Programación vigente">
           <span>📋</span><span class="btn-text-hide-mobile">Matriz Prog.</span>
         </button>
@@ -1802,6 +1803,22 @@
       <button type="button" class="mobile-fab-create" onclick="abrirModalNuevo()" title="Crear audiencia">
         <span class="gcal-plus-icon">+</span>
       </button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="buscar-audiencia-modal" role="dialog" aria-modal="true" aria-labelledby="buscar-audiencia-titulo">
+    <div class="modal">
+      <h3 id="buscar-audiencia-titulo">🔍 Buscar audiencia por RIT-Año</h3>
+      <form onsubmit="event.preventDefault(); buscarAudienciasRit();">
+        <div class="form-group">
+          <label for="buscar-rit">RIT / Año de la causa</label>
+          <input id="buscar-rit" type="text" placeholder="Ej: O-145-2026 o 145-2026" autocomplete="off" required />
+        </div>
+        <button type="submit" class="btn btn-primary">Buscar</button>
+      </form>
+      <p id="buscar-rit-estado" class="meta-info" role="status" aria-live="polite"></p>
+      <div id="buscar-rit-resultados" style="max-height:45dvh; overflow-y:auto;"></div>
+      <div class="modal-actions"><button type="button" class="btn btn-outline" onclick="cerrarBusquedaAudiencia()">Cerrar</button></div>
     </div>
   </div>
 
@@ -2553,6 +2570,7 @@
     let esUsuarioAdmin = false;
     let listaAdminsCache = {};
     let eventosCache = {};
+    let busquedaAgendaLista = false;
     let auditLogsCache = [];
     let conteoPorFecha = {};
     let planConciliacionPendiente = null;
@@ -3555,6 +3573,7 @@
         auth.onAuthStateChanged((user) => {
           if (user) {
             currentUser = user;
+            busquedaAgendaLista = false;
             document.getElementById('login-screen').style.display = 'none';
             document.getElementById('app-screen').style.display = 'flex';
             document.getElementById('user-display').textContent = user.email;
@@ -3564,6 +3583,8 @@
             escucharBaseDatos();
           } else {
             currentUser = null;
+            busquedaAgendaLista = false;
+            cerrarBusquedaAudiencia(false);
             esUsuarioAdmin = false;
             document.getElementById('login-screen').style.display = 'flex';
             document.getElementById('app-screen').style.display = 'none';
@@ -4253,6 +4274,7 @@
 
       agendaRef.on('value', (snapshot) => {
         eventosCache = snapshot.val() || {};
+        busquedaAgendaLista = true;
         conteoPorFecha = {};
 
         Object.values(eventosCache).forEach((item) => {
@@ -7768,6 +7790,62 @@
       }
     }
 
-  </script>
+  
+    function parsearRitBusqueda(valor) {
+      const limpio = String(valor || '').trim().toUpperCase().replace(/^RIT\s*:?\s*/, '').replace(/[–—−]/g, '-').replace(/\s+/g, '');
+      const m = limpio.match(/^(?:([A-Z])-?)?(\d+)-(\d{4})$/);
+      return m ? { letra: m[1] || '', numero: m[2].replace(/^0+(?=\d)/, ''), anio: m[3] } : null;
+    }
+    function abrirBusquedaAudiencia() {
+      if (!currentUser || !calendar) return;
+      document.getElementById('buscar-rit').value = '';
+      document.getElementById('buscar-rit-resultados').replaceChildren();
+      document.getElementById('buscar-rit-estado').textContent = 'Ingrese el RIT completo o el número y año.';
+      document.getElementById('buscar-audiencia-modal').style.display = 'flex';
+      document.getElementById('buscar-rit').focus();
+    }
+    function cerrarBusquedaAudiencia(devolverFoco = true) {
+      document.getElementById('buscar-audiencia-modal').style.display = 'none';
+      if (devolverFoco) document.getElementById('btn-buscar-audiencia').focus();
+    }
+    function buscarAudienciasRit() {
+      if (!currentUser) return;
+      const estado = document.getElementById('buscar-rit-estado');
+      const resultados = document.getElementById('buscar-rit-resultados');
+      resultados.replaceChildren();
+      const q = parsearRitBusqueda(document.getElementById('buscar-rit').value);
+      if (!q) { estado.textContent = 'Ingrese un RIT válido, por ejemplo O-145-2026 o 145-2026.'; return; }
+      if (!busquedaAgendaLista) { estado.textContent = 'La agenda aún no está disponible. Espere la carga y vuelva a buscar.'; return; }
+      const hoy = fechaLocalISO(new Date());
+      const coincidencias = Object.entries(eventosCache).filter(([id, ev]) => {
+        if (!ev || !ev.fecha || esBloqueoJefatura(ev) || esRecesoPredefinido(ev)) return false;
+        const r = parsearRitBusqueda(formatearRitVisual(ev.rit, ev.tipoCausa));
+        return r && r.numero === q.numero && r.anio === q.anio && (!q.letra || q.letra === r.letra);
+      }).sort((a,b) => Number(a[1].fecha < hoy)-Number(b[1].fecha < hoy) || (a[1].fecha+' '+(a[1].inicio||'')).localeCompare(b[1].fecha+' '+(b[1].inicio||'')));
+      estado.textContent = coincidencias.length ? `${coincidencias.length} audiencia(s) encontrada(s). Seleccione una para ir a su fecha.` : 'No se encontraron audiencias para ese RIT en la agenda cargada.';
+      for (const [id, ev] of coincidencias) {
+        const tarjeta = document.createElement('div'); tarjeta.className = 'predict-slot-card';
+        const info = document.createElement('div');
+        const titulo = document.createElement('strong'); titulo.textContent = formatearRitVisual(ev.rit, ev.tipoCausa);
+        const detalle = document.createElement('div'); detalle.textContent = `${formatearFechaCL(ev.fecha)} · ${ev.inicio || 'Sin hora'} hrs · ${ev.tipo || 'Audiencia'}`;
+        const nota = document.createElement('div'); nota.className = 'meta-info'; nota.textContent = ev.fecha < hoy ? 'Fecha pasada' : 'Fecha actual o futura';
+        info.append(titulo, detalle, nota);
+        const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn btn-primary'; btn.textContent = 'Ir a audiencia';
+        btn.addEventListener('click', () => {
+          const actual = eventosCache[id];
+          if (!currentUser || !calendar || !actual || !actual.fecha) { buscarAudienciasRit(); return; }
+          cerrarBusquedaAudiencia(false);
+          seleccionarVista('listDay');
+          seleccionarDiaDesdeMiniCal(actual.fecha);
+          abrirModalDetalle(id);
+        });
+        tarjeta.append(info, btn); resultados.append(tarjeta);
+      }
+    }
+    document.getElementById('buscar-audiencia-modal').addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); cerrarBusquedaAudiencia(); }
+    });
+
+</script>
 </body>
 </html>
