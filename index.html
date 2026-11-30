@@ -6888,7 +6888,7 @@
       }
 
       // Eventos del día desde eventosCache
-      const eventosDia = Object.values(eventosCache).filter(ev => ev && ev.fecha === isoDate);
+      const eventosDia = Object.values(opts.eventos || eventosCache).filter(ev => ev && ev.fecha === isoDate);
       // Los bloqueos de Jefatura y los registros de receso no consumen cupos.
       const audienciasDia = eventosDia.filter(ev => !esBloqueoJefatura(ev) && !esRecesoPredefinido(ev));
       const bloqueosJefDia = [];
@@ -7277,7 +7277,6 @@
         if (slot.esJosRetrospectivo) badges.push(`<span class="predict-badge p90">⏪ Cálculo retrospectivo desde 13:15</span>`);
         if (slot.esRpaDia) badges.push(`<span class="predict-badge rpa">⚖️ Día RPA</span>`);
 
-        const safeTipoAttr = encodeURIComponent(String(regla.nombre || ''));
         return `
           <div class="${cardCls}">
             <div>
@@ -7295,16 +7294,23 @@
               <button type="button" class="btn btn-outline" style="padding:0.35rem 0.7rem; font-size:0.76rem;" onclick="cerrarModalPredictivo(); seleccionarDiaDesdeMiniCal('${slot.fecha}');">
                 Ver día
               </button>
-              <button type="button" class="btn btn-success" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="agendarEnUnClicDesdePredictivo('${slot.fecha}', '${slot.inicio}', '${slot.fin}', decodeURIComponent('${safeTipoAttr}'))">
+              <button type="button" class="btn btn-success" style="padding:0.35rem 0.8rem; font-size:0.78rem;" data-agendar="${idx}">
                 ⚡ Agendar en 1 Clic
               </button>
             </div>
           </div>
         `;
       }).join("");
+      cont.querySelectorAll("[data-agendar]").forEach(btn => {
+        const slot = resultados[Number(btn.dataset.agendar)];
+        btn.addEventListener("click", () => agendarEnUnClicDesdePredictivo(slot.fecha, slot.inicio, slot.fin, regla.id));
+      });
     }
 
-    function agendarEnUnClicDesdePredictivo(fecha, inicio, fin, tipoAudiencia) {
+    async function agendarEnUnClicDesdePredictivo(fecha, inicio, fin, reglaId) {
+      const regla = obtenerCriteriosActivos().reglas.find(r => r.id === reglaId);
+      if (!regla) { alert("La tipología cambió. Recalcule la disponibilidad."); return; }
+      const tipoAudiencia = regla.nombre;
       const ritEl = document.getElementById('pred-rit-input');
       const salaEl = document.getElementById('pred-sala-input');
       const ritRaw = (ritEl ? ritEl.value : "").trim();
@@ -7334,7 +7340,6 @@
         return;
       }
 
-      const regla = resolverReglaPorTextoTipo(tipoAudiencia);
       if (!regla || !["B1", "B2", "B3", "B4", "B5", "B6"].includes(regla.bloquePat)) {
         alert("No es posible agendar: la tipología no pertenece a los bloques PAT B1-B6.");
         return;
@@ -7365,7 +7370,7 @@
       const duracionSeleccionada = finMin - inicioMin;
       const duraciones = calcularDuracionesRequeridas(regla, 0, duracionSeleccionada);
       const disponibilidadActual = evaluarDisponibilidadDiaMemoria(fecha, regla, duraciones, {});
-      if (!disponibilidadActual.disponible) {
+      if (!disponibilidadActual.disponible || disponibilidadActual.inicio !== inicio || disponibilidadActual.fin !== fin) {
         alert("No se pudo agendar porque el cupo ya no está disponible.\n" + (disponibilidadActual.motivo || "Selecciona otra fecha disponible."));
         ejecutarBusquedaPredictiva();
         return;
@@ -7387,57 +7392,20 @@
       };
 
       agendamientoUnClicEnCurso = true;
-      const nuevoId = agendaRef.push().key;
-
-      // Transacción sobre la agenda completa: vuelve a comprobar el cupo con
-      // los datos vigentes en Firebase y evita que dos usuarios ocupen el último cupo.
-      agendaRef.transaction((datosActuales) => {
-        const datos = datosActuales || {};
-        const eventosFecha = Object.values(datos).filter(ev =>
-          ev &&
-          ev.fecha === fecha &&
-          ev.tipoRegistro !== "bloqueo_jefatura" &&
-          ev.tipoRegistro !== "receso_predefinido"
-        );
-
-        const bloqueIni = aMinutos(bloque.inicio);
-        const bloqueFin = aMinutos(bloque.fin);
-        const audienciasBloque = eventosFecha.filter(ev => {
-          const tipoNorm = normTxt(ev.tipo);
-          if (tipoNorm.includes("control de detencion") || tipoNorm.includes("detencion")) return false;
-          const evInicio = aMinutos(normalizarHoraExcel(ev.inicio) || ev.inicio);
-          return evInicio >= bloqueIni && evInicio < bloqueFin;
-        });
-
-        let cuposMaximos = Number(bloque.cuposMax) || 0;
-        if (bloque.id === "B4") {
-          const existeReservaCompleja = eventosFecha.some(ev => {
-            const tipoNorm = normTxt(ev.tipo);
-            const evInicio = aMinutos(normalizarHoraExcel(ev.inicio) || ev.inicio);
-            const evFin = aMinutos(calcularFinEfectivo(ev));
-            const duracion = evFin - evInicio;
-            return duracion >= 45 &&
-              (tipoNorm.includes("cat. b") || tipoNorm.includes("cat. c") ||
-               tipoNorm.includes("cat b") || tipoNorm.includes("cat c") ||
-               tipoNorm.includes("compleja"));
-          });
-          if (existeReservaCompleja) cuposMaximos = 0;
-        }
-
-        if (audienciasBloque.length >= cuposMaximos) return;
-        datos[nuevoId] = payload;
-        return datos;
-      }, (error, committed) => {
-        agendamientoUnClicEnCurso = false;
-
-        if (error) {
-          console.error("Error al agendar en 1 clic:", error);
-          alert("Error al guardar en Firebase: " + (error.message || error));
-          return;
-        }
-
-        if (!committed) {
-          alert("El cupo seleccionado acaba de ocuparse o ya no está disponible. Se actualizará la búsqueda.");
+      const botones = [...document.querySelectorAll('#pred-resultados-container .btn-success')];
+      botones.forEach(btn => { btn.disabled = true; });
+      try {
+        const nuevoId = agendaRef.push().key;
+        // Cargar el estado antes de la transacción para evitar evaluar una caché vacía.
+        await agendaRef.once('value');
+        const resultado = await agendaRef.transaction(datosActuales => {
+          const datos = datosActuales || {};
+          const actual = evaluarDisponibilidadDiaMemoria(fecha, regla, duraciones, { eventos: datos });
+          if (!actual.disponible || actual.inicio !== inicio || actual.fin !== fin) return;
+          return { ...datos, [nuevoId]: payload };
+        }, undefined, false);
+        if (!resultado.committed) {
+          alert("La disponibilidad u horario cambió. Seleccione nuevamente un cupo.");
           ejecutarBusquedaPredictiva();
           return;
         }
@@ -7456,7 +7424,13 @@
         cerrarModalPredictivo();
         seleccionarDiaDesdeMiniCal(fecha);
         alert(`Audiencia agendada correctamente:\n• RIT: ${ritFormateado}\n• Fecha: ${formatearFechaCL(fecha)} (${inicio}–${fin})\n• Tipología: ${tipoAudiencia}`);
-      }, false);
+      } catch (error) {
+        console.error("Error al agendar en 1 clic:", error);
+        alert("No se pudo completar el agendamiento: " + (error.message || error));
+      } finally {
+        agendamientoUnClicEnCurso = false;
+        botones.forEach(btn => { btn.disabled = false; });
+      }
     }
 
     function actualizarSugerenciasInlineModal() {
