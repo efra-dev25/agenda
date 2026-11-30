@@ -1186,6 +1186,91 @@
       display: none;
     }
 
+
+    /* Motor Predictivo y Reglas Dinámicas (v15) */
+    .predict-btn {
+      border-color: rgba(251, 188, 4, 0.50);
+      background: rgba(251, 188, 4, 0.14);
+      color: #fde293;
+    }
+    .predict-btn:hover {
+      background: rgba(251, 188, 4, 0.28);
+    }
+    .predict-slot-card {
+      background: #131314;
+      border: 1px solid var(--gcal-grid-line);
+      border-left: 4px solid #34a853;
+      border-radius: 10px;
+      padding: 0.72rem 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.55rem;
+    }
+    .predict-slot-card.is-p90 {
+      border-left-color: #fbbc04;
+    }
+    .predict-slot-card.is-rpa-warn {
+      border-left-color: #2dd4bf;
+    }
+    .predict-slot-card.is-jef-warn {
+      border-left-color: #a855f7;
+    }
+    .predict-badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-right: 4px;
+    }
+    .predict-badge.ok { background: rgba(52, 168, 83, 0.18); color: #81c995; border: 1px solid rgba(52, 168, 83, 0.4); }
+    .predict-badge.p90 { background: rgba(251, 188, 4, 0.18); color: #fde293; border: 1px solid rgba(251, 188, 4, 0.4); }
+    .predict-badge.warn { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.4); }
+    .predict-badge.rpa { background: rgba(20, 184, 166, 0.18); color: #5eead4; border: 1px solid rgba(45, 212, 191, 0.4); }
+    .predict-inline-box {
+      background: #131314;
+      border: 1px solid var(--gcal-border);
+      border-left: 4px solid #fbbc04;
+      border-radius: 10px;
+      padding: 0.65rem 0.8rem;
+      margin-bottom: 0.85rem;
+      font-size: 0.81rem;
+    }
+    .predict-chip-btn {
+      background: #282a2c;
+      border: 1px solid rgba(129, 201, 149, 0.45);
+      color: #81c995;
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .predict-chip-btn:hover {
+      background: rgba(52, 168, 83, 0.22);
+    }
+    .rule-card {
+      background: #131314;
+      border: 1px solid var(--gcal-grid-line);
+      border-radius: 10px;
+      padding: 0.75rem 0.9rem;
+      margin-bottom: 0.65rem;
+    }
+    .rule-card-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.45rem;
+    }
+
     /* =====================================================================
        5. MODALES
     ===================================================================== */
@@ -1542,6 +1627,10 @@
       </div>
 
       <div class="gcal-top-right">
+        <button type="button" class="gcal-pill-btn predict-btn" onclick="abrirModalPredictivo()" title="Motor Predictivo de Disponibilidad y Agendamiento Inteligente (Matriz Base)">
+          <span>⚡</span><span class="btn-text-hide-mobile">Disponibilidad</span>
+        </button>
+
         <button type="button" class="gcal-pill-btn matriz-btn" id="btn-ver-matriz" onclick="abrirModalMatriz()" title="Visualizar o descargar Matriz de Programación vigente">
           <span>📋</span><span class="btn-text-hide-mobile">Matriz Prog.</span>
         </button>
@@ -1598,6 +1687,10 @@
         <button type="button" class="gcal-create-btn" onclick="cerrarSidebarMovil(); abrirModalNuevo();">
           <span class="gcal-plus-icon">+</span>
           <span>Crear audiencia</span>
+        </button>
+
+        <button type="button" class="sidebar-action-btn predict-btn" onclick="cerrarSidebarMovil(); abrirModalPredictivo();" title="Buscar primeras fechas y bloques libres según Matriz Base">
+          <span>⚡ Sugerir Disponibilidad (1 Clic)</span>
         </button>
 
         <!-- Mini Calendario Mensual Interactivo -->
@@ -1695,6 +1788,20 @@
       <input type="hidden" id="ev-kind" value="audiencia" />
 
       <div class="soft-conflict-banner" id="ev-soft-warning"></div>
+
+      <div class="predict-inline-box" id="ev-predict-helper">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+          <span style="color:#fde293; font-weight:600;">⚡ Asistente Predictivo (Matriz Base en memoria):</span>
+          <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap;">
+            <input type="number" id="ev-predict-intervinientes" min="0" max="50" value="0" title="N° adicional de testigos/peritos/imputados (para fórmula JOS)" style="width:66px; padding:3px 6px; border-radius:6px; border:1px solid #3c4043; background:#1e1f20; color:#e3e3e3; font-size:0.78rem;" onchange="actualizarSugerenciasInlineModal()" />
+            <span style="font-size:0.72rem; color:#9aa0a6;">test./imp.</span>
+            <button type="button" class="predict-chip-btn" onclick="actualizarSugerenciasInlineModal()">Buscar cupos</button>
+          </div>
+        </div>
+        <div id="ev-predict-inline-results" style="margin-top:0.45rem; color:#9aa0a6;">
+          Seleccione el tipo de audiencia para sugerir los primeros 3 bloques compatibles según presupuesto (255 min L–J), pausa protegida y plazos legales.
+        </div>
+      </div>
 
       <div class="row-2">
         <div class="form-group">
@@ -1923,6 +2030,55 @@
     </div>
   </div>
 
+  <!-- 7D. MODAL MOTOR PREDICTIVO DE DISPONIBILIDAD (MEMORIA eventosCache) -->
+  <div class="modal-backdrop" id="predict-modal">
+    <div class="modal modal-lg">
+      <h3>⚡ Motor Predictivo de Disponibilidad — JG Illapel (Cero Consumo Firebase)</h3>
+      <p style="font-size:0.82rem; color:#9aa0a6; margin-top:0; margin-bottom:0.75rem;">
+        Evalúa en memoria (<code>eventosCache</code>) el presupuesto diario (<strong style="color:#e3e3e3;">255 min L–J</strong>), la pausa protegida (<strong style="color:#fde047;">10:45–11:00 L–J</strong>), topes por materia, bloqueos temáticos y conversión automática de cupos <strong style="color:#fde293;">P90</strong>.
+      </p>
+
+      <div class="filter-bar" style="margin-bottom:0.75rem;">
+        <div class="fg" style="flex:1 1 220px;">
+          <label>Tipo de Audiencia / Materia *</label>
+          <select id="pred-tipo-select" onchange="onCambioTipoPredictivo()"></select>
+        </div>
+        <div class="fg" style="max-width:140px;">
+          <label>Fecha base cálculo *</label>
+          <input type="date" id="pred-fecha-base" onchange="ejecutarBusquedaPredictiva()" />
+        </div>
+        <div class="fg" style="max-width:120px;">
+          <label>Testigos / Imp. (+)</label>
+          <input type="number" id="pred-extra-count" min="0" max="60" value="0" title="Cantidad adicional para fórmulas variables (ej. JOS)" onchange="ejecutarBusquedaPredictiva()" />
+        </div>
+        <div class="fg" style="max-width:130px;">
+          <label>Duración (min)</label>
+          <input type="number" id="pred-duracion-override" min="5" max="300" step="5" onchange="ejecutarBusquedaPredictiva()" />
+        </div>
+      </div>
+
+      <div class="row-2" style="margin-bottom:0.75rem;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label>RIT / Año (opcional, para agendar en 1 clic)</label>
+          <input type="text" id="pred-rit-input" placeholder="Ej: O-145-2026" />
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Sala / Intervinientes / Obs. (opcional)</label>
+          <input type="text" id="pred-sala-input" placeholder="Ej: PRIMERA SALA | Imp: ..." />
+        </div>
+      </div>
+
+      <div id="pred-regla-resumen" style="background:#131314; border:1px solid #2c2d30; border-radius:8px; padding:0.6rem 0.8rem; font-size:0.8rem; margin-bottom:0.75rem; color:#cbd5e1;"></div>
+
+      <div id="pred-resultados-container" style="max-height: 46dvh; overflow-y: auto;"></div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" onclick="ejecutarBusquedaPredictiva()">🔄 Recalcular Disponibilidad</button>
+        <button type="button" class="btn btn-outline" onclick="cerrarModalPredictivo()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 8. MODAL ADMINISTRATIVO: AUDITORÍA, DEPURACIÓN, PRIVILEGIOS E INTEGRACIÓN GOOGLE -->
   <div class="modal-backdrop" id="audit-modal">
     <div class="modal modal-xl">
@@ -1940,6 +2096,9 @@
         </button>
         <button type="button" class="admin-tab" data-tab="tab-gcal-cfg" onclick="cambiarTabAdmin('tab-gcal-cfg')">
           4. Integración Google Calendar
+        </button>
+        <button type="button" class="admin-tab" data-tab="tab-predict-cfg" onclick="cambiarTabAdmin('tab-predict-cfg')">
+          5. Reglas Predictivas (Matriz)
         </button>
       </div>
 
@@ -2081,6 +2240,128 @@
         </div>
       </div>
 
+      <!-- SUBPANEL 5: ADMINISTRADOR DE REGLAS DINÁMICAS (CRITERIOS PREDICTIVOS) -->
+      <div id="tab-predict-cfg" class="admin-panel">
+        <p style="font-size:0.83rem; color:#e3e3e3; margin-top:0; margin-bottom:0.75rem;">
+          Configure dinámicamente los criterios de la Matriz Base en <code>agenda_config/criterios_predictivos</code>. Los cambios se sincronizan en tiempo real con todo el equipo.
+        </p>
+
+        <div class="rule-card" style="border-left:4px solid #1a73e8;">
+          <div class="rule-card-hdr">
+            <strong style="font-size:0.88rem; color:#8ab4f8;">Parámetros Estructurales de Jornada y Presupuesto</strong>
+            <button type="button" class="btn btn-outline" style="padding:0.25rem 0.65rem; font-size:0.75rem;" onclick="restaurarCriteriosPredictivosDefault()">Restaurar Valores Matriz Base</button>
+          </div>
+          <div class="row-2" style="margin-bottom:0.55rem;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Presupuesto efectivo Lunes a Jueves (min)</label>
+              <input type="number" id="cfg-pred-presupuesto-lj" min="60" max="600" value="255" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Presupuesto efectivo Viernes (min)</label>
+              <input type="number" id="cfg-pred-presupuesto-v" min="60" max="600" value="270" />
+            </div>
+          </div>
+          <div class="row-2" style="margin-bottom:0.55rem;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Bloques estandarizados admitidos (min, sep. por coma)</label>
+              <input type="text" id="cfg-pred-bloques" value="5,10,15,20,50" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Pausa protegida Lunes–Jueves (Inicio - Fin)</label>
+              <div style="display:flex; gap:0.4rem;">
+                <input type="time" id="cfg-pred-pausa-ini" value="10:45" />
+                <input type="time" id="cfg-pred-pausa-fin" value="11:00" />
+              </div>
+            </div>
+          </div>
+          <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap;">
+            <label style="font-size:0.8rem; color:#e3e3e3; display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" id="cfg-pred-auto-p90" checked />
+              Activar conversión automática a duración P90 si el bloque P75 está saturado
+            </label>
+          </div>
+        </div>
+
+        <!-- Formulario Agregar / Editar Regla de Audiencia -->
+        <div class="rule-card" style="border-left:4px solid #34a853;">
+          <div class="rule-card-hdr">
+            <strong id="cfg-rule-form-title" style="font-size:0.88rem; color:#81c995;">+ Agregar / Editar Regla por Tipo de Audiencia</strong>
+            <button type="button" class="btn btn-outline" style="padding:0.2rem 0.6rem; font-size:0.74rem;" onclick="limpiarFormReglaPredictiva()">Limpiar</button>
+          </div>
+          <input type="hidden" id="cfg-rule-id" />
+          <div class="row-2" style="margin-bottom:0.5rem;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Nombre del Tipo de Audiencia *</label>
+              <input type="text" id="cfg-rule-nombre" placeholder="Ej: Juicio Oral Simplificado" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Palabras clave de coincidencia (sep. por coma)</label>
+              <input type="text" id="cfg-rule-keywords" placeholder="Ej: juicio oral simplificado, jos" />
+            </div>
+          </div>
+          <div class="row-2" style="margin-bottom:0.5rem;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Duración Base P75 (min) *</label>
+              <input type="number" id="cfg-rule-p75" min="5" max="300" step="5" value="15" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Duración Extendida P90 (min) *</label>
+              <input type="number" id="cfg-rule-p90" min="5" max="300" step="5" value="20" />
+            </div>
+          </div>
+          <div class="row-2" style="margin-bottom:0.5rem;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Minutos adicionales por testigo/imputado (Fórmula variable)</label>
+              <input type="number" id="cfg-rule-extra-min" min="0" max="60" step="5" value="0" placeholder="Ej: 10 para JOS" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Tope diario máximo por materia (0 = sin tope)</label>
+              <input type="number" id="cfg-rule-tope-diario" min="0" max="50" value="0" />
+            </div>
+          </div>
+          <div class="row-2" style="margin-bottom:0.5rem;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Ventana de plazo legal / criterio (Días Mín - Máx)</label>
+              <div style="display:flex; gap:0.4rem;">
+                <input type="number" id="cfg-rule-dias-min" min="0" max="365" value="1" placeholder="Mín" />
+                <input type="number" id="cfg-rule-dias-max" min="1" max="365" value="40" placeholder="Máx" />
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Días permitidos (1=Lun, 2=Mar, 3=Mié, 4=Jue, 5=Vie)</label>
+              <input type="text" id="cfg-rule-dias-sem" value="1,2,3,4,5" placeholder="Ej: 1,2,3,4" />
+            </div>
+          </div>
+          <div class="row-2" style="margin-bottom:0.55rem;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Franja horaria preferente/temática (Inicio - Fin)</label>
+              <div style="display:flex; gap:0.4rem;">
+                <input type="time" id="cfg-rule-hora-ini" value="08:30" />
+                <input type="time" id="cfg-rule-hora-fin" value="13:30" />
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Bloqueo temático / Restricción especial</label>
+              <select id="cfg-rule-bloqueo-tematico">
+                <option value="ninguno">Estándar (Respeta pausa L-J y día RPA)</option>
+                <option value="solo_rpa">Exclusivo Día RPA (Último Miércoles del mes)</option>
+                <option value="bloque_matinal">Bloque Matinal (08:30 - 10:45)</option>
+                <option value="bloque_segunda_franja">Segunda Franja (11:00 - 13:30)</option>
+                <option value="urgencia_inmediata">Urgencia / Control Detención (Cualquier bloque)</option>
+              </select>
+            </div>
+          </div>
+          <button type="button" class="btn btn-success" onclick="guardarReglaIndividualPredictiva()">Guardar Regla en Lista</button>
+        </div>
+
+        <div id="cfg-predict-rules-list" style="max-height:240px; overflow-y:auto; margin-bottom:0.65rem;"></div>
+
+        <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" onclick="guardarCriteriosPredictivosFirebase()">💾 Sincronizar Criterios con Firebase</button>
+          <span id="cfg-predict-status" style="font-size:0.82rem; color:#9aa0a6;"></span>
+        </div>
+      </div>
+
       <div class="modal-actions">
         <button type="button" class="btn btn-outline" onclick="cerrarModalAuditoria()">Cerrar Panel</button>
       </div>
@@ -2112,6 +2393,7 @@
     let adminRolesRef = null;
     let gcalConfigRef = null;
     let matrizRef = null;
+    let criteriosPredictivosRef = null;
 
     let calendar = null;
     let currentUser = null;
@@ -2125,6 +2407,7 @@
     let planGoogleSyncPendiente = null;
     let matrizCache = null;
     let matrizBlobUrlActual = null;
+    let criteriosPredictivosCache = null;
 
     let miniCalFechaBase = new Date();
     let fechaSeleccionadaISO = fechaLocalISO(new Date());
@@ -2165,6 +2448,7 @@
       adminRolesRef = db.ref('agenda_config/administradores');
       gcalConfigRef = db.ref('agenda_config/google_calendar');
       matrizRef = db.ref('agenda_config/matriz_programacion');
+      criteriosPredictivosRef = db.ref('agenda_config/criterios_predictivos');
     }
 
     // =========================================================================
@@ -2486,6 +2770,7 @@
       document.getElementById('cfg-gcal-token').value = gcalConfigCache.token || "";
       document.getElementById('cfg-gcal-label').value = gcalConfigCache.label || "Calendario Compartido JG Illapel";
       document.getElementById('cfg-gcal-status').textContent = "";
+      renderizarPanelCriteriosAdmin();
 
       document.getElementById('audit-modal').style.display = 'flex';
     }
@@ -3773,6 +4058,20 @@
         actualizarEtiquetaUltimaCarga(snap.val());
       });
 
+      if (criteriosPredictivosRef) {
+        criteriosPredictivosRef.on('value', (snap) => {
+          const val = snap.val();
+          criteriosPredictivosCache = normalizarCriteriosPredictivos(val);
+          if (document.getElementById('predict-modal').style.display === 'flex') {
+            poblarSelectorTiposPredictivo(true);
+            ejecutarBusquedaPredictiva();
+          }
+          if (document.getElementById('audit-modal').style.display === 'flex') {
+            renderizarPanelCriteriosAdmin();
+          }
+        });
+      }
+
       if (matrizRef) {
         matrizRef.on('value', (snap) => {
           matrizCache = snap.val() || null;
@@ -4012,6 +4311,7 @@
       if (document.getElementById('ev-kind').value === 'bloqueo_jefatura') return;
       const tipo = document.getElementById('ev-tipo').value;
       document.getElementById('ev-color').value = inferirColorAudiencia(tipo);
+      actualizarSugerenciasInlineModal();
     }
 
     function configurarEtiquetasModalEdicion(esBloq) {
@@ -4034,6 +4334,7 @@
       document.getElementById('ev-audit').textContent = '';
       document.getElementById('btn-delete').style.display = 'none';
       verificarCruceBloqueoJefatura();
+      actualizarSugerenciasInlineModal();
       document.getElementById('event-modal').style.display = 'flex';
     }
 
@@ -5925,6 +6226,843 @@
       a.click();
       document.body.removeChild(a);
     }
+
+    // =========================================================================
+    // 16. MOTOR PREDICTIVO EN MEMORIA (eventosCache) Y REGLAS DINÁMICAS ADMIN
+    // =========================================================================
+    function obtenerCriteriosPredictivosDefault() {
+      return {
+        presupuestoMinLJ: 255,
+        presupuestoMinV: 270,
+        bloquesPermitidos: [5, 10, 15, 20, 50],
+        pausaLJInicio: "10:45",
+        pausaLJFin: "11:00",
+        autoConversionP90: true,
+        maxAudienciasAlerta: 17,
+        reglas: [
+          {
+            id: "rule_control_detencion",
+            nombre: "Control de Detención",
+            keywords: ["control de detencion", "detencion", "acd"],
+            duracionP75: 15,
+            duracionP90: 20,
+            extraMinPorInterviniente: 5,
+            topeDiario: 0,
+            diasMin: 0,
+            diasMax: 2,
+            diasSemana: [1, 2, 3, 4, 5],
+            horaInicio: "08:30",
+            horaFin: "13:30",
+            bloqueoTematico: "urgencia_inmediata"
+          },
+          {
+            id: "rule_formalizacion",
+            nombre: "Formalización de la Investigación",
+            keywords: ["formalizacion"],
+            duracionP75: 15,
+            duracionP90: 20,
+            extraMinPorInterviniente: 5,
+            topeDiario: 8,
+            diasMin: 15,
+            diasMax: 45,
+            diasSemana: [1, 2, 3, 4, 5],
+            horaInicio: "08:30",
+            horaFin: "13:30",
+            bloqueoTematico: "ninguno"
+          },
+          {
+            id: "rule_simplificado",
+            nombre: "Procedimiento Simplificado",
+            keywords: ["simplificado", "requerimiento"],
+            duracionP75: 15,
+            duracionP90: 20,
+            extraMinPorInterviniente: 5,
+            topeDiario: 8,
+            diasMin: 20,
+            diasMax: 40,
+            diasSemana: [1, 2, 3, 4, 5],
+            horaInicio: "08:30",
+            horaFin: "13:30",
+            bloqueoTematico: "ninguno"
+          },
+          {
+            id: "rule_pjo",
+            nombre: "Preparación de Juicio Oral",
+            keywords: ["preparacion de juicio oral", "preparacion", "pjo"],
+            duracionP75: 20,
+            duracionP90: 50,
+            extraMinPorInterviniente: 5,
+            topeDiario: 4,
+            diasMin: 25,
+            diasMax: 35,
+            diasSemana: [1, 2, 3, 4, 5],
+            horaInicio: "09:00",
+            horaFin: "13:30",
+            bloqueoTematico: "ninguno"
+          },
+          {
+            id: "rule_jos",
+            nombre: "Juicio Oral Simplificado",
+            keywords: ["juicio oral simplificado", "juicio oral", "jos"],
+            duracionP75: 50,
+            duracionP90: 50,
+            extraMinPorInterviniente: 10,
+            topeDiario: 3,
+            diasMin: 20,
+            diasMax: 40,
+            diasSemana: [1, 2, 3, 4],
+            horaInicio: "09:00",
+            horaFin: "13:30",
+            bloqueoTematico: "ninguno"
+          },
+          {
+            id: "rule_salida_alt",
+            nombre: "Salida Alternativa / Abreviado",
+            keywords: ["abreviado", "suspension condicional", "acuerdo reparatorio", "sobreseimiento"],
+            duracionP75: 15,
+            duracionP90: 20,
+            extraMinPorInterviniente: 0,
+            topeDiario: 8,
+            diasMin: 10,
+            diasMax: 35,
+            diasSemana: [1, 2, 3, 4, 5],
+            horaInicio: "08:30",
+            horaFin: "13:30",
+            bloqueoTematico: "ninguno"
+          },
+          {
+            id: "rule_cautelares",
+            nombre: "Cautela / Revisión Medidas Cautelares",
+            keywords: ["cautela", "cautelar", "revision", "21.675"],
+            duracionP75: 15,
+            duracionP90: 20,
+            extraMinPorInterviniente: 0,
+            topeDiario: 6,
+            diasMin: 3,
+            diasMax: 20,
+            diasSemana: [1, 2, 3, 4, 5],
+            horaInicio: "08:30",
+            horaFin: "13:30",
+            bloqueoTematico: "ninguno"
+          },
+          {
+            id: "rule_supervision",
+            nombre: "Supervisión Judicial / Ley 18.216",
+            keywords: ["supervision", "18.216", "seguimiento"],
+            duracionP75: 10,
+            duracionP90: 15,
+            extraMinPorInterviniente: 0,
+            topeDiario: 10,
+            diasMin: 45,
+            diasMax: 100,
+            diasSemana: [1, 2, 3, 4, 5],
+            horaInicio: "08:30",
+            horaFin: "13:30",
+            bloqueoTematico: "ninguno"
+          },
+          {
+            id: "rule_lectura",
+            nombre: "Lectura de Sentencia",
+            keywords: ["lectura", "sentencia"],
+            duracionP75: 5,
+            duracionP90: 10,
+            extraMinPorInterviniente: 0,
+            topeDiario: 10,
+            diasMin: 1,
+            diasMax: 5,
+            diasSemana: [1, 2, 3, 4, 5],
+            horaInicio: "12:30",
+            horaFin: "13:30",
+            bloqueoTematico: "ninguno"
+          },
+          {
+            id: "rule_rpa",
+            nombre: "Audiencia Causa RPA (Adolescentes)",
+            keywords: ["rpa", "adolescente", "20.084"],
+            duracionP75: 15,
+            duracionP90: 20,
+            extraMinPorInterviniente: 5,
+            topeDiario: 12,
+            diasMin: 10,
+            diasMax: 45,
+            diasSemana: [3],
+            horaInicio: "09:00",
+            horaFin: "13:30",
+            bloqueoTematico: "solo_rpa"
+          }
+        ]
+      };
+    }
+
+    function normalizarCriteriosPredictivos(raw) {
+      const def = obtenerCriteriosPredictivosDefault();
+      if (!raw || typeof raw !== "object") return def;
+
+      let reglasNorm = def.reglas;
+      if (Array.isArray(raw.reglas) && raw.reglas.length > 0) {
+        reglasNorm = raw.reglas.filter(Boolean);
+      } else if (raw.reglas && typeof raw.reglas === "object") {
+        reglasNorm = Object.values(raw.reglas).filter(Boolean);
+      }
+
+      const bloquesNorm = Array.isArray(raw.bloquesPermitidos) && raw.bloquesPermitidos.length
+        ? raw.bloquesPermitidos.map(Number).filter(n => n > 0).sort((a, b) => a - b)
+        : def.bloquesPermitidos;
+
+      return {
+        presupuestoMinLJ: Number(raw.presupuestoMinLJ) || def.presupuestoMinLJ,
+        presupuestoMinV: Number(raw.presupuestoMinV) || def.presupuestoMinV,
+        bloquesPermitidos: bloquesNorm,
+        pausaLJInicio: raw.pausaLJInicio || def.pausaLJInicio,
+        pausaLJFin: raw.pausaLJFin || def.pausaLJFin,
+        autoConversionP90: raw.autoConversionP90 !== undefined ? Boolean(raw.autoConversionP90) : def.autoConversionP90,
+        maxAudienciasAlerta: Number(raw.maxAudienciasAlerta) || def.maxAudienciasAlerta,
+        reglas: reglasNorm
+      };
+    }
+
+    function obtenerCriteriosActivos() {
+      if (!criteriosPredictivosCache) {
+        criteriosPredictivosCache = obtenerCriteriosPredictivosDefault();
+      }
+      return criteriosPredictivosCache;
+    }
+
+    function ajustarABloqueMatriz(minutosRaw, bloquesPermitidos) {
+      const bloques = (bloquesPermitidos && bloquesPermitidos.length) ? bloquesPermitidos : [5, 10, 15, 20, 50];
+      for (const b of bloques) {
+        if (b >= minutosRaw) return b;
+      }
+      // Si supera el bloque máximo (ej. 50 min en JOS con múltiples testigos), redondear a múltiplos de 15 min
+      return Math.ceil(minutosRaw / 15) * 15;
+    }
+
+    function resolverReglaPorTextoTipo(tipoTexto) {
+      const cfg = obtenerCriteriosActivos();
+      const tNorm = normTxt(tipoTexto);
+      if (tNorm) {
+        for (const r of cfg.reglas) {
+          if (normTxt(r.nombre) === tNorm) return r;
+        }
+        for (const r of cfg.reglas) {
+          const kws = Array.isArray(r.keywords) ? r.keywords : String(r.keywords || "").split(",").map(s => s.trim()).filter(Boolean);
+          if (kws.some(k => k && tNorm.includes(normTxt(k)))) return r;
+        }
+      }
+      return cfg.reglas[0] || {
+        id: "rule_fallback",
+        nombre: tipoTexto || "Audiencia Estándar",
+        duracionP75: 15,
+        duracionP90: 20,
+        extraMinPorInterviniente: 0,
+        topeDiario: 0,
+        diasMin: 10,
+        diasMax: 40,
+        diasSemana: [1, 2, 3, 4, 5],
+        horaInicio: "08:30",
+        horaFin: "13:30",
+        bloqueoTematico: "ninguno"
+      };
+    }
+
+    function calcularDuracionesRequeridas(regla, extraIntervinientes = 0, duracionManual = null) {
+      const cfg = obtenerCriteriosActivos();
+      const extra = Math.max(0, Number(extraIntervinientes) || 0);
+      const extraMin = extra * (Number(regla.extraMinPorInterviniente) || 0);
+
+      if (duracionManual && Number(duracionManual) > 0) {
+        const dMan = Number(duracionManual);
+        return { p75: dMan, p90: dMan, tieneFormulaExtra: extraMin > 0, extraMin };
+      }
+
+      const rawP75 = (Number(regla.duracionP75) || 15) + extraMin;
+      const rawP90 = Math.max(rawP75, (Number(regla.duracionP90) || rawP75) + extraMin);
+
+      return {
+        p75: ajustarABloqueMatriz(rawP75, cfg.bloquesPermitidos),
+        p90: ajustarABloqueMatriz(rawP90, cfg.bloquesPermitidos),
+        tieneFormulaExtra: extraMin > 0,
+        extraMin
+      };
+    }
+
+    // Evalúa un día específico completamente en memoria usando eventosCache (0 lecturas Firebase)
+    function evaluarDisponibilidadDiaMemoria(isoDate, regla, duracionesReq, opts = {}) {
+      const cfg = obtenerCriteriosActivos();
+      const [y, m, d] = isoDate.split("-").map(Number);
+      const fechaObj = new Date(y, m - 1, d);
+      const dow = fechaObj.getDay(); // 0=Dom..6=Sáb
+
+      if (dow === 0 || dow === 6) return { disponible: false, motivo: "Fin de semana" };
+      if (feriadosChileMap[isoDate]) return { disponible: false, motivo: `Feriado: ${feriadosChileMap[isoDate]}` };
+
+      const diasPerm = Array.isArray(regla.diasSemana) && regla.diasSemana.length ? regla.diasSemana : [1, 2, 3, 4, 5];
+      if (!diasPerm.includes(dow)) return { disponible: false, motivo: "Día de semana no habilitado para esta materia" };
+
+      const esRpaDia = esDiaReservadoRPA(isoDate);
+      if (regla.bloqueoTematico === "solo_rpa" && !esRpaDia) {
+        return { disponible: false, motivo: "Reservado solo para último miércoles del mes (Día RPA)" };
+      }
+
+      const esLJ = dow >= 1 && dow <= 4;
+      const presupuestoMax = esLJ ? cfg.presupuestoMinLJ : cfg.presupuestoMinV;
+
+      // Filtrar eventos del día en memoria (eventosCache)
+      const eventosDia = Object.values(eventosCache).filter(ev => ev && ev.fecha === isoDate);
+      const audienciasDia = eventosDia.filter(ev => !esBloqueoJefatura(ev));
+      const bloqueosJefDia = eventosDia.filter(ev => esBloqueoJefatura(ev));
+
+      // Verificar tope diario por materia
+      const topeMat = Number(regla.topeDiario) || 0;
+      if (topeMat > 0) {
+        const kws = Array.isArray(regla.keywords) ? regla.keywords : String(regla.keywords || "").split(",").map(s => s.trim()).filter(Boolean);
+        const countMateria = audienciasDia.filter(ev => {
+          const tEv = normTxt(ev.tipo);
+          return tEv === normTxt(regla.nombre) || kws.some(k => k && tEv.includes(normTxt(k)));
+        }).length;
+        if (countMateria >= topeMat) {
+          return { disponible: false, motivo: `Tope diario por materia alcanzado (${countMateria}/${topeMat})` };
+        }
+      }
+
+      // Calcular minutos consumidos en el presupuesto diario y construir intervalos ocupados
+      let minutosConsumidos = 0;
+      const ocupados = [];
+
+      audienciasDia.forEach(ev => {
+        const iniM = aMinutos(normalizarHoraExcel(ev.inicio) || ev.inicio);
+        const finM = aMinutos(calcularFinEfectivo(ev));
+        const dur = Math.max(5, finM - iniM);
+        minutosConsumidos += dur;
+        ocupados.push({ ini: iniM, fin: finM, label: ev.rit });
+      });
+
+      // Pausa protegida Lunes a Jueves (ej. 10:45 - 11:00)
+      if (esLJ && cfg.pausaLJInicio && cfg.pausaLJFin) {
+        const pIni = aMinutos(cfg.pausaLJInicio);
+        const pFin = aMinutos(cfg.pausaLJFin);
+        if (pFin > pIni) {
+          ocupados.push({ ini: pIni, fin: pFin, label: "RECESO" });
+        }
+      }
+
+      // Determinar ventana horaria efectiva según bloqueo temático y regla
+      let winIni = aMinutos(regla.horaInicio || "08:30");
+      let winFin = aMinutos(regla.horaFin || "13:30");
+      if (regla.bloqueoTematico === "bloque_matinal") {
+        winIni = Math.max(winIni, aMinutos("08:30"));
+        winFin = Math.min(winFin, aMinutos("10:45"));
+      } else if (regla.bloqueoTematico === "bloque_segunda_franja") {
+        winIni = Math.max(winIni, aMinutos("11:00"));
+        winFin = Math.min(winFin, aMinutos("13:30"));
+      }
+
+      const minutosRestantes = presupuestoMax - minutosConsumidos;
+      if (minutosRestantes < duracionesReq.p75) {
+        return { disponible: false, motivo: `Presupuesto diario agotado (${minutosConsumidos}/${presupuestoMax} min)` };
+      }
+
+      // Buscar primer hueco libre compatible (intentando P75 y, si está saturado o activado, P90)
+      const buscarHueco = (duracionObj) => {
+        if (minutosRestantes < duracionObj) return null;
+        const paso = 5;
+        for (let t = winIni; t + duracionObj <= winFin; t += paso) {
+          const tEnd = t + duracionObj;
+          const choca = ocupados.some(o => t < o.fin && tEnd > o.ini);
+          if (!choca) {
+            const cruzaJef = bloqueosJefDia.filter(b => {
+              const bIni = aMinutos(normalizarHoraExcel(b.inicio) || b.inicio);
+              const bFin = aMinutos(calcularFinEfectivo(b));
+              return t < bFin && tEnd > bIni;
+            });
+            return {
+              inicio: deMinutos(t),
+              fin: deMinutos(tEnd),
+              duracion: duracionObj,
+              cruzaJefatura: cruzaJef.map(b => b.tipo || b.rit)
+            };
+          }
+        }
+        return null;
+      };
+
+      // Evaluación de saturación P75 -> Conversión automática a cupo P90
+      const ocupacionRatio = minutosConsumidos / presupuestoMax;
+      const umbralSaturacionP75 = ocupacionRatio >= 0.65 || audienciasDia.length >= 11;
+
+      let slotElegido = null;
+      let usoP90 = false;
+
+      if (cfg.autoConversionP90 && umbralSaturacionP75 && duracionesReq.p90 > duracionesReq.p75) {
+        slotElegido = buscarHueco(duracionesReq.p90);
+        if (slotElegido) usoP90 = true;
+      }
+
+      if (!slotElegido) {
+        slotElegido = buscarHueco(duracionesReq.p75);
+      }
+
+      if (!slotElegido && cfg.autoConversionP90 && duracionesReq.p90 > duracionesReq.p75) {
+        slotElegido = buscarHueco(duracionesReq.p90);
+        if (slotElegido) usoP90 = true;
+      }
+
+      if (!slotElegido) {
+        return { disponible: false, motivo: "Sin bloques continuos libres en franja horaria" };
+      }
+
+      return {
+        disponible: true,
+        fecha: isoDate,
+        diaSemana: fechaObj.toLocaleDateString('es-CL', { weekday: 'long' }),
+        inicio: slotElegido.inicio,
+        fin: slotElegido.fin,
+        duracion: slotElegido.duracion,
+        usoP90,
+        minutosConsumidos,
+        presupuestoMax,
+        minutosRestantes: presupuestoMax - minutosConsumidos,
+        totalAudienciasDia: audienciasDia.length,
+        esRpaDia,
+        cruzaJefatura: slotElegido.cruzaJefatura
+      };
+    }
+
+    function buscarPrimerosCuposCompatibles(regla, fechaBaseISO, extraIntervinientes = 0, duracionManual = null, maxResultados = 6) {
+      const duraciones = calcularDuracionesRequeridas(regla, extraIntervinientes, duracionManual);
+      const [yb, mb, db] = fechaBaseISO.split("-").map(Number);
+
+      const dMin = Math.max(0, Number(regla.diasMin) || 0);
+      const dMax = Math.max(dMin + 1, Number(regla.diasMax) || 45);
+      const horizonteExtend = dMax + 30; // Permite mostrar opciones si ventana legal está llena
+
+      const resultados = [];
+      for (let offset = dMin; offset <= horizonteExtend; offset++) {
+        const cursor = new Date(yb, mb - 1, db + offset);
+        cargarFeriadosChile(cursor.getFullYear());
+        const iso = fechaLocalISO(cursor);
+        const evalDia = evaluarDisponibilidadDiaMemoria(iso, regla, duraciones);
+        if (evalDia.disponible) {
+          resultados.push({
+            ...evalDia,
+            offsetDias: offset,
+            dentroVentanaLegal: offset <= dMax
+          });
+          if (resultados.length >= maxResultados) break;
+        }
+      }
+      return { duraciones, resultados };
+    }
+
+    // -------------------------------------------------------------------------
+    // UI MODAL PREDICTIVO Y ASISTENTE INLINE EN CREAR AUDIENCIA
+    // -------------------------------------------------------------------------
+    function poblarSelectorTiposPredictivo(preservarSeleccion = false) {
+      const sel = document.getElementById('pred-tipo-select');
+      if (!sel) return;
+      const prev = preservarSeleccion ? sel.value : "";
+      const cfg = obtenerCriteriosActivos();
+      sel.innerHTML = cfg.reglas.map(r => `<option value="${r.id}">${r.nombre} (P75: ${r.duracionP75}m / P90: ${r.duracionP90}m)</option>`).join("");
+      if (prev && cfg.reglas.some(r => r.id === prev)) {
+        sel.value = prev;
+      }
+    }
+
+    function abrirModalPredictivo(tipoPreseleccionado = "") {
+      poblarSelectorTiposPredictivo(false);
+      const baseInput = document.getElementById('pred-fecha-base');
+      if (!baseInput.value) {
+        baseInput.value = fechaSeleccionadaISO || fechaLocalISO(new Date());
+      }
+      if (tipoPreseleccionado) {
+        const reglaMatch = resolverReglaPorTextoTipo(tipoPreseleccionado);
+        const sel = document.getElementById('pred-tipo-select');
+        if (reglaMatch && sel) sel.value = reglaMatch.id;
+      }
+      onCambioTipoPredictivo();
+      document.getElementById('predict-modal').style.display = 'flex';
+    }
+
+    function cerrarModalPredictivo() {
+      document.getElementById('predict-modal').style.display = 'none';
+    }
+
+    function onCambioTipoPredictivo() {
+      const cfg = obtenerCriteriosActivos();
+      const selId = document.getElementById('pred-tipo-select').value;
+      const regla = cfg.reglas.find(r => r.id === selId) || cfg.reglas[0];
+      const durInput = document.getElementById('pred-duracion-override');
+      if (regla && durInput) {
+        durInput.value = regla.duracionP75 || 15;
+      }
+      ejecutarBusquedaPredictiva();
+    }
+
+    function ejecutarBusquedaPredictiva() {
+      const cfg = obtenerCriteriosActivos();
+      const selId = document.getElementById('pred-tipo-select').value;
+      const regla = cfg.reglas.find(r => r.id === selId) || cfg.reglas[0];
+      const fechaBase = document.getElementById('pred-fecha-base').value || fechaLocalISO(new Date());
+      const extraCount = Number(document.getElementById('pred-extra-count').value) || 0;
+      const durOverride = Number(document.getElementById('pred-duracion-override').value) || 0;
+
+      // Usar durOverride solo si el usuario lo modificó respecto a P75 base + extra
+      const durCalcBase = calcularDuracionesRequeridas(regla, extraCount, null);
+      const usarOverride = durOverride > 0 && durOverride !== (Number(regla.duracionP75) || 15);
+      const { duraciones, resultados } = buscarPrimerosCuposCompatibles(
+        regla,
+        fechaBase,
+        extraCount,
+        usarOverride ? durOverride : null,
+        8
+      );
+
+      const resumenEl = document.getElementById('pred-regla-resumen');
+      if (resumenEl) {
+        resumenEl.innerHTML = `
+          <strong>Regla aplicada:</strong> ${regla.nombre} |
+          <strong>Duración calculada:</strong> P75 = ${duraciones.p75} min / P90 = ${duraciones.p90} min
+          ${duraciones.tieneFormulaExtra ? `<span style="color:#81c995;">(+${duraciones.extraMin} min por ${extraCount} test./imp.)</span>` : ''} |
+          <strong>Ventana:</strong> +${regla.diasMin} a +${regla.diasMax} días |
+          <strong>Franja:</strong> ${regla.horaInicio || '08:30'}–${regla.horaFin || '13:30'}
+          ${Number(regla.topeDiario) > 0 ? ` | <strong>Tope diario:</strong> ${regla.topeDiario} aud.` : ''}
+        `;
+      }
+
+      const cont = document.getElementById('pred-resultados-container');
+      if (!resultados.length) {
+        cont.innerHTML = `<div style="padding:1rem; background:#131314; border-radius:10px; color:#f28b82; font-size:0.84rem;">
+          No se encontraron bloques compatibles en los próximos ${Number(regla.diasMax || 45) + 30} días con los parámetros actuales.
+        </div>`;
+        return;
+      }
+
+      cont.innerHTML = resultados.map((slot, idx) => {
+        const diaCap = slot.diaSemana.charAt(0).toUpperCase() + slot.diaSemana.slice(1);
+        const cardCls = [
+          'predict-slot-card',
+          slot.usoP90 ? 'is-p90' : '',
+          slot.esRpaDia ? 'is-rpa-warn' : '',
+          slot.cruzaJefatura && slot.cruzaJefatura.length ? 'is-jef-warn' : ''
+        ].filter(Boolean).join(' ');
+
+        const badges = [];
+        if (idx === 0) badges.push(`<span class="predict-badge ok">★ 1ª OPCIÓN</span>`);
+        if (slot.usoP90) badges.push(`<span class="predict-badge p90">⚡ CUPO P90 (${slot.duracion} min)</span>`);
+        else badges.push(`<span class="predict-badge ok">P75 (${slot.duracion} min)</span>`);
+        if (!slot.dentroVentanaLegal) badges.push(`<span class="predict-badge warn">Fuera ventana (+${slot.offsetDias}d)</span>`);
+        if (slot.esRpaDia) badges.push(`<span class="predict-badge rpa">⚖️ Día RPA</span>`);
+        if (slot.cruzaJefatura && slot.cruzaJefatura.length) {
+          badges.push(`<span class="predict-badge warn">📌 Cruza Jefatura: ${slot.cruzaJefatura.join(", ")}</span>`);
+        }
+
+        const safeTipo = String(regla.nombre).replace(/'/g, "\'");
+        return `
+          <div class="${cardCls}">
+            <div>
+              <div style="font-size:0.9rem; font-weight:600; color:#e3e3e3; margin-bottom:3px;">
+                ${diaCap} ${formatearFechaCL(slot.fecha)} — <span style="color:#8ab4f8;">${slot.inicio} a ${slot.fin} hrs</span>
+                <span style="font-size:0.75rem; color:#9aa0a6;">(+${slot.offsetDias} días)</span>
+              </div>
+              <div style="margin-bottom:4px;">${badges.join("")}</div>
+              <div style="font-size:0.75rem; color:#9aa0a6;">
+                Presupuesto usado: <strong>${slot.minutosConsumidos}/${slot.presupuestoMax} min</strong> (quedan ${slot.minutosRestantes} min) •
+                Audiencias del día: <strong>${slot.totalAudienciasDia}</strong>
+              </div>
+            </div>
+            <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline" style="padding:0.35rem 0.7rem; font-size:0.76rem;" onclick="cerrarModalPredictivo(); seleccionarDiaDesdeMiniCal('${slot.fecha}');">
+                Ver día
+              </button>
+              <button type="button" class="btn btn-success" style="padding:0.35rem 0.8rem; font-size:0.78rem;" onclick="agendarEnUnClicDesdePredictivo('${slot.fecha}', '${slot.inicio}', '${slot.fin}', '${safeTipo}')">
+                ⚡ Agendar en 1 Clic
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function agendarEnUnClicDesdePredictivo(fecha, inicio, fin, tipoAudiencia) {
+      const ritRaw = (document.getElementById('pred-rit-input').value || "").trim();
+      const salaRaw = (document.getElementById('pred-sala-input').value || "").trim();
+
+      // Si el usuario ya ingresó el RIT en el buscador predictivo, guarda directamente en 1 clic
+      if (ritRaw) {
+        const ritFormateado = formatearRitVisual(ritRaw).replace(/^RIT\s*/i, "");
+        const color = inferirColorAudiencia(tipoAudiencia);
+        agendaRef.push({
+          rit: ritFormateado,
+          fecha,
+          inicio,
+          fin,
+          tipo: tipoAudiencia,
+          sala: salaRaw,
+          color,
+          tipoRegistro: 'audiencia',
+          creadoPor: currentUser.email,
+          creadoEn: new Date().toISOString()
+        });
+        registrarLogAuditoria(
+          "CREACION",
+          `RIT ${ritFormateado}`,
+          fecha,
+          `${inicio}-${fin}`,
+          `Agendamiento predictivo en 1 clic "${tipoAudiencia}" | Detalle: ${salaRaw || 'Sin detalle'}.`
+        );
+        cerrarModalPredictivo();
+        seleccionarDiaDesdeMiniCal(fecha);
+        return;
+      }
+
+      // Si no ingresó RIT aún, abre el formulario pre-rellenado con fecha, bloque y duración exacta
+      cerrarModalPredictivo();
+      abrirModalNuevo(fecha, inicio, fin);
+      document.getElementById('ev-tipo').value = tipoAudiencia;
+      if (salaRaw) document.getElementById('ev-sala').value = salaRaw;
+      autoseleccionarColorModal();
+      setTimeout(() => document.getElementById('ev-rit').focus(), 60);
+    }
+
+    function actualizarSugerenciasInlineModal() {
+      const box = document.getElementById('ev-predict-helper');
+      const resEl = document.getElementById('ev-predict-inline-results');
+      if (!box || !resEl) return;
+
+      const esBloq = document.getElementById('ev-kind').value === 'bloqueo_jefatura';
+      box.style.display = esBloq ? 'none' : 'block';
+      if (esBloq) return;
+
+      const tipoTxt = document.getElementById('ev-tipo').value.trim();
+      const extraInt = Number(document.getElementById('ev-predict-intervinientes').value) || 0;
+      const fechaBase = fechaLocalISO(new Date());
+      const regla = resolverReglaPorTextoTipo(tipoTxt);
+
+      const { duraciones, resultados } = buscarPrimerosCuposCompatibles(regla, fechaBase, extraInt, null, 3);
+      if (!resultados.length) {
+        resEl.innerHTML = `<span style="color:#f28b82;">Sin bloques libres detectados en la ventana de ${regla.nombre}.</span>`;
+        return;
+      }
+
+      resEl.innerHTML = `
+        <div style="margin-bottom:5px; color:#cbd5e1;">
+          Criterio: <strong>${regla.nombre}</strong> (P75: ${duraciones.p75}m / P90: ${duraciones.p90}m) — Primeros bloques libres:
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          ${resultados.map(s => `
+            <button type="button" class="predict-chip-btn" onclick="aplicarSugerenciaInlineModal('${s.fecha}', '${s.inicio}', '${s.fin}')">
+              📅 ${formatearFechaCL(s.fecha)} ${s.inicio}–${s.fin}${s.usoP90 ? ' [P90]' : ''}
+            </button>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function aplicarSugerenciaInlineModal(fecha, inicio, fin) {
+      document.getElementById('ev-fecha').value = fecha;
+      document.getElementById('ev-inicio').value = inicio;
+      document.getElementById('ev-fin').value = fin;
+      verificarCruceBloqueoJefatura();
+    }
+
+    // -------------------------------------------------------------------------
+    // ADMINISTRADOR DE REGLAS DINÁMICAS (SUBPANEL 5 EN AUDITORÍA - SOLO ADMIN)
+    // -------------------------------------------------------------------------
+    function renderizarPanelCriteriosAdmin() {
+      const cfg = obtenerCriteriosActivos();
+      const elLJ = document.getElementById('cfg-pred-presupuesto-lj');
+      if (!elLJ) return;
+
+      elLJ.value = cfg.presupuestoMinLJ;
+      document.getElementById('cfg-pred-presupuesto-v').value = cfg.presupuestoMinV;
+      document.getElementById('cfg-pred-bloques').value = (cfg.bloquesPermitidos || [5, 10, 15, 20, 50]).join(",");
+      document.getElementById('cfg-pred-pausa-ini').value = cfg.pausaLJInicio || "10:45";
+      document.getElementById('cfg-pred-pausa-fin').value = cfg.pausaLJFin || "11:00";
+      document.getElementById('cfg-pred-auto-p90').checked = Boolean(cfg.autoConversionP90);
+
+      const listEl = document.getElementById('cfg-predict-rules-list');
+      if (!listEl) return;
+
+      listEl.innerHTML = cfg.reglas.map((r, idx) => {
+        const kws = Array.isArray(r.keywords) ? r.keywords.join(", ") : (r.keywords || "");
+        const diasTxt = Array.isArray(r.diasSemana) ? r.diasSemana.join(",") : "1,2,3,4,5";
+        return `
+          <div class="admin-list-item">
+            <div style="flex:1; min-width:240px;">
+              <strong>${r.nombre}</strong>
+              <span class="badge-new" style="margin-left:5px;">P75: ${r.duracionP75}m / P90: ${r.duracionP90}m</span>
+              ${Number(r.extraMinPorInterviniente) > 0 ? `<span class="badge-mod">+${r.extraMinPorInterviniente}m/int.</span>` : ''}
+              ${Number(r.topeDiario) > 0 ? `<span class="badge-imp">Tope: ${r.topeDiario}/día</span>` : ''}
+              <div style="font-size:0.73rem; color:#9aa0a6; margin-top:2px;">
+                Ventana: +${r.diasMin} a +${r.diasMax}d | Franja: ${r.horaInicio || '08:30'}–${r.horaFin || '13:30'} | Días: [${diasTxt}] | Bloqueo: ${r.bloqueoTematico || 'ninguno'}
+                ${kws ? `<br>Palabras clave: <em>${kws}</em>` : ''}
+              </div>
+            </div>
+            <div style="display:flex; gap:0.35rem;">
+              <button type="button" class="btn btn-outline" style="padding:0.25rem 0.6rem; font-size:0.75rem;" onclick="editarReglaPredictiva(${idx})">Editar</button>
+              <button type="button" class="btn btn-danger" style="padding:0.25rem 0.6rem; font-size:0.75rem;" onclick="eliminarReglaPredictiva(${idx})">Eliminar</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function limpiarFormReglaPredictiva() {
+      document.getElementById('cfg-rule-id').value = "";
+      document.getElementById('cfg-rule-nombre').value = "";
+      document.getElementById('cfg-rule-keywords').value = "";
+      document.getElementById('cfg-rule-p75').value = 15;
+      document.getElementById('cfg-rule-p90').value = 20;
+      document.getElementById('cfg-rule-extra-min').value = 0;
+      document.getElementById('cfg-rule-tope-diario').value = 0;
+      document.getElementById('cfg-rule-dias-min').value = 10;
+      document.getElementById('cfg-rule-dias-max').value = 40;
+      document.getElementById('cfg-rule-dias-sem').value = "1,2,3,4,5";
+      document.getElementById('cfg-rule-hora-ini').value = "08:30";
+      document.getElementById('cfg-rule-hora-fin').value = "13:30";
+      document.getElementById('cfg-rule-bloqueo-tematico').value = "ninguno";
+      document.getElementById('cfg-rule-form-title').textContent = "+ Agregar / Editar Regla por Tipo de Audiencia";
+    }
+
+    function editarReglaPredictiva(idx) {
+      const cfg = obtenerCriteriosActivos();
+      const r = cfg.reglas[idx];
+      if (!r) return;
+      document.getElementById('cfg-rule-id').value = r.id;
+      document.getElementById('cfg-rule-nombre').value = r.nombre || "";
+      document.getElementById('cfg-rule-keywords').value = Array.isArray(r.keywords) ? r.keywords.join(", ") : (r.keywords || "");
+      document.getElementById('cfg-rule-p75').value = r.duracionP75 || 15;
+      document.getElementById('cfg-rule-p90').value = r.duracionP90 || 20;
+      document.getElementById('cfg-rule-extra-min').value = r.extraMinPorInterviniente || 0;
+      document.getElementById('cfg-rule-tope-diario').value = r.topeDiario || 0;
+      document.getElementById('cfg-rule-dias-min').value = r.diasMin ?? 10;
+      document.getElementById('cfg-rule-dias-max').value = r.diasMax ?? 40;
+      document.getElementById('cfg-rule-dias-sem').value = Array.isArray(r.diasSemana) ? r.diasSemana.join(",") : "1,2,3,4,5";
+      document.getElementById('cfg-rule-hora-ini').value = r.horaInicio || "08:30";
+      document.getElementById('cfg-rule-hora-fin').value = r.horaFin || "13:30";
+      document.getElementById('cfg-rule-bloqueo-tematico').value = r.bloqueoTematico || "ninguno";
+      document.getElementById('cfg-rule-form-title').textContent = `✏️ Editando Regla: ${r.nombre}`;
+    }
+
+    function guardarReglaIndividualPredictiva() {
+      if (!esUsuarioAdmin) return;
+      const cfg = obtenerCriteriosActivos();
+      const idExist = document.getElementById('cfg-rule-id').value.trim();
+      const nombre = document.getElementById('cfg-rule-nombre').value.trim();
+      if (!nombre) {
+        alert("Ingrese el nombre del tipo de audiencia.");
+        return;
+      }
+
+      const keywords = document.getElementById('cfg-rule-keywords').value
+        .split(",")
+        .map(s => s.trim().toLowerCase())
+        .filter(Boolean);
+
+      const diasSemana = document.getElementById('cfg-rule-dias-sem').value
+        .split(",")
+        .map(s => Number(s.trim()))
+        .filter(n => n >= 1 && n <= 5);
+
+      const nuevaRegla = {
+        id: idExist || `rule_${Date.now()}`,
+        nombre,
+        keywords: keywords.length ? keywords : [normTxt(nombre)],
+        duracionP75: Math.max(5, Number(document.getElementById('cfg-rule-p75').value) || 15),
+        duracionP90: Math.max(5, Number(document.getElementById('cfg-rule-p90').value) || 20),
+        extraMinPorInterviniente: Math.max(0, Number(document.getElementById('cfg-rule-extra-min').value) || 0),
+        topeDiario: Math.max(0, Number(document.getElementById('cfg-rule-tope-diario').value) || 0),
+        diasMin: Math.max(0, Number(document.getElementById('cfg-rule-dias-min').value) || 0),
+        diasMax: Math.max(1, Number(document.getElementById('cfg-rule-dias-max').value) || 40),
+        diasSemana: diasSemana.length ? diasSemana : [1, 2, 3, 4, 5],
+        horaInicio: document.getElementById('cfg-rule-hora-ini').value || "08:30",
+        horaFin: document.getElementById('cfg-rule-hora-fin').value || "13:30",
+        bloqueoTematico: document.getElementById('cfg-rule-bloqueo-tematico').value || "ninguno"
+      };
+
+      const idx = cfg.reglas.findIndex(r => r.id === nuevaRegla.id);
+      if (idx >= 0) cfg.reglas[idx] = nuevaRegla;
+      else cfg.reglas.push(nuevaRegla);
+
+      limpiarFormReglaPredictiva();
+      renderizarPanelCriteriosAdmin();
+      const st = document.getElementById('cfg-predict-status');
+      if (st) {
+        st.style.color = "#fde293";
+        st.textContent = "Regla actualizada en pantalla. Presione «Sincronizar Criterios con Firebase» para publicar al equipo.";
+      }
+    }
+
+    function eliminarReglaPredictiva(idx) {
+      if (!esUsuarioAdmin) return;
+      const cfg = obtenerCriteriosActivos();
+      if (cfg.reglas.length <= 1) {
+        alert("Debe mantener al menos una regla configurada.");
+        return;
+      }
+      const r = cfg.reglas[idx];
+      if (r && confirm(`¿Eliminar la regla "${r.nombre}"?`)) {
+        cfg.reglas.splice(idx, 1);
+        renderizarPanelCriteriosAdmin();
+      }
+    }
+
+    function restaurarCriteriosPredictivosDefault() {
+      if (!esUsuarioAdmin) return;
+      if (!confirm("¿Restaurar todos los parámetros y reglas a los valores predeterminados de la Matriz Base?")) return;
+      criteriosPredictivosCache = obtenerCriteriosPredictivosDefault();
+      renderizarPanelCriteriosAdmin();
+    }
+
+    async function guardarCriteriosPredictivosFirebase() {
+      if (!esUsuarioAdmin || !criteriosPredictivosRef) {
+        alert("Acceso denegado: Solo administradores pueden modificar los criterios predictivos.");
+        return;
+      }
+
+      const cfg = obtenerCriteriosActivos();
+      const bloquesParsed = document.getElementById('cfg-pred-bloques').value
+        .split(",")
+        .map(s => Number(s.trim()))
+        .filter(n => n > 0)
+        .sort((a, b) => a - b);
+
+      const payload = {
+        presupuestoMinLJ: Math.max(60, Number(document.getElementById('cfg-pred-presupuesto-lj').value) || 255),
+        presupuestoMinV: Math.max(60, Number(document.getElementById('cfg-pred-presupuesto-v').value) || 270),
+        bloquesPermitidos: bloquesParsed.length ? bloquesParsed : [5, 10, 15, 20, 50],
+        pausaLJInicio: document.getElementById('cfg-pred-pausa-ini').value || "10:45",
+        pausaLJFin: document.getElementById('cfg-pred-pausa-fin').value || "11:00",
+        autoConversionP90: document.getElementById('cfg-pred-auto-p90').checked,
+        maxAudienciasAlerta: 17,
+        reglas: cfg.reglas,
+        actualizadoPor: currentUser.email,
+        actualizadoEn: new Date().toISOString()
+      };
+
+      const st = document.getElementById('cfg-predict-status');
+      try {
+        await criteriosPredictivosRef.set(payload);
+        registrarLogAuditoria(
+          "EDICION",
+          "CRITERIOS_MATRIZ",
+          fechaLocalISO(new Date()),
+          "-",
+          `Actualizadas reglas del Motor Predictivo (${payload.reglas.length} tipos de audiencia, presupuesto L-J ${payload.presupuestoMinLJ} min).`
+        );
+        if (st) {
+          st.style.color = "#81c995";
+          st.textContent = "✔ Criterios predictivos guardados y sincronizados con todo el equipo.";
+        }
+      } catch (err) {
+        console.error("Error guardando criterios predictivos:", err);
+        if (st) {
+          st.style.color = "#f28b82";
+          st.textContent = `✖ Error al guardar en Firebase: ${err && err.message ? err.message : String(err)}`;
+        }
+      }
+    }
+
   </script>
 </body>
 </html>
