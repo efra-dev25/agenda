@@ -1630,6 +1630,7 @@
     .month-day-top { flex-wrap:wrap; }
     .month-day-top .daily-load { padding:1px 4px; }
 
+.daily-load[data-level="unknown"] {color:var(--gcal-text-muted);background:var(--gcal-surface);border-color:var(--gcal-border);}
 </style>
 </head>
 <body>
@@ -2550,15 +2551,15 @@
 
       <div id="tab-overload" class="admin-panel">
         <h4>Informe de jornadas con sobrecarga</h4>
-        <p class="meta-info">Referencias diarias: 17 audiencias y 255 minutos. Se excluyen recesos y bloqueos de Jefatura. Informe del estado actual, no histórico de alertas.</p>
+        <p class="meta-info">Referencias diarias: 17 audiencias y 255 minutos ponderados P75/P90. * Total parcial: tipologías sin correspondencia inequívoca. Se excluyen recesos y bloqueos de Jefatura. Informe del estado actual, no histórico de alertas.</p>
         <div class="filter-bar">
           <div class="fg"><label for="over-from">Desde</label><input type="date" id="over-from" onchange="renderSobrecarga()"></div>
           <div class="fg"><label for="over-to">Hasta</label><input type="date" id="over-to" onchange="renderSobrecarga()"></div>
-          <div class="fg"><label for="over-filter">Tipo de alerta</label><select id="over-filter" onchange="renderSobrecarga()"><option value="all">Todas las alertas</option><option value="count">Exceso de audiencias</option><option value="minutes">Exceso de minutos</option><option value="both">Sobrecarga doble</option></select></div>
+          <div class="fg"><label for="over-filter">Tipo de alerta</label><select id="over-filter" onchange="renderSobrecarga()"><option value="all">Todas las alertas</option><option value="count">Exceso de audiencias</option><option value="minutes">Exceso P75 o P90</option><option value="p75">Exceso P75</option><option value="p90">Exceso P90</option><option value="unknown">Sin ponderación completa</option><option value="both">Sobrecarga doble</option></select></div>
           <button class="btn btn-outline" onclick="periodoSobrecarga('month')">Mes actual</button><button class="btn btn-outline" onclick="periodoSobrecarga('year')">Año actual</button><button class="btn btn-outline" onclick="periodoSobrecarga('all')">Toda la agenda</button>
         </div>
         <div id="over-status" role="status" class="meta-info"></div><div id="over-kpis" class="kpi-grid"></div>
-        <div class="diff-section" style="max-height:350px;overflow:auto"><table class="diff-table"><thead><tr><th>Fecha</th><th>Aud.</th><th>Exceso aud.</th><th>Min.</th><th>Exceso min.</th><th>Carga</th><th>Alerta</th><th>Agenda</th></tr></thead><tbody id="over-body"></tbody></table></div>
+        <div class="diff-section" style="max-height:350px;overflow:auto"><table class="diff-table"><thead><tr><th>Fecha</th><th>Aud.</th><th>Exceso aud.</th><th>P75 min.</th><th>Exceso P75</th><th>P90 min.</th><th>Exceso P90</th><th>Sin matriz</th><th>Alerta</th><th>Agenda</th></tr></thead><tbody id="over-body"></tbody></table></div>
         <div class="modal-actions"><button class="btn btn-info" id="over-pdf" onclick="pdfSobrecarga()">Generar PDF Oficio</button></div>
       </div>
 
@@ -2604,6 +2605,7 @@
     let auditLogsCache = [];
     let conteoPorFecha = {};
     let minutosPorFecha = {};
+    let p75PorFecha = {}, sinMatrizPorFecha = {};
     const CAPACIDAD_MINUTOS_DIARIA = 255;
     let planConciliacionPendiente = null;
     let gcalConfigCache = { url: DEFAULT_GCAL_SCRIPT_URL, token: "", label: "Calendario Compartido JG Illapel" };
@@ -4173,25 +4175,35 @@
       }, { passive: true });
     }
 
-    function cargaHorariaDia(iso) {
-      const minutos = minutosPorFecha[iso] || 0;
+    function recalcularCargaPonderada() {
+      minutosPorFecha = {}; p75PorFecha = {}; sinMatrizPorFecha = {};
+      const reglas = obtenerCriteriosActivos().reglas;
+      for (const item of Object.values(eventosCache)) {
+        if (!item || !item.fecha || esBloqueoJefatura(item) || esRecesoPredefinido(item)) continue;
+        const t = normTxt(item.tipo), f = item.fecha;
+        const exactas = reglas.filter(r => t && normTxt(r.nombre) === t);
+        const candidatas = exactas.length ? exactas : reglas.filter(r => t && (Array.isArray(r.keywords) ? r.keywords : String(r.keywords || '').split(',')).some(k => normTxt(k) && t.includes(normTxt(k))));
+        const r = candidatas.length === 1 ? candidatas[0] : null;
+        const p = Number(r?.duracionP75), q = Number(r?.duracionP90);
+        if (!r || !Number.isFinite(p) || !Number.isFinite(q) || p <= 0 || q < p) { sinMatrizPorFecha[f] = (sinMatrizPorFecha[f] || 0) + 1; continue; }
+        p75PorFecha[f] = (p75PorFecha[f] || 0) + p;
+        minutosPorFecha[f] = (minutosPorFecha[f] || 0) + q;
+      }
+    }
+    function cargaHorariaDia(iso, escenario) {
+      const minutos = (escenario === 'P75' ? p75PorFecha : minutosPorFecha)[iso] || 0;
+      const faltan = sinMatrizPorFecha[iso] || 0;
       const ratio = minutos / CAPACIDAD_MINUTOS_DIARIA;
-      const level = ratio > 1 ? 'over' : ratio >= .85 ? 'high' : 'normal';
-      const estado = level === 'over' ? 'Sobrecarga horaria' : level === 'high' ? 'Alta carga horaria' : 'Carga ordinaria';
-      return { minutos, level, estado, detalle: `${estado}: ${minutos} de ${CAPACIDAD_MINUTOS_DIARIA} min (${Math.round(ratio * 100)}%). Referencia diaria fija.` };
+      const level = ratio > 1 ? 'over' : faltan ? 'unknown' : ratio >= .85 ? 'high' : 'normal';
+      return { level, texto: `${escenario}: ${minutos} min${faltan ? ' *' : ''}`, detalle: `${escenario}: ${minutos} min de 255 (${Math.round(ratio*100)}%). ${faltan ? faltan+' audiencias sin ponderación inequívoca; total parcial.' : 'Valores base de matriz vigente.'}` };
     }
     function indicadorMinutosHtml(iso, full = false) {
-      const c = cargaHorariaDia(iso);
-      return `<span class="daily-load ${full ? 'is-full' : ''}" data-load-date="${iso}" data-level="${c.level}" title="${c.detalle}" aria-label="${c.detalle}">${c.minutos} min${full ? ' programados' : ''}${c.level === 'over' ? ' !' : ''}</span>`;
+      return ['P75','P90'].map(e => {const c=cargaHorariaDia(iso,e);return `<span class="daily-load ${full?'is-full':''}" data-load-date="${iso}" data-scenario="${e}" data-level="${c.level}" title="${c.detalle}" aria-label="${c.detalle}">${c.texto}</span>`;}).join('');
     }
-
     function actualizarContadoresVisuales() {
       document.querySelectorAll('[data-load-date]').forEach(el => {
-        const c = cargaHorariaDia(el.dataset.loadDate);
-        el.dataset.level = c.level;
-        el.title = c.detalle;
-        el.setAttribute('aria-label', c.detalle);
-        el.textContent = `${c.minutos} min${el.classList.contains('is-full') ? ' programados' : ''}${c.level === 'over' ? ' !' : ''}`;
+        const c = cargaHorariaDia(el.dataset.loadDate,el.dataset.scenario);
+        el.dataset.level=c.level; el.title=c.detalle; el.setAttribute('aria-label',c.detalle); el.textContent=c.texto;
       });
       document.querySelectorAll('[data-day-count]').forEach((el) => {
         const iso = el.getAttribute('data-day-count');
@@ -4299,6 +4311,8 @@
         criteriosPredictivosRef.on('value', (snap) => {
           const val = snap.val();
           criteriosPredictivosCache = normalizarCriteriosPredictivos(val);
+          recalcularCargaPonderada(); actualizarContadoresVisuales();
+          if (esUsuarioAdmin && document.getElementById("tab-overload").classList.contains("active")) renderSobrecarga();
           if (document.getElementById('predict-modal').style.display === 'flex') {
             poblarSelectorTiposPredictivo(true);
             ejecutarBusquedaPredictiva();
@@ -4334,15 +4348,11 @@
         Object.values(eventosCache).forEach((item) => {
           if (item && item.fecha && !esBloqueoJefatura(item) && !esRecesoPredefinido(item)) {
             conteoPorFecha[item.fecha] = (conteoPorFecha[item.fecha] || 0) + 1;
-            if (!esRecesoPredefinido(item)) {
-              const inicio = normalizarHoraExcel(item.inicio) || item.inicio;
-              const fin = calcularFinEfectivo({ ...item, inicio });
-              const duracion = Math.max(15, aMinutos(fin) - aMinutos(inicio));
-              if (Number.isFinite(duracion)) minutosPorFecha[item.fecha] = (minutosPorFecha[item.fecha] || 0) + duracion;
-            }
+
           }
         });
 
+        recalcularCargaPonderada();
         if (esUsuarioAdmin && document.getElementById('tab-overload').classList.contains('active')) renderSobrecarga();
         metaCargaRef.once('value', (snap) => {
           if (!snap.val()) actualizarEtiquetaUltimaCarga(null);
@@ -7917,47 +7927,47 @@
       renderSobrecarga();
     }
     function filasSobrecarga(conteos, minutos, desde, hasta, filtro) {
-      return [...new Set([...Object.keys(conteos), ...Object.keys(minutos)])].sort().filter(f => f >= desde && f <= hasta).map(f => {
-        const n = conteos[f] || 0, m = minutos[f] || 0;
-        const a = Math.max(0,n-17), b = Math.max(0,m-CAPACIDAD_MINUTOS_DIARIA);
-        return {f,n,m,a,b,p:m/CAPACIDAD_MINUTOS_DIARIA*100,t:a&&b?'Doble':a?'Audiencias':'Minutos'};
-      }).filter(r => (r.a || r.b) && (filtro === 'all' || (filtro === 'count' && r.a) || (filtro === 'minutes' && r.b) || (filtro === 'both' && r.a && r.b)));
+      return Object.keys(conteos).sort().filter(f=>f>=desde&&f<=hasta).map(f=>{
+        const n=conteos[f]||0,m=minutos[f]||0,p75=p75PorFecha[f]||0,u=sinMatrizPorFecha[f]||0;
+        const a=Math.max(0,n-17),b=Math.max(0,m-255),b75=Math.max(0,p75-255);
+        return {f,n,m,p75,u,a,b,b75,p:m/255*100,t:[a?'Audiencias':'',b75?'P75':'',b?'P90':'',u?'Parcial':''].filter(Boolean).join(' / ')};
+      }).filter(r=>(r.a||r.b||r.b75||r.u)&&(filtro==='all'||filtro==='count'&&r.a||filtro==='minutes'&&(r.b||r.b75)||filtro==='p75'&&r.b75||filtro==='p90'&&r.b||filtro==='both'&&r.a&&(r.b||r.b75)||filtro==='unknown'&&r.u));
     }
     function datosSobrecarga() {
       if (!esUsuarioAdmin || !currentUser || !busquedaAgendaLista) return null;
       const desde = document.getElementById('over-from').value, hasta = document.getElementById('over-to').value, filtro = document.getElementById('over-filter').value;
       if (!desde || !hasta || desde > hasta) return null;
       const rows = filasSobrecarga(conteoPorFecha,minutosPorFecha,desde,hasta,filtro);
-      return {desde,hasta,filtro,rows,k:[rows.length,rows.filter(r=>r.a).length,rows.filter(r=>r.b).length,rows.filter(r=>r.a&&r.b).length],ea:rows.reduce((s,r)=>s+r.a,0),em:rows.reduce((s,r)=>s+r.b,0)};
+      return {desde,hasta,filtro,rows,k:[rows.length,rows.filter(r=>r.a).length,rows.filter(r=>r.b75).length,rows.filter(r=>r.b).length],ea:rows.reduce((s,r)=>s+r.a,0),em:rows.reduce((s,r)=>s+r.b,0)};
     }
     function renderSobrecarga() {
       if (!esUsuarioAdmin) return;
       const d = datosSobrecarga(), body = document.getElementById('over-body'), kpi = document.getElementById('over-kpis');
       body.replaceChildren(); kpi.replaceChildren();
       document.getElementById('over-pdf').disabled = !d;
-      document.getElementById('over-status').textContent = !d ? 'Espere la carga de la agenda o seleccione un período válido.' : d.rows.length ? `${d.rows.length} jornadas con alertas. Los indicadores pueden coincidir.` : 'Sin jornadas con sobrecarga para los filtros seleccionados.';
+      document.getElementById('over-status').textContent = !d ? 'Espere la carga de la agenda o seleccione un período válido.' : d.rows.length ? `${d.rows.length} jornadas con alertas o datos incompletos. Los indicadores pueden coincidir.` : 'Sin jornadas con sobrecarga para los filtros seleccionados.';
       if (!d) return;
-      ['Jornadas con alertas','Exceso de audiencias','Exceso de minutos','Sobrecarga doble'].forEach((l,i)=>{const e=document.createElement('div');e.className='kpi-card';e.innerHTML=`<div class="num">${d.k[i]}</div><div class="lbl">${l}</div>`;kpi.append(e);});
-      d.rows.forEach(r=>{const tr=body.insertRow(); [formatearFechaCL(r.f),r.n,r.a?`+${r.a}`:'—',r.m,r.b?`+${r.b}`:'—',r.p.toFixed(1)+'%',r.t].forEach((v,i)=>{const c=tr.insertCell();c.textContent=v;if (([1,2].includes(i)&&r.a)||([3,4,5].includes(i)&&r.b)) {c.style.color='var(--theme-f28b82)';c.style.fontWeight='700';}});const b=document.createElement('button');b.className='btn btn-outline';b.textContent='Ir al día';b.onclick=()=>{if(!esUsuarioAdmin||!calendar)return;cerrarModalAuditoria();seleccionarVista('listDay');seleccionarDiaDesdeMiniCal(r.f);};tr.insertCell().append(b);});
+      ['Jornadas con alertas','Exceso de audiencias','Exceso P75','Exceso P90'].forEach((l,i)=>{const e=document.createElement('div');e.className='kpi-card';e.innerHTML=`<div class="num">${d.k[i]}</div><div class="lbl">${l}</div>`;kpi.append(e);});
+      d.rows.forEach(r=>{const tr=body.insertRow(); [formatearFechaCL(r.f),r.n,r.a?`+${r.a}`:'—',r.p75,r.b75,r.m,r.b,r.u,r.t].forEach((v,i)=>{const c=tr.insertCell();c.textContent=v;if (([1,2].includes(i)&&r.a)||([3,4].includes(i)&&r.b75)||([5,6].includes(i)&&r.b)) {c.style.color='var(--theme-f28b82)';c.style.fontWeight='700';}});const b=document.createElement('button');b.className='btn btn-outline';b.textContent='Ir al día';b.onclick=()=>{if(!esUsuarioAdmin||!calendar)return;cerrarModalAuditoria();seleccionarVista('listDay');seleccionarDiaDesdeMiniCal(r.f);};tr.insertCell().append(b);});
     }
     function pdfSobrecarga() {
       const d=datosSobrecarga(); if(!d) return;
       try {
         const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'mm',format:[215.9,330.2]});
         const w=doc.internal.pageSize.getWidth(), h=doc.internal.pageSize.getHeight(), margin=14;
-        const labels={all:'Todas las alertas',count:'Exceso de audiencias',minutes:'Exceso de minutos',both:'Sobrecarga doble'};
+        const labels={all:'Todas las alertas',count:'Exceso de audiencias',minutes:'Exceso P75 o P90',p75:'Exceso P75',p90:'Exceso P90',unknown:'Sin ponderación completa',both:'Sobrecarga doble'};
         doc.setTextColor(35,59,89);doc.setFontSize(12);doc.text('JUZGADO DE GARANTÍA DE ILLAPEL',margin,15);doc.setFontSize(17);doc.text('Informe de sobrecarga de programación — PAT 2027',margin,25);
         doc.setFontSize(10);doc.setTextColor(45);doc.text(`Período: ${formatearFechaCL(d.desde)} al ${formatearFechaCL(d.hasta)} | ${labels[d.filtro]}`,margin,34);
         doc.text(`Emisión: ${new Date().toLocaleString('es-CL')} | ${currentUser.email}`,margin,40);
         doc.text('Referencias fijas: 17 audiencias y 255 minutos por jornada.',margin,46);
-        ['Jornadas con alertas','Exceso de audiencias','Exceso de minutos','Sobrecarga doble'].forEach((l,i)=>{const x=margin+i*(w-2*margin)/4;doc.setFillColor(239,243,248);doc.roundedRect(x,51,(w-2*margin)/4-3,18,2,2,'F');doc.setFontSize(9);doc.text(l,x+3,57);doc.setFontSize(15);doc.text(String(d.k[i]),x+3,65);});
-        doc.autoTable({startY:75,margin:{top:15,bottom:17,left:margin,right:margin},head:[['Fecha','Audiencias','Exceso aud.','Minutos','Exceso min.','Carga horaria','Alerta']],body:d.rows.map(r=>[formatearFechaCL(r.f),r.n,r.a?`+${r.a}`:'-',r.m,r.b?`+${r.b}`:'-',r.p.toFixed(1)+'%',r.t]),foot:[['Total',d.rows.reduce((s,r)=>s+r.n,0),`+${d.ea}`,d.rows.reduce((s,r)=>s+r.m,0),`+${d.em}`,'-','-']],showFoot:'lastPage',headStyles:{fillColor:[35,59,89]},footStyles:{fillColor:[35,59,89]},styles:{fontSize:9},didParseCell:c=>{if(c.section==='body'){const r=d.rows[c.row.index];if(r&&(([1,2].includes(c.column.index)&&r.a)||([3,4,5].includes(c.column.index)&&r.b)))c.cell.styles.textColor=[185,28,28];}}});
+        ['Jornadas con alertas','Exceso de audiencias','Exceso P75','Exceso P90'].forEach((l,i)=>{const x=margin+i*(w-2*margin)/4;doc.setFillColor(239,243,248);doc.roundedRect(x,51,(w-2*margin)/4-3,18,2,2,'F');doc.setFontSize(9);doc.text(l,x+3,57);doc.setFontSize(15);doc.text(String(d.k[i]),x+3,65);});
+        doc.autoTable({startY:75,margin:{top:15,bottom:17,left:margin,right:margin},head:[['Fecha','Audiencias','Exceso aud.','P75 min.','Exceso P75','P90 min.','Exceso P90','Sin matriz','Alerta']],body:d.rows.map(r=>[formatearFechaCL(r.f),r.n,r.a?`+${r.a}`:'-',r.p75,r.b75,r.m,r.b,r.u,r.t]),foot:[['Total',d.rows.reduce((s,r)=>s+r.n,0),`+${d.ea}`,d.rows.reduce((s,r)=>s+r.p75,0),d.rows.reduce((s,r)=>s+r.b75,0),d.rows.reduce((s,r)=>s+r.m,0),`+${d.em}`,d.rows.reduce((s,r)=>s+r.u,0),'-']],showFoot:'lastPage',headStyles:{fillColor:[35,59,89]},footStyles:{fillColor:[35,59,89]},styles:{fontSize:9},didParseCell:c=>{if(c.section==='body'){const r=d.rows[c.row.index];if(r&&(([1,2].includes(c.column.index)&&r.a)||([3,4].includes(c.column.index)&&r.b75)||([5,6].includes(c.column.index)&&r.b)))c.cell.styles.textColor=[185,28,28];}}});
         let y=doc.lastAutoTable.finalY+10;const ensure=space=>{if(y+space>h-18){doc.addPage();y=17;}};
         ensure(22);doc.setFontSize(11);doc.setTextColor(35,59,89);doc.text('Comparación de carga por jornada (100% = estándar)',margin,y);y+=7;
-        doc.setFontSize(9);doc.setTextColor(45);doc.text('Azul: audiencias / Ámbar: minutos',margin,y);y+=7;
+        doc.setFontSize(9);doc.setTextColor(45);doc.text('Azul: audiencias / Ámbar: P90 ponderado',margin,y);y+=7;
         const max=Math.max(1.5,...d.rows.map(r=>Math.max(r.n/17,r.m/CAPACIDAD_MINUTOS_DIARIA)));const bw=w-2*margin-65;
         d.rows.forEach(r=>{ensure(15);doc.setFontSize(9);doc.setTextColor(45);doc.text(formatearFechaCL(r.f),margin,y+5);const x=margin+28;doc.setFillColor(59,130,246);doc.rect(x,y,bw*r.n/17/max,4,'F');doc.setFillColor(217,119,6);doc.rect(x,y+5,bw*r.m/CAPACIDAD_MINUTOS_DIARIA/max,4,'F');doc.setDrawColor(40);doc.line(x+bw/max,y-1,x+bw/max,y+10);doc.text(`${(r.n/17*100).toFixed(0)}% / ${r.p.toFixed(0)}%`,x+bw+3,y+6);y+=13;});
-        ensure(36);doc.setFontSize(11);doc.setTextColor(35,59,89);doc.text('Conclusiones',margin,y+4);y+=10;doc.setFontSize(10);doc.setTextColor(45);const lines=doc.splitTextToSize(`Se identificaron ${d.k[0]} jornadas con alertas, ${d.k[3]} con sobrecarga doble. Exceso acumulado: ${d.ea} audiencias y ${d.em} minutos. Se excluyen recesos y bloqueos de Jefatura. Duraciones según el cálculo del calendario, incluyendo estimaciones cuando falta término y mínimo de 15 minutos. Las alertas son referenciales y no acreditan incumplimiento. Estado actual de la agenda, no historial ni duración efectiva.`,w-2*margin);doc.text(lines,margin,y);
+        ensure(36);doc.setFontSize(11);doc.setTextColor(35,59,89);doc.text('Conclusiones',margin,y+4);y+=10;doc.setFontSize(10);doc.setTextColor(45);const lines=doc.splitTextToSize(`Se identificaron ${d.k[0]} jornadas con alertas o datos incompletos, ${d.k[2]} con exceso P75 y ${d.k[3]} con exceso P90. Exceso acumulado: ${d.ea} audiencias y ${d.em} minutos P90. Se excluyen recesos y bloqueos de Jefatura. Valores base P75/P90 de la matriz configurada, sin usar horarios ni redondeo adicional. Tipologías sin coincidencia inequívoca se excluyen de la suma y se indican como parciales. Las alertas son referenciales y no acreditan incumplimiento. Estado actual de la agenda, no historial ni duración efectiva.`,w-2*margin);doc.text(lines,margin,y);
         const pages=doc.getNumberOfPages();for(let i=1;i<=pages;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(100);doc.text('Agenda JG Illapel | Control de gestión interno',margin,h-8);doc.text(`${i} / ${pages}`,w-margin,h-8,{align:'right'});}
         doc.save(`Sobrecarga_PAT2027_${d.desde}_${d.hasta}.pdf`);
       } catch(e) {console.error(e);alert('No fue posible generar el PDF. Verifique la carga de las bibliotecas e intente nuevamente.');}
