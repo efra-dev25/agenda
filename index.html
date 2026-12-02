@@ -2179,6 +2179,7 @@
           5. Reglas Predictivas (Matriz)
         </button>
         <button type="button" class="admin-tab" data-tab="tab-overload" onclick="cambiarTabAdmin('tab-overload')">6. Control de Sobrecarga PAT 2027</button>
+        <button type="button" class="admin-tab" data-tab="tab-historical" onclick="cambiarTabAdmin('tab-historical')">7. Estimación histórica P75/P90</button>
       </div>
 
       <!-- SUBPANEL 1: BITÁCORA DE AUDITORÍA -->
@@ -2549,6 +2550,14 @@
         </div>
       </div>
 
+      <div id="tab-historical" class="admin-panel">
+        <h4>Repoblar estimación histórica por tipología</h4>
+        <p>Importe el Excel original UNIJUD (estado Realizada, fechas y horas reales de bloque) o el formato Fecha, Tipologia, Duracion_min. Se detectan encabezados automáticamente. Los percentiles históricos no modifican las duraciones operativas del motor predictivo.</p>
+        <div class="filter-bar"><div class="fg"><label>Archivo Excel</label><input id="hist-file" type="file" accept=".xlsx,.xls" onchange="histReset()"></div><div class="fg"><label>Año histórico</label><input id="hist-year" type="number" value="2026" min="1900" max="2100" onchange="histReset()"></div><div class="fg"><label>Muestra mínima por tipología</label><input id="hist-min" type="number" value="20" min="1" onchange="histReset()"></div><button id="hist-analyze" class="btn btn-primary" onclick="histAnalyze()">Analizar Excel</button></div>
+        <p class="meta-info">Se publican estadísticas por tipología UNIJUD y, cuando la asociación es inequívoca, por regla PAT. Las muestras inferiores al mínimo conservan los valores históricos vigentes. Sin historia aplicable, la carga se marca parcial; no se usan horarios reservados.</p>
+        <p id="hist-status" role="status" class="meta-info"></p><div class="diff-section" style="max-height:350px;overflow:auto"><table class="diff-table"><thead><tr><th>Tipología</th><th>N</th><th>P75 vigente</th><th>P90 vigente</th><th>P75 histórico</th><th>P90 histórico</th><th>Acción</th></tr></thead><tbody id="hist-body"></tbody></table></div>
+        <button id="hist-publish" class="btn btn-warning" disabled onclick="histPublish()">Publicar ponderaciones en matriz</button>
+      </div>
       <div id="tab-overload" class="admin-panel">
         <h4>Informe de jornadas con sobrecarga</h4>
         <p class="meta-info">Referencias diarias: 17 audiencias y 255 minutos ponderados P75/P90. * Total parcial: tipologías sin correspondencia inequívoca. Se excluyen recesos y bloqueos de Jefatura. Informe del estado actual, no histórico de alertas.</p>
@@ -2586,6 +2595,8 @@
 
     const DEFAULT_GCAL_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyM4ZU5dWX_uulLxHu7Phe02Cl9EJlluTWPKA5VAaQnfHhf3vDTA4m-gq7_pZxqOlQM/exec";
 
+    let histPreview = null;
+    let histBusy = false;
     let auth = null;
     let db = null;
     let agendaRef = null;
@@ -3618,6 +3629,7 @@
             inicializarCalendario();
             escucharBaseDatos();
           } else {
+            histReset();
             currentUser = null;
             busquedaAgendaLista = false;
             cerrarBusquedaAudiencia(false);
@@ -4180,14 +4192,12 @@
       const reglas = obtenerCriteriosActivos().reglas;
       for (const item of Object.values(eventosCache)) {
         if (!item || !item.fecha || esBloqueoJefatura(item) || esRecesoPredefinido(item)) continue;
-        const t = normTxt(item.tipo), f = item.fecha;
-        const exactas = reglas.filter(r => t && normTxt(r.nombre) === t);
-        const candidatas = exactas.length ? exactas : reglas.filter(r => t && (Array.isArray(r.keywords) ? r.keywords : String(r.keywords || '').split(',')).some(k => normTxt(k) && t.includes(normTxt(k))));
-        const r = candidatas.length === 1 ? candidatas[0] : null;
-        const p = Number(r?.duracionP75), q = Number(r?.duracionP90);
+        const f = item.fecha, cfg = obtenerCriteriosActivos();
+        const r = histCarga(item, cfg);
+        const p = Number(r?.p), q = Number(r?.q);
         if (!r || !Number.isFinite(p) || !Number.isFinite(q) || p <= 0 || q < p) { sinMatrizPorFecha[f] = (sinMatrizPorFecha[f] || 0) + 1; continue; }
-        p75PorFecha[f] = (p75PorFecha[f] || 0) + p;
-        minutosPorFecha[f] = (minutosPorFecha[f] || 0) + q;
+        p75PorFecha[f] = Math.round(((p75PorFecha[f] || 0) + p)*100)/100;
+        minutosPorFecha[f] = Math.round(((minutosPorFecha[f] || 0) + q)*100)/100;
       }
     }
     function cargaHorariaDia(iso, escenario) {
@@ -4195,7 +4205,7 @@
       const faltan = sinMatrizPorFecha[iso] || 0;
       const ratio = minutos / CAPACIDAD_MINUTOS_DIARIA;
       const level = ratio > 1 ? 'over' : faltan ? 'unknown' : ratio >= .85 ? 'high' : 'normal';
-      return { level, texto: `${escenario}: ${minutos} min${faltan ? ' *' : ''}`, detalle: `${escenario}: ${minutos} min de 255 (${Math.round(ratio*100)}%). ${faltan ? faltan+' audiencias sin ponderación inequívoca; total parcial.' : 'Valores base de matriz vigente.'}` };
+      return { level, texto: `${escenario}: ${minutos} min${faltan ? ' *' : ''}`, detalle: `${escenario}: ${minutos} min de 255 (${Math.round(ratio*100)}%). ${faltan ? faltan+' audiencias sin ponderación inequívoca; total parcial.' : 'Percentiles históricos publicados.'}` };
     }
     function indicadorMinutosHtml(iso, full = false) {
       return ['P75','P90'].map(e => {const c=cargaHorariaDia(iso,e);return `<span class="daily-load ${full?'is-full':''}" data-load-date="${iso}" data-scenario="${e}" data-level="${c.level}" title="${c.detalle}" aria-label="${c.detalle}">${c.texto}</span>`;}).join('');
@@ -6913,7 +6923,8 @@
         maxAudienciasAlerta: Number(raw.maxAudienciasAlerta) || def.maxAudienciasAlerta,
         bloquesPat: bloquesPatNorm,
         excepcionesAdmin: Array.isArray(raw.excepcionesAdmin) ? raw.excepcionesAdmin.filter(Boolean) : [],
-        reglas: reglasNorm
+        reglas: reglasNorm,
+        historicoCarga: raw.historicoCarga || {}
       };
     }
 
@@ -7840,7 +7851,7 @@
 
       const st = document.getElementById('cfg-predict-status');
       try {
-        await criteriosPredictivosRef.set(payload);
+        await criteriosPredictivosRef.update(payload);
         registrarLogAuditoria(
           "EDICION",
           "MATRIZ_PAT_2027",
@@ -7967,10 +7978,100 @@
         doc.setFontSize(9);doc.setTextColor(45);doc.text('Azul: audiencias / Ámbar: P90 ponderado',margin,y);y+=7;
         const max=Math.max(1.5,...d.rows.map(r=>Math.max(r.n/17,r.m/CAPACIDAD_MINUTOS_DIARIA)));const bw=w-2*margin-65;
         d.rows.forEach(r=>{ensure(15);doc.setFontSize(9);doc.setTextColor(45);doc.text(formatearFechaCL(r.f),margin,y+5);const x=margin+28;doc.setFillColor(59,130,246);doc.rect(x,y,bw*r.n/17/max,4,'F');doc.setFillColor(217,119,6);doc.rect(x,y+5,bw*r.m/CAPACIDAD_MINUTOS_DIARIA/max,4,'F');doc.setDrawColor(40);doc.line(x+bw/max,y-1,x+bw/max,y+10);doc.text(`${(r.n/17*100).toFixed(0)}% / ${r.p.toFixed(0)}%`,x+bw+3,y+6);y+=13;});
-        ensure(36);doc.setFontSize(11);doc.setTextColor(35,59,89);doc.text('Conclusiones',margin,y+4);y+=10;doc.setFontSize(10);doc.setTextColor(45);const lines=doc.splitTextToSize(`Se identificaron ${d.k[0]} jornadas con alertas o datos incompletos, ${d.k[2]} con exceso P75 y ${d.k[3]} con exceso P90. Exceso acumulado: ${d.ea} audiencias y ${d.em} minutos P90. Se excluyen recesos y bloqueos de Jefatura. Valores base P75/P90 de la matriz configurada, sin usar horarios ni redondeo adicional. Tipologías sin coincidencia inequívoca se excluyen de la suma y se indican como parciales. Las alertas son referenciales y no acreditan incumplimiento. Estado actual de la agenda, no historial ni duración efectiva.`,w-2*margin);doc.text(lines,margin,y);
+        ensure(36);doc.setFontSize(11);doc.setTextColor(35,59,89);doc.text('Conclusiones',margin,y+4);y+=10;doc.setFontSize(10);doc.setTextColor(45);const lines=doc.splitTextToSize(`Se identificaron ${d.k[0]} jornadas con alertas o datos incompletos, ${d.k[2]} con exceso P75 y ${d.k[3]} con exceso P90. Exceso acumulado: ${d.ea} audiencias y ${d.em} minutos P90. Se excluyen recesos y bloqueos de Jefatura. Percentiles históricos P75/P90 publicados desde UNIJUD o formato simplificado, sin usar horarios reservados. Tipologías sin historia aplicable o coincidencia inequívoca se excluyen de la suma y se indican como parciales. Las alertas son referenciales y no acreditan incumplimiento. Estado actual de la agenda, no historial ni duración efectiva.`,w-2*margin);doc.text(lines,margin,y);
         const pages=doc.getNumberOfPages();for(let i=1;i<=pages;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(100);doc.text('Agenda JG Illapel | Control de gestión interno',margin,h-8);doc.text(`${i} / ${pages}`,w-margin,h-8,{align:'right'});}
         doc.save(`Sobrecarga_PAT2027_${d.desde}_${d.hasta}.pdf`);
       } catch(e) {console.error(e);alert('No fue posible generar el PDF. Verifique la carga de las bibliotecas e intente nuevamente.');}
+    }
+    function histReset() {
+      histPreview = null;
+      document.getElementById('hist-publish').disabled = true;
+      document.getElementById('hist-body').replaceChildren();
+      document.getElementById('hist-status').textContent = '';
+    }
+    function histPercentile(values,p) {
+      const a = [...values].sort((x,y)=>x-y), i=(a.length-1)*p, j=Math.floor(i);
+      return Math.round((a[j]+(a[Math.ceil(i)]-a[j])*(i-j))*100)/100;
+    }
+    function histMatch(t, rules) {
+      t=normTxt(t); if(!t) return null;
+      const exact=rules.filter(r=>normTxt(r.nombre)===t || normTxt(r.id)===t);
+      const candidates=exact.length?exact:rules.filter(r=>(Array.isArray(r.keywords)?r.keywords:String(r.keywords||'').split(',')).some(k=>normTxt(k)&&t.includes(normTxt(k))));
+      return candidates.length===1?candidates[0]:null;
+    }
+    function histKey(t) { return normTxt(t).replace(/^audiencia\s+(?:de\s+)?/, '').replace(/\s+/g,' ').trim(); }
+    function histCarga(item,cfg) {
+      const h=cfg.historicoCarga||{}, entries=Object.values(h.tipos||{}), t=histKey(item.tipo);
+      const code=String(item.COD_TIPAUDIENCIA||item.codigoTipoAudiencia||'');
+      const matches=entries.filter(x=>code ? x.code===code : x.key===t);
+      if(matches.length===1)return matches[0];
+      if(matches.length>1)return null;
+      const rule=histMatch(item.tipo,cfg.reglas);
+      return rule ? (h.reglas||{})[rule.id] : null;
+    }
+    function histDate(v){const f=normalizarFechaExcel(v);if(!f)return null;const d=new Date(f+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===f?f:null;}
+    function histClock(v){if(typeof v==='number')return v>=0&&v<1?v*1440:NaN;const m=String(v).trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}(?:\.\d+)?))?$/);if(!m||+m[1]>23||+m[2]>59||+(m[3]||0)>=60)return NaN;return +m[1]*60 + +m[2] + +(m[3]||0)/60;}
+    function histParse(rows,year){
+      const uni=['gls_estado_tramite','cod_tipaudiencia','tipo_audiencia','crr_bloquereal','fecha_inicio_bloque','fecha_fin_bloque','hora_ini','hora_fin'];
+      const simple=['fecha','tipologia','duracion_min'];let ix=-1,headers,format;
+      for(let i=0;i<rows.length;i++){const h=rows[i].map(normTxt);if(uni.every(k=>h.includes(k))||simple.every(k=>h.includes(k))){ix=i;headers=h;format=uni.every(k=>h.includes(k))?'UNIJUD':'Simplificado';break;}}
+      if(ix<0)return null;
+      const groups=new Map(), seen=new Map(), conflicts=new Set();let invalid=0,outside=0,excluded=0,duplicates=0,total=0;
+      for(const row of rows.slice(ix+1)){
+        if(!row.some(v=>String(v).trim()))continue;total++;
+        const get=k=>row[headers.indexOf(k)];let f,t,v,code='',block='';
+        if(format==='UNIJUD'){
+          if(normTxt(get('gls_estado_tramite'))!=='realizada'){excluded++;continue;}
+          f=histDate(get('fecha_inicio_bloque'));const end=histDate(get('fecha_fin_bloque'));t=String(get('tipo_audiencia')).trim();code=String(get('cod_tipaudiencia')).trim();block=String(get('crr_bloquereal')).trim();
+          v=f&&end?(Date.parse(end)-Date.parse(f))/60000+histClock(get('hora_fin'))-histClock(get('hora_ini')):NaN;
+        }else{f=histDate(get('fecha'));t=String(get('tipologia')).trim();v=Number(String(get('duracion_min')).replace(',','.'));}
+        if(!f||!histKey(t)||!Number.isFinite(v)||v<=0||v>1440||(format==='UNIJUD'&&(!code||!block))){invalid++;continue;}
+        if(+f.slice(0,4)!==year){outside++;continue;}
+        const record={t,code,v,f};
+        if(block){if(seen.has(block)){duplicates++;if(JSON.stringify(seen.get(block))!==JSON.stringify(record))conflicts.add(block);continue;}seen.set(block,record);}else add(record);
+      }
+      function add(r){const key=r.code+'|'+histKey(r.t);if(!groups.has(key))groups.set(key,{name:r.t,code:r.code,key:histKey(r.t),values:[]});groups.get(key).values.push(r.v);}
+      for(const [block,r] of seen)if(!conflicts.has(block))add(r);
+      return {format,header:ix+1,groups:[...groups.values()],invalid,outside,excluded,duplicates,conflicts:conflicts.size,total};
+    }
+    async function histAnalyze(){
+      if(!esUsuarioAdmin||!currentUser||histBusy)return;histReset();const status=document.getElementById('hist-status'),file=document.getElementById('hist-file').files[0],user=currentUser.uid;
+      if(!file){status.textContent='Seleccione una planilla.';return;}
+      histBusy=true;document.getElementById('hist-analyze').disabled=true;
+      try{
+        if(file.size>20*1024*1024)throw Error('Archivo superior a 20 MB.');
+        const year=Number(document.getElementById('hist-year').value),min=Number(document.getElementById('hist-min').value);
+        if(!Number.isInteger(year)||year<1900||year>2100||!Number.isInteger(min)||min<1)throw Error('Año o muestra mínima inválidos.');
+        const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});if(!esUsuarioAdmin||currentUser?.uid!==user)return;
+        let parsed, sheet;for(const name of wb.SheetNames){parsed=histParse(XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:'',blankrows:true}),year);if(parsed){sheet=name;break;}}
+        if(!parsed)throw Error('No se encontraron encabezados UNIJUD ni del formato simplificado.');
+        const cfg=obtenerCriteriosActivos(),rules=cfg.reglas,old=cfg.historicoCarga||{},pool=new Map();
+        const results=parsed.groups.map(g=>{const r=histMatch(g.name,rules),n=g.values.length; if(r){if(!pool.has(r.id))pool.set(r.id,[]);pool.get(r.id).push(...g.values);}return {name:g.name,code:g.code,key:g.key,n,p:histPercentile(g.values,.75),q:histPercentile(g.values,.90),rule:r?.id||'',ruleName:r?.nombre||'Sin regla PAT inequívoca'};});
+        const pooled=[...pool].map(([id,a])=>({id,n:a.length,p:histPercentile(a,.75),q:histPercentile(a,.90)}));
+        histPreview={results,pooled,year,min,user,file:file.name,format:parsed.format,signature:JSON.stringify({rules,old})};
+        const body=document.getElementById('hist-body');for(const r of results){const tr=body.insertRow(),prev=Object.values(old.tipos||{}).find(x=>x.code===r.code&&x.key===r.key);for(const v of [r.name+' ['+(r.code||'sin código')+'] — '+r.ruleName,r.n,prev?.p??'—',prev?.q??'—',r.p,r.q,r.n>=min?'Actualizar':'Conservar'])tr.insertCell().textContent=v;}
+        status.textContent=`${parsed.format} | Hoja ${sheet}, encabezado fila ${parsed.header}. Registros: ${parsed.total}; válidos: ${results.reduce((s,r)=>s+r.n,0)}; excluidos por estado: ${parsed.excluded}; inválidos: ${parsed.invalid}; fuera del año: ${parsed.outside}; duplicados: ${parsed.duplicates}; bloques conflictivos excluidos: ${parsed.conflicts}. Tipologías: ${results.length}; aptas: ${results.filter(r=>r.n>=min).length}. Reglas agrupadas aptas: ${pooled.filter(r=>r.n>=min).length}.`;
+        document.getElementById('hist-publish').disabled=!results.some(r=>r.n>=min)&&!pooled.some(r=>r.n>=min);
+      }catch(e){status.textContent=e.message;}finally{histBusy=false;document.getElementById('hist-analyze').disabled=false;}
+    }
+    async function histPublish(){
+      const p=histPreview;if(!p||histBusy||!esUsuarioAdmin||currentUser?.uid!==p.user||!criteriosPredictivosRef)return;
+      if(!confirm('¿Publicar los percentiles históricos para los indicadores y reportes? No se modificarán las duraciones operativas.'))return;
+      histBusy=true;const btn=document.getElementById('hist-publish'),status=document.getElementById('hist-status');btn.disabled=true;
+      try{const stamp=new Date().toISOString(),email=currentUser.email;
+        const result=await criteriosPredictivosRef.transaction(raw=>{
+          if(!esUsuarioAdmin||currentUser?.uid!==p.user)return;
+          const cfg=normalizarCriteriosPredictivos(raw),old=cfg.historicoCarga||{};if(JSON.stringify({rules:cfg.reglas,old})!==p.signature)return;
+          const tipos={...(old.tipos||{})},reglas={...(old.reglas||{})};
+          const meta={anio:p.year,metodo:'PERCENTILE.INC',origen:p.format,actualizadoEn:stamp,actualizadoPor:email};
+          for(const x of p.results.filter(r=>r.n>=p.min)){for(const k of Object.keys(tipos))if(tipos[k].code===x.code&&tipos[k].key===x.key)delete tipos[k];const k='t_'+Array.from(x.code+'|'+x.key,c=>c.codePointAt(0).toString(16)).join('_');tipos[k]={...x,...meta};}
+          for(const x of p.pooled.filter(r=>r.n>=p.min))reglas[x.id]={...x,...meta};
+          return {...(raw||cfg),historicoCarga:{tipos,reglas,...meta}};
+        },undefined,false);
+        if(!result.committed)throw Error('La matriz cambió o la sesión no es válida. Analice nuevamente.');
+        registrarLogAuditoria('EDICION','MATRIZ_PAT_HISTORICA',fechaLocalISO(new Date()),'-',`Percentiles históricos ${p.year}; ${p.results.filter(r=>r.n>=p.min).length} tipologías; ${p.format}.`);
+        histPreview=null;status.textContent='Percentiles publicados. Se actualizarán los indicadores y reportes; las reglas operativas permanecen intactas.';
+      }catch(e){status.textContent=e.message;histPreview=null;}finally{histBusy=false;}
     }
 </script>
 </body>
