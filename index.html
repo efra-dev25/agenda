@@ -1615,7 +1615,22 @@
     :root[data-theme="light"] .modal-backdrop { background:rgba(32,33,36,.45); }
     :root[data-theme="light"] .gcal-col-num, :root[data-theme="light"] .mini-cal-day { color:var(--gcal-text); }
     :root[data-theme="light"] .fc-day-today .gcal-col-num, :root[data-theme="light"] .mini-cal-day.is-today { color:#fff; }
-  </style>
+  
+    /* Indicador de carga horaria diaria */
+    .daily-load-group { display:inline-flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px; min-width:0; }
+    .daily-load { display:inline-flex; align-items:center; gap:4px; border:1px solid; border-radius:12px; padding:2px 7px; font-size:.66rem; font-weight:700; line-height:1.3; white-space:nowrap; }
+    .daily-load::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; flex-shrink:0; }
+    .daily-load[data-level="normal"] { color:#81c995; background:#203b30; border-color:#34a853; }
+    .daily-load[data-level="high"] { color:#fdd663; background:#493817; border-color:#d99b22; }
+    .daily-load[data-level="over"] { color:#f28b82; background:#482529; border-color:#e57373; }
+    :root[data-theme="light"] .daily-load[data-level="normal"] { color:#137333; background:#e6f4ea; }
+    :root[data-theme="light"] .daily-load[data-level="high"] { color:#805400; background:#fef3c7; }
+    :root[data-theme="light"] .daily-load[data-level="over"] { color:#b3261e; background:#fce8e6; }
+    .daily-load.is-full { font-size:.82rem; }
+    .month-day-top { flex-wrap:wrap; }
+    .month-day-top .daily-load { padding:1px 4px; }
+
+</style>
 </head>
 <body>
 
@@ -2573,6 +2588,8 @@
     let busquedaAgendaLista = false;
     let auditLogsCache = [];
     let conteoPorFecha = {};
+    let minutosPorFecha = {};
+    const CAPACIDAD_MINUTOS_DIARIA = 255;
     let planConciliacionPendiente = null;
     let gcalConfigCache = { url: DEFAULT_GCAL_SCRIPT_URL, token: "", label: "Calendario Compartido JG Illapel" };
     let planGoogleSyncPendiente = null;
@@ -3942,7 +3959,7 @@
               html: `<div style="width:100%;">
                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
                          <span class="fc-list-day-text">${dowCompleto}</span>
-                         <span class="day-view-count-prominent ${excedeLimite ? 'is-overload' : ''}" style="font-size:0.82rem; padding:2px 9px;" data-day-count-prominent="${iso}">${textoAudDia}</span>
+                         <span class="daily-load-group"><span class="day-view-count-prominent ${excedeLimite ? 'is-overload' : ''}" style="font-size:0.82rem; padding:2px 9px;" data-day-count-prominent="${iso}">${textoAudDia}</span>${indicadorMinutosHtml(iso, true)}</span>
                        </div>
                        ${(rpaHtml || feriadoHtml || excedeLimite) ? `<div class="agenda-day-status-bar">${rpaHtml}${feriadoHtml}${alertaHtml}</div>` : ''}
                      </div>`
@@ -3961,7 +3978,7 @@
               html: `<div class="gcal-col-hdr is-day-view">
                        <span class="gcal-col-dow">${dowCompleto}</span>
                        <span class="gcal-col-num">${numDia}</span>
-                       <span class="day-view-count-prominent ${excedeLimite ? 'is-overload' : ''}" data-day-count-prominent="${iso}">${textoAudDia}</span>
+                       <span class="daily-load-group"><span class="day-view-count-prominent ${excedeLimite ? 'is-overload' : ''}" data-day-count-prominent="${iso}">${textoAudDia}</span>${indicadorMinutosHtml(iso, true)}</span>
                        ${rpaHtml}
                        ${feriadoHtml}
                        ${alertaHtml}
@@ -3984,7 +4001,7 @@
                      <span class="gcal-col-num">${numDia}</span>
                      ${rpaHtml}
                      ${feriadoHtml}
-                     <span class="${cls}" data-day-count="${iso}">${textoTotal}</span>
+                     <span class="daily-load-group"><span class="${cls}" data-day-count="${iso}">${textoTotal}</span>${indicadorMinutosHtml(iso)}</span>
                      ${alertaSemHtml}
                    </div>`
           };
@@ -4012,7 +4029,7 @@
             html: `<div style="width:100%;">
                      <div class="month-day-top">
                        <span>${arg.dayNumberText}</span>
-                       ${badgeHtml}
+                       <span class="daily-load-group">${badgeHtml}${indicadorMinutosHtml(iso)}</span>
                      </div>
                      ${rpaBanner}
                      ${feriadoBanner}
@@ -4139,7 +4156,26 @@
       }, { passive: true });
     }
 
+    function cargaHorariaDia(iso) {
+      const minutos = minutosPorFecha[iso] || 0;
+      const ratio = minutos / CAPACIDAD_MINUTOS_DIARIA;
+      const level = ratio > 1 ? 'over' : ratio >= .85 ? 'high' : 'normal';
+      const estado = level === 'over' ? 'Sobrecarga horaria' : level === 'high' ? 'Alta carga horaria' : 'Carga ordinaria';
+      return { minutos, level, estado, detalle: `${estado}: ${minutos} de ${CAPACIDAD_MINUTOS_DIARIA} min (${Math.round(ratio * 100)}%). Referencia diaria fija.` };
+    }
+    function indicadorMinutosHtml(iso, full = false) {
+      const c = cargaHorariaDia(iso);
+      return `<span class="daily-load ${full ? 'is-full' : ''}" data-load-date="${iso}" data-level="${c.level}" title="${c.detalle}" aria-label="${c.detalle}">${c.minutos} min${full ? ' programados' : ''}${c.level === 'over' ? ' !' : ''}</span>`;
+    }
+
     function actualizarContadoresVisuales() {
+      document.querySelectorAll('[data-load-date]').forEach(el => {
+        const c = cargaHorariaDia(el.dataset.loadDate);
+        el.dataset.level = c.level;
+        el.title = c.detalle;
+        el.setAttribute('aria-label', c.detalle);
+        el.textContent = `${c.minutos} min${el.classList.contains('is-full') ? ' programados' : ''}${c.level === 'over' ? ' !' : ''}`;
+      });
       document.querySelectorAll('[data-day-count]').forEach((el) => {
         const iso = el.getAttribute('data-day-count');
         const total = conteoPorFecha[iso] || 0;
@@ -4276,10 +4312,17 @@
         eventosCache = snapshot.val() || {};
         busquedaAgendaLista = true;
         conteoPorFecha = {};
+        minutosPorFecha = {};
 
         Object.values(eventosCache).forEach((item) => {
           if (item && item.fecha && !esBloqueoJefatura(item)) {
             conteoPorFecha[item.fecha] = (conteoPorFecha[item.fecha] || 0) + 1;
+            if (!esRecesoPredefinido(item)) {
+              const inicio = normalizarHoraExcel(item.inicio) || item.inicio;
+              const fin = calcularFinEfectivo({ ...item, inicio });
+              const duracion = Math.max(15, aMinutos(fin) - aMinutos(inicio));
+              if (Number.isFinite(duracion)) minutosPorFecha[item.fecha] = (minutosPorFecha[item.fecha] || 0) + duracion;
+            }
           }
         });
 
