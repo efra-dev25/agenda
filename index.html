@@ -4456,7 +4456,7 @@
       const nuevoInicio = `${pad(s.getHours())}:${pad(s.getMinutes())}`;
       const nuevoFin = `${pad(e.getHours())}:${pad(e.getMinutes())}`;
 
-      if (esAudienciaJos(actual) && (nuevoFin!=="13:15" || nuevoInicio<"08:45" || (nuevoInicio>="10:45" && nuevoInicio<"11:00"))) { alert("El JOS debe terminar a las 13:15."); revert(); return; }
+      if (e <= s || e.toDateString() !== s.toDateString()) { alert("El horario debe terminar después del inicio, en la misma jornada."); revert(); return; }
       let excepcion;
       try { excepcion=await guardarConReservaJos(id,{...actual,fecha:nuevaFecha,inicio:nuevoInicio,fin:nuevoFin,modificadoPor:currentUser.email,modificadoEn:new Date().toISOString()}); } catch(e) { alert("No se pudo guardar: "+e.message); revert(); return; }
       if (excepcion===null) { revert(); return; }
@@ -4710,6 +4710,8 @@
     }
     function firmaCrucesJos(cruces) { return JSON.stringify(cruces.map(([k,e])=>[k,e.fecha,e.inicio,calcularFinEfectivo(e),e.tipo]).sort((a,b)=>a[0].localeCompare(b[0]))); }
     async function guardarConReservaJos(id, payload, nuevo=false, alGuardar=null) {
+      const horarioExcepcional = esAudienciaJos(payload) && (payload.fin !== "13:15" || payload.inicio < "08:45" || (payload.inicio >= "10:45" && payload.inicio < "11:00"));
+      if (horarioExcepcional && !confirm(`ADVERTENCIA: el horario ordinario del Juicio Oral Simplificado debe terminar a las 13:15 y comenzar dentro de la jornada, fuera del receso.\n\nHorario solicitado: ${payload.inicio}–${payload.fin}.\n\n¿Desea guardar excepcionalmente este horario?`)) return null;
       const key=id || agendaRef.push().key;
       const snap=await agendaRef.once('value');
       const cruces=crucesReservaJos(snap.val(),payload,key);
@@ -4722,7 +4724,7 @@
       },undefined,false);
       if (!res.committed) { alert("La agenda cambió. Revise el horario y vuelva a intentar."); return null; }
       if (alGuardar) alGuardar(key, res.snapshot.val() || {});
-      return cruces.length ? " | PROGRAMACIÓN FORZADA: reserva JOS confirmada." : "";
+      return (horarioExcepcional ? " | HORARIO JOS EXCEPCIONAL CONFIRMADO: " + payload.inicio + "–" + payload.fin + "." : "") + (cruces.length ? " | PROGRAMACIÓN FORZADA: reserva JOS confirmada." : "");
     }
     async function guardarAudiencia() {
       const id = document.getElementById('ev-id').value;
@@ -4753,7 +4755,6 @@
         modificadoEn: new Date().toISOString()
       };
 
-      if (esAudienciaJos(payload) && (fin!=="13:15" || inicio<"08:45" || (inicio>="10:45" && inicio<"11:00"))) { alert("El JOS debe terminar a las 13:15 y comenzar dentro de la jornada, fuera del receso."); return; }
       if (!id) { payload.creadoPor=currentUser.email; payload.creadoEn=new Date().toISOString(); }
       let excepcion;
       let claveGuardada, datosGuardados;
