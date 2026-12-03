@@ -2120,7 +2120,7 @@
           <input type="number" id="pred-dias-plazo" min="1" max="365" value="15" onchange="ejecutarBusquedaPredictiva()" />
         </div>
         <div class="fg" style="max-width:110px;">
-          <label>Testigos/Imp. (+)</label>
+          <label id="pred-extra-label">Testigos/Imp. (+)</label>
           <input type="number" id="pred-extra-count" min="0" max="60" value="0" title="Cantidad adicional para fórmulas variables (ej. JOS)" onchange="ejecutarBusquedaPredictiva()" />
         </div>
         <div class="fg" style="max-width:115px;">
@@ -4137,11 +4137,11 @@
         },
 
         eventDrop: function(info) {
-          actualizarHorarioDesdeDrag(info.event);
+          actualizarHorarioDesdeDrag(info.event, info.revert);
         },
 
         eventResize: function(info) {
-          actualizarHorarioDesdeDrag(info.event);
+          actualizarHorarioDesdeDrag(info.event, info.revert);
         }
       });
 
@@ -4378,7 +4378,7 @@
       });
     }
 
-    function actualizarHorarioDesdeDrag(fcEvent) {
+    async function actualizarHorarioDesdeDrag(fcEvent, revert) {
       const id = fcEvent.id;
       const actual = eventosCache[id];
       if (!actual) return;
@@ -4391,13 +4391,10 @@
       const nuevoInicio = `${pad(s.getHours())}:${pad(s.getMinutes())}`;
       const nuevoFin = `${pad(e.getHours())}:${pad(e.getMinutes())}`;
 
-      agendaRef.child(id).update({
-        fecha: nuevaFecha,
-        inicio: nuevoInicio,
-        fin: nuevoFin,
-        modificadoPor: currentUser.email,
-        modificadoEn: new Date().toISOString()
-      });
+      if (esAudienciaJos(actual) && (nuevoFin!=="13:15" || nuevoInicio<"08:45" || (nuevoInicio>="10:45" && nuevoInicio<"11:00"))) { alert("El JOS debe terminar a las 13:15."); revert(); return; }
+      let excepcion;
+      try { excepcion=await guardarConReservaJos(id,{...actual,fecha:nuevaFecha,inicio:nuevoInicio,fin:nuevoFin,modificadoPor:currentUser.email,modificadoEn:new Date().toISOString()}); } catch(e) { alert("No se pudo guardar: "+e.message); revert(); return; }
+      if (excepcion===null) { revert(); return; }
 
       const refAud = esBloqueoJefatura(actual)
         ? `BLOQUEO: ${actual.tipo}`
@@ -4408,7 +4405,7 @@
         refAud,
         nuevaFecha,
         `${nuevoInicio}-${nuevoFin}`,
-        `Reagendamiento visual (arrastre/redimensión): de ${formatearFechaCL(actual.fecha)} (${actual.inicio}-${calcularFinEfectivo(actual)}) a ${formatearFechaCL(nuevaFecha)} (${nuevoInicio}-${nuevoFin}).`
+        `Reagendamiento visual (arrastre/redimensión): de ${formatearFechaCL(actual.fecha)} (${actual.inicio}-${calcularFinEfectivo(actual)}) a ${formatearFechaCL(nuevaFecha)} (${nuevoInicio}-${nuevoFin}).${excepcion}`
       );
     }
 
@@ -4440,6 +4437,8 @@
         })
         .map(([id, ev]) => `<strong>${ev.tipo || ev.rit}</strong> (${ev.inicio}–${calcularFinEfectivo(ev)})`);
 
+      const josCruces=crucesReservaJos(eventosCache,{fecha,inicio,fin,tipo:document.getElementById('ev-tipo').value},editId);
+      if (josCruces.length) { banner.textContent="⚠ Horario reservado para JOS o incompatible con su reserva. Al guardar se solicitará confirmación excepcional."; banner.style.display='block'; return; }
       if (cruces.length > 0) {
         banner.innerHTML = `📌 <strong>Aviso de Jefatura (no bloqueante):</strong> Este horario coincide con ${cruces.join(", ")}. Puede guardar la audiencia de todas formas si la carga judicial lo requiere.`;
         banner.style.display = 'block';
@@ -4636,7 +4635,29 @@
       document.getElementById('event-modal').style.display = 'none';
     }
 
-    function guardarAudiencia() {
+    function esAudienciaJos(ev) {
+      const t=normTxt(ev?.tipo);
+      return ev && !esBloqueoJefatura(ev) && !esRecesoPredefinido(ev) && !/preparacion|\bpjos\b/.test(t) && /juicio oral simplificado|\bjos\b/.test(t);
+    }
+    function crucesReservaJos(datos, candidato, id) {
+      return Object.entries(datos || {}).filter(([k,ev]) => k!==id && ev && ev.fecha===candidato.fecha && (esAudienciaJos(ev) || (esAudienciaJos(candidato) && !esRecesoPredefinido(ev))) && aMinutos(candidato.inicio)<aMinutos(calcularFinEfectivo(ev)) && aMinutos(candidato.fin)>aMinutos(ev.inicio));
+    }
+    function firmaCrucesJos(cruces) { return JSON.stringify(cruces.map(([k,e])=>[k,e.fecha,e.inicio,calcularFinEfectivo(e),e.tipo]).sort((a,b)=>a[0].localeCompare(b[0]))); }
+    async function guardarConReservaJos(id, payload, nuevo=false) {
+      const key=id || agendaRef.push().key;
+      const snap=await agendaRef.once('value');
+      const cruces=crucesReservaJos(snap.val(),payload,key);
+      const firma=firmaCrucesJos(cruces);
+      if (cruces.length && !confirm("ADVERTENCIA: horario reservado para Juicio Oral Simplificado o incompatible con su reserva. No se debe programar dentro de este rango ya utilizado.\n"+cruces.map(([,e])=>`${e.tipo}: ${e.inicio}–${calcularFinEfectivo(e)}`).join("\n")+"\n\n¿Forzar programación excepcional?")) return null;
+      const res=await agendaRef.transaction(datos=>{
+        datos=datos||{};
+        if ((!nuevo && !datos[key]) || firmaCrucesJos(crucesReservaJos(datos,payload,key))!==firma) return;
+        return {...datos,[key]:{...(datos[key]||{}),...payload}};
+      },undefined,false);
+      if (!res.committed) { alert("La agenda cambió. Revise el horario y vuelva a intentar."); return null; }
+      return cruces.length ? " | PROGRAMACIÓN FORZADA: reserva JOS confirmada." : "";
+    }
+    async function guardarAudiencia() {
       const id = document.getElementById('ev-id').value;
       const esBloq = document.getElementById('ev-kind').value === 'bloqueo_jefatura';
       const ritInput = document.getElementById('ev-rit').value.trim();
@@ -4665,27 +4686,32 @@
         modificadoEn: new Date().toISOString()
       };
 
+      if (esAudienciaJos(payload) && (fin!=="13:15" || inicio<"08:45" || (inicio>="10:45" && inicio<"11:00"))) { alert("El JOS debe terminar a las 13:15 y comenzar dentro de la jornada, fuera del receso."); return; }
+      if (!id) { payload.creadoPor=currentUser.email; payload.creadoEn=new Date().toISOString(); }
+      let excepcion;
+      try { excepcion=await guardarConReservaJos(id,payload,!id); } catch(e) { alert("No se pudo guardar: "+e.message); return; }
+      if (excepcion===null) return;
       const refAud = esBloq ? `BLOQUEO: ${tipo}` : `RIT ${ritFormateado}`;
 
       if (id) {
-        agendaRef.child(id).update(payload);
+
         registrarLogAuditoria(
           "EDICION",
           refAud,
           fecha,
           `${inicio}-${fin}`,
-          `Actualizado registro "${tipo}" | Detalle: ${sala || 'Sin detalle'}.`
+          `Actualizado registro "${tipo}" | Detalle: ${sala || 'Sin detalle'}.${excepcion}`
         );
       } else {
         payload.creadoPor = currentUser.email;
         payload.creadoEn = new Date().toISOString();
-        agendaRef.push(payload);
+
         registrarLogAuditoria(
           "CREACION",
           refAud,
           fecha,
           `${inicio}-${fin}`,
-          `Programado manualmente "${tipo}" | Detalle: ${sala || 'Sin detalle'}.`
+          `Programado manualmente "${tipo}" | Detalle: ${sala || 'Sin detalle'}.${excepcion}`
         );
       }
       cerrarModal();
@@ -6821,7 +6847,7 @@
           },
           {
             id: "pat_b6_jos_efectivo",
-            nombre: "Juicio Oral Simplificado efectivo - JOS (cálculo retrospectivo desde 13:15)",
+            nombre: "Juicio Oral Simplificado efectivo - JOS",
             keywords: ["juicio oral simplificado", "juicio oral", "jos"],
             bloquePat: "B6",
             tienePlazoLegal: true,
@@ -6958,7 +6984,37 @@
       return cfg.reglas.find(r => r.bloquePat === "B4") || cfg.reglas[0];
     }
 
+    function esReglaJos(regla) {
+      return regla && regla.id === "pat_b6_jos_efectivo";
+    }
+    function evaluarEspacioJos(fecha, minutos, eventos, bloques, meta, horarioSolicitado) {
+      if (!Number.isInteger(minutos) || minutos < 30 || minutos > 255 || minutos % 30 !== 0)
+        return {disponible:false, motivo:"Duración JOS fuera de capacidad diaria"};
+      const ocupados = [];
+      for (const ev of eventos) {
+        if (esRecesoPredefinido(ev)) continue;
+        const ini = aMinutos(normalizarHoraExcel(ev.inicio) || ev.inicio);
+        const fin = aMinutos(calcularFinEfectivo(ev));
+        if (!Number.isFinite(ini) || !Number.isFinite(fin) || fin <= ini)
+          return {disponible:false, motivo:"Registro horario inválido"};
+        ocupados.push([ini,fin]);
+      }
+      for (const b of bloques) if (b.bloqueadoTotal) ocupados.push([aMinutos(b.inicio),aMinutos(b.fin)]);
+      const cruza = (a,b,c,d) => a < d && b > c;
+      const fin=795;
+      const ini=fin-minutos-(minutos>135?15:0);
+      if (ini>=525 && (!horarioSolicitado || (deMinutos(ini)===horarioSolicitado.inicio && horarioSolicitado.fin==="13:15")) && !ocupados.some(([a,b])=>cruza(ini,fin,a,b))) {
+        return {...meta, disponible:true, fecha, inicio:deMinutos(ini), fin:"13:15", duracion:minutos,
+          esJosEspecial:true, esJosRetrospectivo:true, recesoJos:fin-ini-minutos, usoP90:false, bloqueId:"JOS", bloqueNombre:"Jornada JOS", bloqueTramo:"08:45–13:15", notasBloque:[]};
+      }
+      return {disponible:false,motivo:"Sin espacio libre suficiente para JOS"};
+    }
     function calcularDuracionesRequeridas(regla, extraIntervinientes = 0, duracionManual = null) {
+      if (esReglaJos(regla)) {
+        const n=Number(extraIntervinientes);
+        const total=Number.isInteger(n)&&n>=0 ? 30*n+30 : NaN;
+        return {p75:total,p90:total,tieneFormulaExtra:true,extraMin:n*30};
+      }
       const cfg = obtenerCriteriosActivos();
       const extra = Math.max(0, Number(extraIntervinientes) || 0);
       const extraMin = extra * (Number(regla.extraMinPorInterviniente) || 0);
@@ -7146,6 +7202,12 @@
         dispOrdinario = Math.min(dispOrdinario, Math.max(0, Number(excTope.valor) - totalOcupOrd));
       }
 
+      if (esReglaJos(regla)) {
+        if (excTope && audienciasDia.length >= Number(excTope.valor)) return {disponible:false,motivo:"Límite administrativo diario"};
+        return evaluarEspacioJos(isoDate, duracionesReq.p75, eventosDia, bloquesEvaluados, {
+          diaSemana:fechaObj.toLocaleDateString('es-CL',{weekday:'long'}), esRpaDia, esUrgencia:false
+        }, opts.horarioSolicitado);
+      }
       // Seleccionar el bloque objetivo PAT 2027 según la tipología
       const bloqueObjetivoId = (regla.bloquePat && ["B1", "B2", "B3", "B4", "B5", "B6"].includes(regla.bloquePat))
         ? regla.bloquePat
@@ -7200,6 +7262,7 @@
         horaFinSug = deMinutos(Math.min(targetBlq.bFinM, iniSubM + duracionAplicada));
       }
 
+      if (audienciasDia.some(ev => esAudienciaJos(ev) && calcularMinutosSolapadosRango(aMinutos(horaInicioSug),aMinutos(horaFinSug),aMinutos(normalizarHoraExcel(ev.inicio)||ev.inicio),aMinutos(calcularFinEfectivo(ev)))>0)) return {disponible:false,motivo:"Horario reservado para JOS"};
       return {
         disponible: true,
         fecha: isoDate,
@@ -7299,7 +7362,7 @@
 
       sel.innerHTML = Object.keys(grupos).filter(k => porBloque[k] && porBloque[k].length).map(k => `
         <optgroup label="${grupos[k]}">
-          ${porBloque[k].map(r => `<option value="${r.id}">${r.nombre}</option>`).join("")}
+          ${porBloque[k].map(r => `<option value="${r.id}">${esReglaJos(r) ? "Juicio Oral Simplificado efectivo - JOS (jornada completa)" : r.nombre}</option>`).join("")}
         </optgroup>
       `).join("");
 
@@ -7360,7 +7423,11 @@
       const diasPlazoManual = Number(document.getElementById('pred-dias-plazo').value) || 15;
       const esUrgencia = false;
 
-      const usarOverride = durOverride > 0 && durOverride !== (Number(regla.duracionP75) || 15);
+      const jos = esReglaJos(regla);
+      document.getElementById('pred-extra-label').textContent = jos ? 'N.º testigos' : 'Testigos/Imp. (+)';
+      document.getElementById('pred-duracion-override').readOnly = jos;
+      if (jos) document.getElementById('pred-duracion-override').value = 30*extraCount+30;
+      const usarOverride = !jos && durOverride > 0 && durOverride !== (Number(regla.duracionP75) || 15);
       const { duraciones, resultados, tienePlazo, dMin, dMax } = buscarPrimerosCuposCompatibles(
         regla,
         fechaBase,
@@ -7370,7 +7437,7 @@
         { modo: modoPlazo, dias: diasPlazoManual, esControlDetencionUrgente: false }
       );
 
-      const descBloque = `${regla.bloquePat} (${regla.bloquePat === "B6" ? "12:15–13:15" : "08:45–12:15"})`;
+      const descBloque = jos ? "JOS · 08:45–13:15" : `${regla.bloquePat} (${regla.bloquePat === "B6" ? "12:15–13:15" : "08:45–12:15"})`;
 
       const descVentana = tienePlazo
         ? `Plazo legal acotado: +${dMin} a +${dMax} días`
@@ -7380,8 +7447,8 @@
       if (resumenEl) {
         resumenEl.innerHTML = `
           <strong>Encuadre PAT 2027:</strong> ${descBloque} |
-          <strong>Duración:</strong> P75 = ${duraciones.p75} min / P90 = ${duraciones.p90} min
-          ${duraciones.tieneFormulaExtra ? `<span style="color:var(--theme-81c995);">(+${duraciones.extraMin} min por ${extraCount} test./imp.)</span>` : ''} |
+          <strong>Duración:</strong> ${jos ? `${duraciones.p75} min efectivos (${extraCount} testigos × 30 + 30 alegatos)` : `P75 = ${duraciones.p75} min / P90 = ${duraciones.p90} min`}
+          ${!jos && duraciones.tieneFormulaExtra ? `<span style="color:var(--theme-81c995);">(+${duraciones.extraMin} min por ${extraCount} test./imp.)</span>` : ''} |
           <strong>Horizonte:</strong> ${descVentana}
         `;
       }
@@ -7408,6 +7475,8 @@
         badges.push(`<span class="predict-badge ok">${slot.bloqueNombre} (${slot.bloqueTramo})</span>`);
         if (slot.esUrgencia) {
           badges.push(`<span class="predict-badge warn">🚨 Sobreagendamiento Urgente (Turno)</span>`);
+        } else if (slot.esJosEspecial) {
+          badges.push(`<span class="predict-badge ok">${slot.duracion} min efectivos · receso ${slot.recesoJos} min</span>`);
         } else {
           badges.push(`<span class="predict-badge ok">${slot.cuposBloqueDisp}/${slot.cuposBloqueMax} cupos disp.</span>`);
         }
@@ -7424,7 +7493,7 @@
               </div>
               <div style="margin-bottom:4px;">${badges.join("")}</div>
               <div style="font-size:0.75rem; color:var(--theme-9aa0a6);">
-                Saldo bloque ${slot.bloqueId}: <strong>${slot.cuposBloqueDisp}/${slot.cuposBloqueMax} cupos</strong> · Saldo diario B1–B6: <strong>${slot.totalDisponibleDia}/${slot.maxDisponibleDia} cupos</strong>
+                ${slot.esJosEspecial ? `Reserva exclusiva: ${slot.inicio}–${slot.fin} · ${slot.duracion} min efectivos` : `Saldo bloque ${slot.bloqueId}: <strong>${slot.cuposBloqueDisp}/${slot.cuposBloqueMax} cupos</strong> · Saldo diario B1–B6: <strong>${slot.totalDisponibleDia}/${slot.maxDisponibleDia} cupos</strong>`}
                 ${slot.notasBloque && slot.notasBloque.length ? `<br><span style="color:var(--theme-fde293);">⚠ ${slot.notasBloque.join(" | ")}</span>` : ''}
               </div>
             </div>
@@ -7441,20 +7510,22 @@
       }).join("");
       cont.querySelectorAll("[data-agendar]").forEach(btn => {
         const slot = resultados[Number(btn.dataset.agendar)];
-        btn.addEventListener("click", () => agendarEnUnClicDesdePredictivo(slot.fecha, slot.inicio, slot.fin, regla.id));
+        btn.addEventListener("click", () => agendarEnUnClicDesdePredictivo(slot.fecha, slot.inicio, slot.fin, regla.id, slot.esJosEspecial ? slot.duracion : null));
       });
     }
 
-    async function agendarEnUnClicDesdePredictivo(fecha, inicio, fin, reglaId) {
+    async function agendarEnUnClicDesdePredictivo(fecha, inicio, fin, reglaId, minutosJos = null) {
       const regla = obtenerCriteriosActivos().reglas.find(r => r.id === reglaId);
       if (!regla) { alert("La tipología cambió. Recalcule la disponibilidad."); return; }
-      const tipoAudiencia = regla.nombre;
+      const jos = esReglaJos(regla);
+      const tipoAudiencia = jos ? "Juicio Oral Simplificado efectivo - JOS" : regla.nombre;
       const ritEl = document.getElementById('pred-rit-input');
       const salaEl = document.getElementById('pred-sala-input');
       const ritRaw = (ritEl ? ritEl.value : "").trim();
       const salaRaw = (salaEl ? salaEl.value : "").trim();
 
       // Si no se ingresó RIT, conserva el flujo de formulario existente.
+      if (!ritRaw && jos) { alert("Ingrese el RIT para reservar el JOS con revalidación de disponibilidad."); ritEl.focus(); return; }
       if (!ritRaw) {
         cerrarModalPredictivo();
         abrirModalNuevo(fecha, inicio, fin);
@@ -7494,7 +7565,7 @@
       const bloque = bloquesOficiales.find(b => b.id === regla.bloquePat);
       const inicioMin = aMinutos(inicio);
       const finMin = aMinutos(fin);
-      if (!bloque || inicioMin < aMinutos(bloque.inicio) || finMin > aMinutos(bloque.fin) || finMin <= inicioMin) {
+      if (jos ? (!Number.isInteger(minutosJos) || inicioMin < 525 || finMin !== 795 || finMin <= inicioMin) : (!bloque || inicioMin < aMinutos(bloque.inicio) || finMin > aMinutos(bloque.fin) || finMin <= inicioMin)) {
         alert("No es posible agendar: el horario seleccionado no corresponde al bloque PAT asignado o excede su horario de cierre.");
         return;
       }
@@ -7506,8 +7577,9 @@
 
       // Revalidar cupo inmediatamente antes de escribir en Firebase.
       const duracionSeleccionada = finMin - inicioMin;
-      const duraciones = calcularDuracionesRequeridas(regla, 0, duracionSeleccionada);
-      const disponibilidadActual = evaluarDisponibilidadDiaMemoria(fecha, regla, duraciones, {});
+      const duraciones = calcularDuracionesRequeridas(regla, jos ? (minutosJos-30)/30 : 0, duracionSeleccionada);
+      const opcionesJos = jos ? {horarioSolicitado:{inicio,fin}} : {};
+      const disponibilidadActual = evaluarDisponibilidadDiaMemoria(fecha, regla, duraciones, opcionesJos);
       if (!disponibilidadActual.disponible || disponibilidadActual.inicio !== inicio || disponibilidadActual.fin !== fin) {
         alert("No se pudo agendar porque el cupo ya no está disponible.\n" + (disponibilidadActual.motivo || "Selecciona otra fecha disponible."));
         ejecutarBusquedaPredictiva();
@@ -7538,7 +7610,7 @@
         await agendaRef.once('value');
         const resultado = await agendaRef.transaction(datosActuales => {
           const datos = datosActuales || {};
-          const actual = evaluarDisponibilidadDiaMemoria(fecha, regla, duraciones, { eventos: datos });
+          const actual = evaluarDisponibilidadDiaMemoria(fecha, regla, duraciones, { ...opcionesJos, eventos: datos });
           if (!actual.disponible || actual.inicio !== inicio || actual.fin !== fin) return;
           return { ...datos, [nuevoId]: payload };
         }, undefined, false);
