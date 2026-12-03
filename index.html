@@ -2094,8 +2094,7 @@
         <div class="fg" style="max-width:250px;">
           <label>Ajuste días inhábiles (Sáb/Dom/Feriados)</label>
           <select id="plazos-ajuste-habil" onchange="recalcularPlazosProcesales()">
-            <option value="habil_siguiente" selected>Trasladar vencimiento a día hábil siguiente</option>
-            <option value="corrido_exacto">Mostrar fecha corrida exacta (sin traslado)</option>
+            <option value="corrido_exacto" selected>Mostrar fecha corrida exacta (sin traslado)</option>
           </select>
         </div>
         <div style="display:flex; gap:0.4rem; align-items:flex-end;">
@@ -2172,13 +2171,13 @@
           <label>¿Tiene Plazo Legal?</label>
           <select id="pred-tiene-plazo" onchange="onCambioPlazoPredictivo()">
             <option value="AUTO">Según tipología PAT</option>
-            <option value="NO">No (Estimación hasta día 100)</option>
+            <option value="NO">No (Estimación hasta día 120)</option>
             <option value="SI">Sí (Acotar a plazo legal)</option>
           </select>
         </div>
         <div class="fg" id="pred-fg-dias-plazo" style="max-width:110px; display:none;">
           <label>Días Plazo</label>
-          <input type="number" id="pred-dias-plazo" min="1" max="365" value="15" onchange="ejecutarBusquedaPredictiva()" />
+          <input type="number" id="pred-dias-plazo" min="1" max="120" value="15" onchange="ejecutarBusquedaPredictiva()" />
         </div>
         <div class="fg" style="max-width:110px;">
           <label id="pred-extra-label">Testigos/Imp. (+)</label>
@@ -2425,7 +2424,7 @@
           <div class="row-2" style="margin-bottom:0.55rem;">
             <div class="form-group" style="margin-bottom:0;">
               <label>Horizonte máximo búsqueda sin plazo legal (días corridos)</label>
-              <input type="number" id="cfg-pred-horizonte-sin-plazo" min="15" max="365" value="100" />
+              <input type="number" id="cfg-pred-horizonte-sin-plazo" min="15" max="120" value="120" />
             </div>
             <div class="form-group" style="margin-bottom:0;">
               <label>Bloques estandarizados admitidos (min, sep. por coma)</label>
@@ -2554,7 +2553,7 @@
             <div class="form-group" style="margin-bottom:0;">
               <label>¿Tiene plazo legal acotado?</label>
               <select id="cfg-rule-tiene-plazo">
-                <option value="no">No — Estimación hasta día 100</option>
+                <option value="no">No — Estimación hasta día 120</option>
                 <option value="si">Sí — Acotar estrictamente a plazo legal (Días Mín–Máx)</option>
               </select>
             </div>
@@ -2584,7 +2583,7 @@
               <label>Ventana de plazo legal (Días Mín - Máx)</label>
               <div style="display:flex; gap:0.4rem;">
                 <input type="number" id="cfg-rule-dias-min" min="0" max="365" value="1" placeholder="Mín" />
-                <input type="number" id="cfg-rule-dias-max" min="1" max="365" value="40" placeholder="Máx" />
+                <input type="number" id="cfg-rule-dias-max" min="1" max="120" value="40" placeholder="Máx" />
               </div>
             </div>
             <div class="form-group" style="margin-bottom:0;">
@@ -3942,7 +3941,7 @@
       if (calendar) return;
       const calendarEl = document.getElementById('calendar');
 
-      const vistaInicial = esPantallaMovil() ? 'listDay' : 'timeGridWorkWeek';
+      const vistaInicial = 'timeGridDay';
       document.getElementById('current-view-label').textContent = NOMBRES_VISTA[vistaInicial] || vistaInicial;
       document.querySelectorAll('.view-option').forEach(btn => {
         btn.classList.toggle('active', btn.getAttribute('data-view') === vistaInicial);
@@ -6248,32 +6247,11 @@
       const corridaISO = fechaLocalISO(fechaCorrida);
       const checkCorrida = esDiaInhabilJudicial(fechaCorrida);
 
-      if (!trasladarAHabil || !checkCorrida.inhabil) {
-        return {
-          iso: corridaISO,
-          corridaISO,
-          trasladada: false,
-          motivoInhabil: checkCorrida.inhabil ? checkCorrida.motivo : "",
-          diaSemana: fechaCorrida.toLocaleDateString('es-CL', { weekday: 'short' }).replace('.', ''),
-          audienciasDia: conteoPorFecha[corridaISO] || 0
-        };
-      }
-
-      const fechaHabil = new Date(fechaCorrida.getTime());
-      let guard = 0;
-      while (esDiaInhabilJudicial(fechaHabil).inhabil && guard < 15) {
-        fechaHabil.setDate(fechaHabil.getDate() + 1);
-        cargarFeriadosChile(fechaHabil.getFullYear());
-        guard++;
-      }
-      const habilISO = fechaLocalISO(fechaHabil);
       return {
-        iso: habilISO,
-        corridaISO,
-        trasladada: habilISO !== corridaISO,
-        motivoInhabil: checkCorrida.motivo,
-        diaSemana: fechaHabil.toLocaleDateString('es-CL', { weekday: 'short' }).replace('.', ''),
-        audienciasDia: conteoPorFecha[habilISO] || 0
+        iso: corridaISO, corridaISO, trasladada: false,
+        motivoInhabil: checkCorrida.inhabil ? checkCorrida.motivo : "",
+        diaSemana: fechaCorrida.toLocaleDateString('es-CL', { weekday: 'short' }).replace('.', ''),
+        audienciasDia: conteoPorFecha[corridaISO] || 0
       };
     }
 
@@ -6341,7 +6319,7 @@
 
     function recalcularPlazosProcesales() {
       const baseISO = document.getElementById('plazos-fecha-base').value || fechaLocalISO(new Date());
-      const trasladar = document.getElementById('plazos-ajuste-habil').value === 'habil_siguiente';
+      const trasladar = false;
       const container = document.getElementById('plazos-resultados-container');
 
       const [yBase, mBase, dBase] = baseISO.split("-").map(Number);
@@ -6359,6 +6337,7 @@
       const sup90 = calcularFechaPlazo(baseISO, 90, trasladar);
       const sup100 = calcularFechaPlazo(baseISO, 100, trasladar);
 
+      const josMax = calcularFechaPlazo(baseISO, 120, false);
       const lectura5 = calcularFechaPlazo(baseISO, 5, trasladar);
 
       const ley45 = calcularFechaPlazo(baseISO, 45, trasladar);
@@ -6398,6 +6377,12 @@
             "Plazo estándar: 90 días — Plazo máximo: 100 días",
             sup90,
             sup100,
+            true
+          )}
+          ${renderizarTarjetaPlazoUnico(
+            "Juicio Oral Simplificado (JOS)",
+            "Criterio operativo: máximo 120 días corridos; lunes a jueves, término proyectado 13:15, según disponibilidad",
+            josMax,
             true
           )}
           ${renderizarTarjetaPlazoUnico(
@@ -6615,7 +6600,7 @@
         bloque6LJFin: "13:15",     // Bloque 6 exclusivo (1 cupo)
         pausaLJInicio: "10:45",    // Receso protegido aislado (Circular 6RH-205-2025)
         pausaLJFin: "11:00",
-        horizonteSinPlazoDias: 100, // Proyección hasta el día 100 si no hay plazo legal
+        horizonteSinPlazoDias: 120, // Proyección hasta el día 120 si no hay plazo legal
         bloquesPermitidos: [5, 10, 15, 20, 30, 45, 50, 60],
         autoConversionP90: true,
         descontarBloqueosJefatura: true,
@@ -6635,7 +6620,7 @@
             extraMinPorInterviniente: 0,
             topeDiario: 0,
             diasMin: 1,
-            diasMax: 100,
+            diasMax: 120,
             diasSemana: [1, 2, 3, 4],
             bloqueoTematico: "ninguno"
           },
@@ -6650,7 +6635,7 @@
             extraMinPorInterviniente: 0,
             topeDiario: 0,
             diasMin: 1,
-            diasMax: 100,
+            diasMax: 120,
             diasSemana: [1, 2, 3, 4],
             bloqueoTematico: "ninguno"
           },
@@ -6665,7 +6650,7 @@
             extraMinPorInterviniente: 0,
             topeDiario: 0,
             diasMin: 1,
-            diasMax: 100,
+            diasMax: 120,
             diasSemana: [1, 2, 3, 4],
             bloqueoTematico: "ninguno"
           },
@@ -6680,7 +6665,7 @@
             extraMinPorInterviniente: 0,
             topeDiario: 0,
             diasMin: 1,
-            diasMax: 100,
+            diasMax: 120,
             diasSemana: [1, 2, 3, 4],
             bloqueoTematico: "ninguno"
           },
@@ -6697,7 +6682,7 @@
             extraMinPorInterviniente: 0,
             topeDiario: 0,
             diasMin: 1,
-            diasMax: 100,
+            diasMax: 120,
             diasSemana: [1, 2, 3, 4],
             bloqueoTematico: "ninguno"
           },
@@ -6712,7 +6697,7 @@
             extraMinPorInterviniente: 0,
             topeDiario: 0,
             diasMin: 1,
-            diasMax: 100,
+            diasMax: 120,
             diasSemana: [1, 2, 3, 4],
             bloqueoTematico: "ninguno"
           },
@@ -6727,7 +6712,7 @@
             extraMinPorInterviniente: 0,
             topeDiario: 0,
             diasMin: 1,
-            diasMax: 100,
+            diasMax: 120,
             diasSemana: [1, 2, 3, 4],
             bloqueoTematico: "ninguno"
           },
@@ -6742,7 +6727,7 @@
             extraMinPorInterviniente: 0,
             topeDiario: 0,
             diasMin: 1,
-            diasMax: 100,
+            diasMax: 120,
             diasSemana: [1, 2, 3, 4],
             bloqueoTematico: "ninguno"
           },
@@ -6759,7 +6744,7 @@
             extraMinPorInterviniente: 0,
             topeDiario: 0,
             diasMin: 1,
-            diasMax: 100,
+            diasMax: 120,
             diasSemana: [1, 2, 3, 4],
             bloqueoTematico: "ninguno"
           },
@@ -6774,7 +6759,7 @@
             extraMinPorInterviniente: 0,
             topeDiario: 0,
             diasMin: 1,
-            diasMax: 100,
+            diasMax: 120,
             diasSemana: [1, 2, 3, 4],
             bloqueoTematico: "ninguno"
           },
@@ -6789,7 +6774,7 @@
             extraMinPorInterviniente: 0,
             topeDiario: 0,
             diasMin: 1,
-            diasMax: 100,
+            diasMax: 120,
             diasSemana: [1, 2, 3, 4],
             bloqueoTematico: "ninguno"
           },
@@ -6806,7 +6791,7 @@
             extraMinPorInterviniente: 5,
             topeDiario: 0,
             diasMin: 1,
-            diasMax: 100,
+            diasMax: 120,
             diasSemana: [1, 2, 3, 4],
             bloqueoTematico: "ninguno"
           },
@@ -6853,7 +6838,7 @@
             extraMinPorInterviniente: 5,
             topeDiario: 0,
             diasMin: 1,
-            diasMax: 100,
+            diasMax: 120,
             diasSemana: [1, 2, 3, 4],
             bloqueoTematico: "ninguno"
           },
@@ -6885,7 +6870,7 @@
             extraMinPorInterviniente: 0,
             topeDiario: 0,
             diasMin: 1,
-            diasMax: 100,
+            diasMax: 120,
             diasSemana: [1, 2, 3, 4],
             bloqueoTematico: "ninguno"
           },
@@ -6900,7 +6885,7 @@
             extraMinPorInterviniente: 0,
             topeDiario: 0,
             diasMin: 1,
-            diasMax: 100,
+            diasMax: 120,
             diasSemana: [1, 2, 3, 4],
             bloqueoTematico: "ninguno"
           },
@@ -6930,7 +6915,7 @@
             extraMinPorInterviniente: 30, // Regla Operativa 4: 30' testigo + 30' imputado + 30' alegatos
             topeDiario: 0,
             diasMin: 20,
-            diasMax: 40,
+            diasMax: 120,
             diasSemana: [1, 2, 3, 4],
             bloqueoTematico: "ninguno"
           },
@@ -6964,7 +6949,7 @@
             extraMinPorInterviniente: 5,
             topeDiario: 0,
             diasMin: 1,
-            diasMax: 100,
+            diasMax: 120,
             diasSemana: [3],
             bloqueoTematico: "solo_rpa"
           }
@@ -6995,6 +6980,7 @@
         }));
       }
 
+      reglasNorm = reglasNorm.map(r => r.id === "pat_b6_jos_efectivo" && Number(r.diasMax) === 40 ? {...r, diasMax: 120} : r);
       const bloquesPatNorm = Array.isArray(raw.bloquesPat) && raw.bloquesPat.length === 6
         ? raw.bloquesPat
         : def.bloquesPat;
@@ -7016,7 +7002,7 @@
         bloque6LJFin: raw.bloque6LJFin || def.bloque6LJFin,
         pausaLJInicio: raw.pausaLJInicio || def.pausaLJInicio,
         pausaLJFin: raw.pausaLJFin || def.pausaLJFin,
-        horizonteSinPlazoDias: Number(raw.horizonteSinPlazoDias) || def.horizonteSinPlazoDias,
+        horizonteSinPlazoDias: Math.min(120, Math.max(15, Number(raw.horizonteSinPlazoDias) === 100 ? 120 : Number(raw.horizonteSinPlazoDias) || 120)),
         bloquesPermitidos: bloquesNorm,
         autoConversionP90: raw.autoConversionP90 !== undefined ? Boolean(raw.autoConversionP90) : def.autoConversionP90,
         descontarBloqueosJefatura: false,
@@ -7374,19 +7360,19 @@
       let dMin = tienePlazo ? Math.max(0, Number(regla.diasMin) || 0) : 1;
       let dMax = tienePlazo
         ? Math.max(dMin + 1, Number(regla.diasMax) || 40)
-        : 100;
-      dMax = Math.min(100, dMax);
+        : (cfg.horizonteSinPlazoDias || 120);
+      dMax = Math.min(120, dMax);
 
       if (overridePlazo && overridePlazo.modo === "NO") {
         tienePlazo = false;
         dMin = 1;
-        dMax = 100;
+        dMax = cfg.horizonteSinPlazoDias || 120;
       } else if (overridePlazo && overridePlazo.modo === "SI") {
         tienePlazo = true;
         dMin = 0;
         dMax = Math.max(1, Number(overridePlazo.dias) || 15);
       }
-      dMax = Math.min(100, dMax);
+      dMax = Math.min(120, dMax);
 
       const esUrgencia = false;
 
@@ -7768,7 +7754,7 @@
       document.getElementById('cfg-pred-pausa-ini').value = cfg.pausaLJInicio || "10:45";
       document.getElementById('cfg-pred-pausa-fin').value = cfg.pausaLJFin || "11:00";
       document.getElementById('cfg-pred-dias-habiles').value = (cfg.diasHabiles || [1, 2, 3, 4]).join(",");
-      document.getElementById('cfg-pred-horizonte-sin-plazo').value = cfg.horizonteSinPlazoDias || 100;
+      document.getElementById('cfg-pred-horizonte-sin-plazo').value = cfg.horizonteSinPlazoDias || 120;
       document.getElementById('cfg-pred-bloques').value = (cfg.bloquesPermitidos || [5, 10, 15, 20, 30, 45, 50, 60]).join(",");
       document.getElementById('cfg-pred-auto-p90').checked = Boolean(cfg.autoConversionP90);
       document.getElementById('cfg-pred-descontar-jef').checked = Boolean(cfg.descontarBloqueosJefatura);
@@ -7814,7 +7800,7 @@
         const diasTxt = Array.isArray(r.diasSemana) ? r.diasSemana.join(",") : "1,2,3,4";
         const plazoLabel = r.tienePlazoLegal
           ? `Plazo legal: +${r.diasMin} a +${r.diasMax}d`
-          : `Sin plazo legal (hasta +${cfg.horizonteSinPlazoDias || 100}d)`;
+          : `Sin plazo legal (hasta +${cfg.horizonteSinPlazoDias || 120}d)`;
 
         return `
           <div class="admin-list-item">
@@ -7939,7 +7925,7 @@
         extraMinPorInterviniente: Math.max(0, Number(document.getElementById('cfg-rule-extra-min').value) || 0),
         topeDiario: Math.max(0, Number(document.getElementById('cfg-rule-tope-diario').value) || 0),
         diasMin: tienePlazoLegal ? Math.max(0, Number(document.getElementById('cfg-rule-dias-min').value) || 0) : 1,
-        diasMax: tienePlazoLegal ? Math.max(1, Number(document.getElementById('cfg-rule-dias-max').value) || 40) : (cfg.horizonteSinPlazoDias || 100),
+        diasMax: tienePlazoLegal ? Math.min(120, Math.max(1, Number(document.getElementById('cfg-rule-dias-max').value) || 40)) : (cfg.horizonteSinPlazoDias || 120),
         diasSemana: diasSemana.length ? diasSemana : [1, 2, 3, 4],
         bloqueoTematico: document.getElementById('cfg-rule-bloqueo-tematico').value || "ninguno"
       };
@@ -8019,7 +8005,7 @@
         bloque6LJFin: document.getElementById('cfg-pred-b6-fin').value || "13:15",
         pausaLJInicio: document.getElementById('cfg-pred-pausa-ini').value || "10:45",
         pausaLJFin: document.getElementById('cfg-pred-pausa-fin').value || "11:00",
-        horizonteSinPlazoDias: Math.max(15, Number(document.getElementById('cfg-pred-horizonte-sin-plazo').value) || 100),
+        horizonteSinPlazoDias: Math.min(120, Math.max(15, Number(document.getElementById('cfg-pred-horizonte-sin-plazo').value) || 120)),
         bloquesPermitidos: bloquesParsed.length ? bloquesParsed : [5, 10, 15, 20, 30, 45, 50, 60],
         autoConversionP90: document.getElementById('cfg-pred-auto-p90').checked,
         descontarBloqueosJefatura: document.getElementById('cfg-pred-descontar-jef').checked,
