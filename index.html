@@ -27,9 +27,9 @@
   <script>
 (function () {
   const media = window.matchMedia('(prefers-color-scheme: dark)');
-  let mode = 'system';
-  try { mode = localStorage.getItem('agenda-theme') || 'system'; } catch (_) {}
-  if (!['system','dark','light'].includes(mode)) mode = 'system';
+  let mode = 'institutional';
+  try { mode = localStorage.getItem('agenda-theme') || 'institutional'; } catch (_) {}
+  if (!['system','dark','light','institutional'].includes(mode)) mode = 'institutional';
   function apply() { document.documentElement.dataset.theme = mode === 'system' ? (media.matches ? 'dark' : 'light') : mode; }
   apply();
   if (media.addEventListener) media.addEventListener('change', apply); else media.addListener(apply);
@@ -1607,14 +1607,14 @@
     }
 
   :root { color-scheme: dark; --theme-131314:#131314;--theme-1e1f20:#1e1f20;--theme-282a2c:#282a2c;--theme-333537:#333537;--theme-3c4043:#3c4043;--theme-2c2d30:#2c2d30;--theme-e3e3e3:#e3e3e3;--theme-9aa0a6:#9aa0a6;--theme-8ab4f8:#8ab4f8;--theme-062e6f:#062e6f;--theme-37393b:#37393b;--theme-2b2d30:#2b2d30;--theme-35383c:#35383c;--theme-26272a:#26272a;--theme-252629:#252629;--theme-25272a:#25272a;--theme-5f6368:#5f6368;--theme-cbd5e1:#cbd5e1;--theme-81c995:#81c995;--theme-a8dab5:#a8dab5;--theme-fde293:#fde293;--theme-fdd663:#fdd663;--theme-f28b82:#f28b82;--theme-a8c7fa:#a8c7fa;--theme-5eead4:#5eead4;--theme-d8b4fe:#d8b4fe;--theme-fecaca:#fecaca;--theme-fde047:#fde047; }
-:root[data-theme="light"] { color-scheme: light; --theme-131314:#f8f9fa;--theme-1e1f20:#ffffff;--theme-282a2c:#e8eaed;--theme-333537:#dce1e7;--theme-3c4043:#c4c9d0;--theme-2c2d30:#dadce0;--theme-e3e3e3:#202124;--theme-9aa0a6:#5f6368;--theme-8ab4f8:#174ea6;--theme-062e6f:#ffffff;--theme-37393b:#dce1e7;--theme-2b2d30:#e8eaed;--theme-35383c:#dce1e7;--theme-26272a:#dadce0;--theme-252629:#f1f3f4;--theme-25272a:#f1f3f4;--theme-5f6368:#70757a;--theme-cbd5e1:#374151;--theme-81c995:#137333;--theme-a8dab5:#137333;--theme-fde293:#805500;--theme-fdd663:#805500;--theme-f28b82:#b3261e;--theme-a8c7fa:#174ea6;--theme-5eead4:#08766b;--theme-d8b4fe:#681da8;--theme-fecaca:#b3261e;--theme-fde047:#795500; }
+:root:is([data-theme="light"],[data-theme="institutional"]) { color-scheme: light; --theme-131314:#f8f9fa;--theme-1e1f20:#ffffff;--theme-282a2c:#e8eaed;--theme-333537:#dce1e7;--theme-3c4043:#c4c9d0;--theme-2c2d30:#dadce0;--theme-e3e3e3:#202124;--theme-9aa0a6:#5f6368;--theme-8ab4f8:#174ea6;--theme-062e6f:#ffffff;--theme-37393b:#dce1e7;--theme-2b2d30:#e8eaed;--theme-35383c:#dce1e7;--theme-26272a:#dadce0;--theme-252629:#f1f3f4;--theme-25272a:#f1f3f4;--theme-5f6368:#70757a;--theme-cbd5e1:#374151;--theme-81c995:#137333;--theme-a8dab5:#137333;--theme-fde293:#805500;--theme-fdd663:#805500;--theme-f28b82:#b3261e;--theme-a8c7fa:#174ea6;--theme-5eead4:#08766b;--theme-d8b4fe:#681da8;--theme-fecaca:#b3261e;--theme-fde047:#795500; }
 
     .theme-select { max-width: 160px; background: var(--gcal-surface); color: var(--gcal-text); }
-    :root[data-theme="light"] .fc-daygrid-event, :root[data-theme="light"] .fc-daygrid-event .fc-event-main, :root[data-theme="light"] .fc-daygrid-event .fc-event-title { color: #fff !important; }
-    :root[data-theme="light"] .day-view-count-prominent.is-overload, :root[data-theme="light"] .day-count-badge.is-overload-week { color:#fff; }
-    :root[data-theme="light"] .modal-backdrop { background:rgba(32,33,36,.45); }
-    :root[data-theme="light"] .gcal-col-num, :root[data-theme="light"] .mini-cal-day { color:var(--gcal-text); }
-    :root[data-theme="light"] .fc-day-today .gcal-col-num, :root[data-theme="light"] .mini-cal-day.is-today { color:#fff; }
+    :root:is([data-theme="light"],[data-theme="institutional"]) .fc-daygrid-event, :root:is([data-theme="light"],[data-theme="institutional"]) .fc-daygrid-event .fc-event-main, :root:is([data-theme="light"],[data-theme="institutional"]) .fc-daygrid-event .fc-event-title { color: #fff !important; }
+    :root:is([data-theme="light"],[data-theme="institutional"]) .day-view-count-prominent.is-overload, :root:is([data-theme="light"],[data-theme="institutional"]) .day-count-badge.is-overload-week { color:#fff; }
+    :root:is([data-theme="light"],[data-theme="institutional"]) .modal-backdrop { background:rgba(32,33,36,.45); }
+    :root:is([data-theme="light"],[data-theme="institutional"]) .gcal-col-num, :root:is([data-theme="light"],[data-theme="institutional"]) .mini-cal-day { color:var(--gcal-text); }
+    :root:is([data-theme="light"],[data-theme="institutional"]) .fc-day-today .gcal-col-num, :root:is([data-theme="light"],[data-theme="institutional"]) .mini-cal-day.is-today { color:#fff; }
   
     /* Indicador de carga horaria diaria */
     .daily-load-group { display:inline-flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px; min-width:0; }
@@ -1623,14 +1623,73 @@
     .daily-load[data-level="normal"] { color:#81c995; background:#203b30; border-color:#34a853; }
     .daily-load[data-level="high"] { color:#fdd663; background:#493817; border-color:#d99b22; }
     .daily-load[data-level="over"] { color:#f28b82; background:#482529; border-color:#e57373; }
-    :root[data-theme="light"] .daily-load[data-level="normal"] { color:#137333; background:#e6f4ea; }
-    :root[data-theme="light"] .daily-load[data-level="high"] { color:#805400; background:#fef3c7; }
-    :root[data-theme="light"] .daily-load[data-level="over"] { color:#b3261e; background:#fce8e6; }
+    :root:is([data-theme="light"],[data-theme="institutional"]) .daily-load[data-level="normal"] { color:#137333; background:#e6f4ea; }
+    :root:is([data-theme="light"],[data-theme="institutional"]) .daily-load[data-level="high"] { color:#805400; background:#fef3c7; }
+    :root:is([data-theme="light"],[data-theme="institutional"]) .daily-load[data-level="over"] { color:#b3261e; background:#fce8e6; }
     .daily-load.is-full { font-size:.82rem; }
     .month-day-top { flex-wrap:wrap; }
     .month-day-top .daily-load { padding:1px 4px; }
 
 .daily-load[data-level="unknown"] {color:var(--gcal-text-muted);background:var(--gcal-surface);border-color:var(--gcal-border);}
+    .audiencia-recien-agendada { outline: 3px solid #fbbf24 !important; outline-offset: -3px; }
+
+/* Apariencia institucional PJ: capa visual independiente de la logica de agenda. */
+:root[data-theme="institutional"] {
+  color-scheme:light;
+  --theme-131314:#f1f4f9; --theme-1e1f20:#ffffff; --theme-282a2c:#e8effa;
+  --theme-333537:#dce7f6; --theme-3c4043:#c5d1e1; --theme-2c2d30:#dce3ed;
+  --theme-e3e3e3:#20324e; --theme-9aa0a6:#52647c; --theme-8ab4f8:#17469e;
+  --theme-062e6f:#ffffff; --theme-37393b:#e1eaf7; --theme-2b2d30:#e8effa;
+  --theme-35383c:#dce7f6; --theme-26272a:#dce3ed; --theme-252629:#f0f4fa;
+  --theme-25272a:#e8effa; --theme-5f6368:#64748b; --theme-cbd5e1:#334b70;
+  --gcal-accent-solid:#17469e; --pj-shadow:0 6px 24px rgba(16,45,89,.09);
+}
+:root[data-theme="institutional"] .gcal-topbar {background:linear-gradient(110deg,#102d59,#17469e);padding:10px 16px;box-shadow:0 3px 12px #102d5926;}
+:root[data-theme="institutional"] :is(.gcal-brand-title,.gcal-current-title,.gcal-topbar .icon-circle-btn,.gcal-nav-arrows button) {color:#fff;font-weight:600;}
+:root[data-theme="institutional"] .gcal-brand-sub {color:#dce7fa;}
+:root[data-theme="institutional"] .gcal-logo-box {background:#fff;color:#17469e;box-shadow:none;}
+:root[data-theme="institutional"] :is(.gcal-topbar .gcal-pill-btn,.view-dropdown-trigger,.user-pill,.gcal-week-chip) {background:#ffffff14;color:#fff;border:1px solid #ffffff50;border-radius:8px;}
+:root[data-theme="institutional"] :is(.gcal-topbar .gcal-pill-btn,.view-dropdown-trigger,.gcal-nav-arrows button,.gcal-topbar .icon-circle-btn):hover {background:#ffffff29;}
+:root[data-theme="institutional"] .view-dropdown-trigger span {color:#fff!important;}
+:root[data-theme="institutional"] .theme-select {background:#fff!important;color:#17469e!important;max-width:175px;}
+:root[data-theme="institutional"] .theme-select option {background:#fff;color:#20324e;}
+:root[data-theme="institutional"] .view-dropdown-menu {background:#fff;box-shadow:var(--pj-shadow);}
+:root[data-theme="institutional"] .gcal-sidebar {background:#f1f4f9;padding-top:12px;}
+:root[data-theme="institutional"] .gcal-create-btn {background:#17469e;color:#fff;border:0;border-radius:10px;box-shadow:var(--pj-shadow);width:100%;justify-content:center;}
+:root[data-theme="institutional"] .gcal-create-btn:hover {background:#102d59;}
+:root[data-theme="institutional"] .gcal-plus-icon {background:none;-webkit-text-fill-color:#fff;color:#fff;}
+:root[data-theme="institutional"] .mini-cal-card {background:#fff;border:1px solid #dce3ed;border-radius:12px;padding:10px 6px;box-shadow:var(--pj-shadow);}
+:root[data-theme="institutional"] .predict-btn {background:#e8effa;color:#17469e;border-color:#b5c8e8;}
+:root[data-theme="institutional"] .predict-btn:hover {background:#dce7f6;}
+:root[data-theme="institutional"] #calendar-container {border-radius:14px;box-shadow:var(--pj-shadow);}
+:root[data-theme="institutional"] .fc-col-header-cell {background:#e8effa;}
+:root[data-theme="institutional"] .fc {--fc-today-bg-color:#e8effa80;--fc-list-event-hover-bg-color:#e8effa;}
+:root[data-theme="institutional"] .fc-event:not(.is-receso-block):not(.is-jefatura-block):is(.fc-timegrid-event,.fc-daygrid-event) {background:color-mix(in srgb,var(--ev-bg,#17469e) 13%,white)!important;border:1px solid color-mix(in srgb,var(--ev-bg,#17469e) 30%,white)!important;border-left:4px solid var(--ev-bg,#17469e)!important;box-shadow:none;}
+:root[data-theme="institutional"] .fc-event:not(.is-receso-block):not(.is-jefatura-block):is(.fc-timegrid-event,.fc-daygrid-event) :is(.fc-event-main,.fc-event-title) {color:#20324e!important;}
+:root[data-theme="institutional"] .fc-list-event:not(.is-receso-block):not(.is-jefatura-block) td {background:#fff;}
+:root[data-theme="institutional"] .fc-list-event:not(.is-receso-block):not(.is-jefatura-block):hover td {background:#e8effa!important;}
+:root[data-theme="institutional"] .fc-event.is-jos-reservation {border-left:4px solid #17469e!important;}
+:root[data-theme="institutional"] .fc-event.is-jos-reservation .fc-event-title::before {content:"\1F512  ";}
+:root[data-theme="institutional"] .fc-list-event.is-jos-reservation .fc-event-title .fc-event-title::before {content:"\1F512  ";}
+:root[data-theme="institutional"] .modal {border-radius:14px;box-shadow:0 20px 60px #102d5938;padding:1.25rem;}
+:root[data-theme="institutional"] .modal > h3:first-child {background:#17469e;color:white;margin:-1.25rem -1.25rem 1.2rem;padding:1rem 1.25rem;border-radius:13px 13px 0 0;font-weight:650;line-height:1.4;}
+:root[data-theme="institutional"] .modal-actions {border-top:1px solid #dce3ed;padding-top:1rem;}
+:root[data-theme="institutional"] :is(.btn,.sidebar-action-btn,.admin-tab) {border-radius:8px;}
+:root[data-theme="institutional"] .btn-primary:hover {background:#102d59;}
+:root[data-theme="institutional"] :is(.form-group input,.form-group select,.form-group textarea,.filter-bar input,.filter-bar select) {background:#fff;border-color:#c5d1e1;border-radius:8px;}
+:root[data-theme="institutional"] :is(input,select,textarea,button):focus-visible {outline:2px solid #17469e;outline-offset:2px;}
+:root[data-theme="institutional"] .gcal-topbar :is(button,select):focus-visible {outline-color:#fff;}
+:root[data-theme="institutional"] .predict-slot-card {background:#fff;box-shadow:var(--pj-shadow);padding:1rem;border-radius:12px;}
+:root[data-theme="institutional"] .admin-tabs {background:#f1f4f9;padding:8px;border-radius:10px;}
+:root[data-theme="institutional"] .admin-tab.active {background:#17469e;color:#fff;border-color:#17469e;}
+:root[data-theme="institutional"] .audit-table th {background:#e8effa;color:#17469e;}
+:root[data-theme="institutional"] .audit-table tbody tr:nth-child(even) {background:#f1f4f9;}
+:root[data-theme="institutional"] .login-box {box-shadow:var(--pj-shadow);border-top:5px solid #17469e;}
+:root[data-theme="institutional"] .login-box h2 {color:#17469e;font-weight:650;}
+:root[data-theme="institutional"] .pj-form-section {color:#17469e;font-size:.85rem;font-weight:650;border-bottom:1px solid #dce3ed;padding:0 0 .45rem;margin:.6rem 0 .8rem;}
+:root:not([data-theme="institutional"]) .pj-form-section {display:none;}
+@media(prefers-reduced-motion:reduce) { :root[data-theme="institutional"] *, :root[data-theme="institutional"] *::before {transition:none!important;} }
+
 </style>
 </head>
 <body>
@@ -1731,7 +1790,7 @@
           </div>
         </div>
 
-        <select id="theme-select" class="gcal-pill-btn theme-select" aria-label="Apariencia" title="Configuración de apariencia"><option value="system">Según sistema</option><option value="dark">Tono oscuro</option><option value="light">Tono claro</option></select>
+        <select id="theme-select" class="gcal-pill-btn theme-select" aria-label="Apariencia" title="Configuración de apariencia"><option value="institutional">Institucional PJ</option><option value="system">Según sistema</option><option value="dark">Tono oscuro</option><option value="light">Tono claro</option></select>
         <div class="user-pill" id="user-display"></div>
         <button type="button" class="btn btn-danger" style="padding:0.42rem 0.72rem;" onclick="cerrarSesion()">Salir</button>
       </div>
@@ -1862,6 +1921,7 @@
       <input type="hidden" id="ev-kind" value="audiencia" />
 
       <div class="soft-conflict-banner" id="ev-soft-warning"></div>
+      <div class="pj-form-section">Identificación y programación</div>
 
       <div class="row-2">
         <div class="form-group">
@@ -1901,6 +1961,7 @@
         </datalist>
       </div>
 
+      <div class="pj-form-section">Información complementaria</div>
       <div class="row-2">
         <div class="form-group">
           <label>Sala / Intervinientes / Obs.</label>
@@ -3753,6 +3814,7 @@
             duracionMin: durMin,
             salaDetalle: item.sala || '',
             esBloqueo: esBloqueoJefatura(item),
+            esJosReserva: esAudienciaJos(item),
             esReceso: false
           }
         });
@@ -4069,6 +4131,8 @@
         },
 
         eventDidMount: function(info) {
+          info.el.dataset.agendaEventId = info.event.id;
+          if (info.event.id === audienciaRecienAgendada) info.el.classList.add("audiencia-recien-agendada");
           const props = info.event.extendedProps || {};
           if (props.esReceso) {
             info.el.classList.add('is-receso-block');
@@ -4085,6 +4149,7 @@
           info.el.style.borderColor = bg;
           info.el.style.color = '#ffffff';
 
+          if (props.esJosReserva) info.el.classList.add('is-jos-reservation');
           if (props.esBloqueo) {
             info.el.classList.add('is-jefatura-block');
           }
@@ -4632,6 +4697,7 @@
     }
 
     function cerrarModal() {
+      delete document.getElementById('event-modal').dataset.origenPredictivo;
       document.getElementById('event-modal').style.display = 'none';
     }
 
@@ -4643,7 +4709,7 @@
       return Object.entries(datos || {}).filter(([k,ev]) => k!==id && ev && ev.fecha===candidato.fecha && (esAudienciaJos(ev) || (esAudienciaJos(candidato) && !esRecesoPredefinido(ev))) && aMinutos(candidato.inicio)<aMinutos(calcularFinEfectivo(ev)) && aMinutos(candidato.fin)>aMinutos(ev.inicio));
     }
     function firmaCrucesJos(cruces) { return JSON.stringify(cruces.map(([k,e])=>[k,e.fecha,e.inicio,calcularFinEfectivo(e),e.tipo]).sort((a,b)=>a[0].localeCompare(b[0]))); }
-    async function guardarConReservaJos(id, payload, nuevo=false) {
+    async function guardarConReservaJos(id, payload, nuevo=false, alGuardar=null) {
       const key=id || agendaRef.push().key;
       const snap=await agendaRef.once('value');
       const cruces=crucesReservaJos(snap.val(),payload,key);
@@ -4655,6 +4721,7 @@
         return {...datos,[key]:{...(datos[key]||{}),...payload}};
       },undefined,false);
       if (!res.committed) { alert("La agenda cambió. Revise el horario y vuelva a intentar."); return null; }
+      if (alGuardar) alGuardar(key, res.snapshot.val() || {});
       return cruces.length ? " | PROGRAMACIÓN FORZADA: reserva JOS confirmada." : "";
     }
     async function guardarAudiencia() {
@@ -4689,7 +4756,9 @@
       if (esAudienciaJos(payload) && (fin!=="13:15" || inicio<"08:45" || (inicio>="10:45" && inicio<"11:00"))) { alert("El JOS debe terminar a las 13:15 y comenzar dentro de la jornada, fuera del receso."); return; }
       if (!id) { payload.creadoPor=currentUser.email; payload.creadoEn=new Date().toISOString(); }
       let excepcion;
-      try { excepcion=await guardarConReservaJos(id,payload,!id); } catch(e) { alert("No se pudo guardar: "+e.message); return; }
+      let claveGuardada, datosGuardados;
+      const origenPredictivo = document.getElementById("event-modal").dataset.origenPredictivo === "1";
+      try { excepcion=await guardarConReservaJos(id,payload,!id,(key,datos)=>{claveGuardada=key;datosGuardados=datos;}); } catch(e) { alert("No se pudo guardar: "+e.message); return; }
       if (excepcion===null) return;
       const refAud = esBloq ? `BLOQUEO: ${tipo}` : `RIT ${ritFormateado}`;
 
@@ -4715,6 +4784,10 @@
         );
       }
       cerrarModal();
+      if (origenPredictivo && claveGuardada) {
+        eventosCache = datosGuardados;
+        try { enfocarAudienciaAgendada(fecha,inicio,claveGuardada); } catch(e) { console.error("Audiencia guardada; error de navegación",e); }
+      }
     }
 
     function eliminarAudiencia() {
@@ -7514,6 +7587,38 @@
       });
     }
 
+    // Navegar al registro confirmado, incluso si la vista anterior era mensual.
+    function enfocarAudienciaAgendada(fecha, inicio, id) {
+      if (!calendar) return;
+      fechaSeleccionadaISO = fecha;
+      const [y,m] = fecha.split('-').map(Number);
+      miniCalFechaBase = new Date(y,m-1,1);
+      seleccionarVista('timeGridDay');
+      seleccionarDiaDesdeMiniCal(fecha);
+      renderizarEventosCalendario();
+      actualizarContadoresVisuales();
+      calendar.scrollToTime(inicio + ':00');
+      // El render de Firebase puede reconstruir el evento; conservar el realce por ID.
+      audienciaRecienAgendada = id;
+      const enfocar = () => {
+        if (audienciaRecienAgendada !== id || fechaSeleccionadaISO !== fecha) return;
+        const el = Array.from(document.querySelectorAll('[data-agenda-event-id]')).find(e => e.dataset.agendaEventId === id);
+        if (el) {
+          el.classList.add('audiencia-recien-agendada');
+          el.scrollIntoView({block:'nearest', inline:'nearest'});
+        }
+      };
+      requestAnimationFrame(enfocar);
+      setTimeout(enfocar, 180);
+      setTimeout(() => {
+        if (audienciaRecienAgendada === id) audienciaRecienAgendada = null;
+        document.querySelectorAll('.audiencia-recien-agendada').forEach(el => {
+          if (el.dataset.agendaEventId === id) el.classList.remove('audiencia-recien-agendada');
+        });
+      }, 6000);
+    }
+    let audienciaRecienAgendada = null;
+
     async function agendarEnUnClicDesdePredictivo(fecha, inicio, fin, reglaId, minutosJos = null) {
       const regla = obtenerCriteriosActivos().reglas.find(r => r.id === reglaId);
       if (!regla) { alert("La tipología cambió. Recalcule la disponibilidad."); return; }
@@ -7529,6 +7634,7 @@
       if (!ritRaw) {
         cerrarModalPredictivo();
         abrirModalNuevo(fecha, inicio, fin);
+        document.getElementById("event-modal").dataset.origenPredictivo = "1";
         document.getElementById('ev-tipo').value = tipoAudiencia;
         if (salaRaw) document.getElementById('ev-sala').value = salaRaw;
         autoseleccionarColorModal();
@@ -7631,9 +7737,12 @@
         if (ritEl) ritEl.value = "";
         if (salaEl) salaEl.value = "";
 
+        // La transacción ya fue confirmada: mostrar el registro sin esperar el listener.
+        eventosCache = resultado.snapshot.val() || {};
         cerrarModalPredictivo();
-        seleccionarDiaDesdeMiniCal(fecha);
         alert(`Audiencia agendada correctamente:\n• RIT: ${ritFormateado}\n• Fecha: ${formatearFechaCL(fecha)} (${inicio}–${fin})\n• Tipología: ${tipoAudiencia}`);
+        try { enfocarAudienciaAgendada(fecha, inicio, nuevoId); }
+        catch (navError) { console.error("Audiencia guardada; error de navegación:", navError); alert("La audiencia fue guardada, pero no se pudo centrar el calendario. Fecha: " + fecha + " " + inicio); }
       } catch (error) {
         console.error("Error al agendar en 1 clic:", error);
         alert("No se pudo completar el agendamiento: " + (error.message || error));
