@@ -1747,8 +1747,8 @@
 
       <div class="gcal-top-right">
         <button type="button" class="gcal-pill-btn" id="btn-buscar-audiencia" onclick="abrirBusquedaAudiencia()" title="Buscar audiencia por RIT y año">🔍 Buscar audiencia</button>
-        <button type="button" class="gcal-pill-btn matriz-btn" id="btn-ver-matriz" onclick="abrirModalMatriz()" title="Visualizar o descargar Matriz de Programación vigente">
-          <span>📋</span><span class="btn-text-hide-mobile">Matriz Prog.</span>
+        <button type="button" class="gcal-pill-btn matriz-btn" id="btn-ver-matriz" onclick="abrirTiempos()" title="Consultar estadísticas históricas">
+          <span>📊</span><span class="btn-text-hide-mobile">Tiempos de audiencias</span>
         </button>
 
         <button type="button" class="gcal-pill-btn plazos-btn" onclick="abrirModalPlazos()" title="Abrir Calculadora y Calendario de Plazos Procesales">
@@ -1947,8 +1947,8 @@
 
       <div class="form-group">
         <label id="lbl-ev-tipo">Tipo de Audiencia *</label>
-        <input type="text" id="ev-tipo" list="tipos-sugeridos" placeholder="Ej: Control de Detención, Formalización..." required oninput="autoseleccionarColorModal()" />
-        <datalist id="tipos-sugeridos">
+        <input type="text" id="ev-tipo" list="tipos-sugeridos" placeholder="Ej: Control de Detención, Formalización..." required oninput="autoseleccionarColorModal(); renderReferencia()" />
+        <div id="ev-referencia" class="meta-info" role="status"></div><datalist id="tipos-sugeridos">
           <option value="Control de Detención">
           <option value="Formalización de la Investigación">
           <option value="Preparación de Juicio Oral">
@@ -2111,57 +2111,21 @@
     </div>
   </div>
 
-  <!-- 7C. MODAL MATRIZ DE PROGRAMACIÓN (VISOR UNIVERSAL + CARGA ADMIN) -->
-  <div class="modal-backdrop" id="matriz-modal">
-    <div class="modal modal-xl">
-      <h3>📋 Matriz de Programación — Juzgado de Garantía de Illapel</h3>
-      <div id="matriz-meta-info" style="font-size:0.82rem; color:var(--theme-9aa0a6); margin-bottom:0.7rem;"></div>
+  <div class="modal-backdrop" id="tiempos-modal"><div class="modal modal-xl"><h3>Tiempos de audiencias</h3><p class="meta-info">Duración histórica efectiva UNIJUD, en minutos. Referencia no obligatoria.</p><input id="tiempos-filtro" placeholder="Buscar tipología" oninput="renderTiempos()"><div style="max-height:55vh;overflow:auto"><table class="diff-table"><thead><tr><th>Tipología</th><th>Promedio</th><th>P50</th><th>P75</th><th>P90</th><th>N</th><th>Período / actualización</th></tr></thead><tbody id="tiempos-body"></tbody></table></div><p id="tiempos-status" class="meta-info"></p><div class="modal-actions"><button class="btn btn-outline" onclick="document.getElementById('tiempos-modal').style.display='none'">Cerrar</button></div></div></div>
 
-      <!-- Panel de carga y reemplazo: visible únicamente si el usuario tiene rol Admin -->
-      <div class="matriz-admin-box" id="matriz-admin-upload">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.65rem;">
-          <div style="font-size:0.82rem; color:var(--theme-e3e3e3); line-height:1.35;">
-            <span class="admin-pill" style="margin-right:6px;">Admin</span>
-            <strong>Gestión del documento vigente:</strong> Suba o reemplace el PDF con los criterios de la matriz de programación (máx. 4,5 MB). Quedará disponible al instante para todos los usuarios.
-          </div>
-          <div style="display:flex; gap:0.45rem; align-items:center; flex-wrap:wrap;">
-            <label class="btn btn-primary" style="cursor:pointer;">
-              <span>📤 Subir / Actualizar PDF</span>
-              <input type="file" id="matriz-pdf-input" accept="application/pdf,.pdf" style="display:none;" onchange="subirPdfMatrizFirebase(event)" />
-            </label>
-            <button type="button" class="btn btn-danger" id="btn-matriz-delete" style="display:none;" onclick="eliminarPdfMatrizFirebase()">Eliminar PDF</button>
-          </div>
-        </div>
-        <div id="matriz-upload-status" style="display:none; font-size:0.78rem; color:var(--theme-8ab4f8); margin-top:0.45rem;"></div>
-      </div>
-
-      <!-- Visor PDF embebido -->
-      <div class="matriz-viewer-box" id="matriz-viewer-container">
-        <span style="color:var(--theme-9aa0a6); font-size:0.88rem; padding:1rem; text-align:center;">
-          Aún no se ha publicado el documento PDF de la Matriz de Programación.
-        </span>
-      </div>
-
-      <div class="modal-actions">
-        <button type="button" class="btn btn-info" id="btn-matriz-tab" style="display:none;" onclick="abrirMatrizNuevaPestana()">🔗 Abrir en pestaña nueva</button>
-        <button type="button" class="btn btn-success" id="btn-matriz-download" style="display:none;" onclick="descargarPdfMatriz()">⬇️ Descargar PDF</button>
-        <button type="button" class="btn btn-outline" onclick="cerrarModalMatriz()">Cerrar</button>
-      </div>
-    </div>
-  </div>
 
   <!-- 7D. MODAL MOTOR PREDICTIVO DE DISPONIBILIDAD (MEMORIA eventosCache) -->
   <div class="modal-backdrop" id="predict-modal">
     <div class="modal modal-lg">
       <h3>⚡ Motor Predictivo de Disponibilidad — JG Illapel</h3>
       <p style="font-size:0.82rem; color:var(--theme-9aa0a6); margin-top:0; margin-bottom:0.75rem;">
-        Encuadre oficial <strong style="color:var(--theme-fde293);">Matriz PAT 2027 (Anexo N.° 3)</strong>: Lunes a Jueves, <strong style="color:var(--theme-e3e3e3);">08:45–13:15</strong> (Bloques 1–6; 17 cupos). El receso 10:45–11:00 permanece fuera de los bloques. Los bloqueos de Jefatura no descuentan cupos. Búsqueda hasta <strong style="color:var(--theme-81c995);">100 días corridos</strong>, respetando los plazos configurados.
+        Encuadre oficial <strong style="color:var(--theme-fde293);">Matriz PAT 2027 (Anexo N.° 3)</strong>: Lunes a Jueves, <strong style="color:var(--theme-e3e3e3);">08:45–13:15</strong> (Bloques 1–6; 17 cupos). El receso 10:45–11:00 permanece fuera de los bloques. Los bloqueos de Jefatura no descuentan cupos. Búsqueda hasta <strong style="color:var(--theme-81c995);">120 días corridos</strong>, respetando los plazos configurados.
       </p>
 
       <div class="filter-bar" style="margin-bottom:0.75rem;">
         <div class="fg" style="flex:1 1 230px;">
           <label>Tipología de Audiencia (Encuadre PAT 2027) *</label>
-          <select id="pred-tipo-select" onchange="onCambioTipoPredictivo()"></select>
+          <select id="pred-tipo-select" onchange="onCambioTipoPredictivo()"></select><div id="pred-referencia" class="meta-info"></div>
         </div>
         <div class="fg" style="max-width:140px;">
           <label>Fecha base cálculo *</label>
@@ -2236,10 +2200,11 @@
           4. Integración Google Calendar
         </button>
         <button type="button" class="admin-tab" data-tab="tab-predict-cfg" onclick="cambiarTabAdmin('tab-predict-cfg')">
-          5. Reglas Predictivas (Matriz)
+          5. Criterios de agendamiento
         </button>
         <button type="button" class="admin-tab" data-tab="tab-overload" onclick="cambiarTabAdmin('tab-overload')">6. Control de Sobrecarga PAT 2027</button>
-        <button type="button" class="admin-tab" data-tab="tab-historical" onclick="cambiarTabAdmin('tab-historical')">7. Estimación histórica P75/P90</button>
+        <button type="button" class="admin-tab" data-tab="tab-historical" onclick="cambiarTabAdmin('tab-historical')">7. Estadísticas históricas UNIJUD</button>
+        <button class="admin-tab" data-tab="tab-diagnostico" onclick="cambiarTabAdmin('tab-diagnostico')">8. Diagnóstico Firebase</button>
       </div>
 
       <!-- SUBPANEL 1: BITÁCORA DE AUDITORÍA -->
@@ -2610,12 +2575,13 @@
         </div>
       </div>
 
+      <div id="tab-diagnostico" class="admin-panel"><h4>Diagnóstico Firebase</h4><p class="meta-info">Estimaciones locales de memoria y operaciones; no equivalen a tráfico facturable.</p><pre id="diagnostico-text" style="white-space:pre-wrap"></pre><button class="btn btn-outline" onclick="renderDiagnostico()">Actualizar diagnóstico local</button> <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Consultar uso oficial</a></div>
       <div id="tab-historical" class="admin-panel">
         <h4>Repoblar estimación histórica por tipología</h4>
         <p>Importe el Excel original UNIJUD (estado Realizada, fechas y horas reales de bloque) o el formato Fecha, Tipologia, Duracion_min. Se detectan encabezados automáticamente. Los percentiles históricos no modifican las duraciones operativas del motor predictivo.</p>
         <div class="filter-bar"><div class="fg"><label>Archivo Excel</label><input id="hist-file" type="file" accept=".xlsx,.xls" onchange="histReset()"></div><div class="fg"><label>Año histórico</label><input id="hist-year" type="number" value="2026" min="1900" max="2100" onchange="histReset()"></div><div class="fg"><label>Muestra mínima por tipología</label><input id="hist-min" type="number" value="20" min="1" onchange="histReset()"></div><button id="hist-analyze" class="btn btn-primary" onclick="histAnalyze()">Analizar Excel</button></div>
         <p class="meta-info">Se publican estadísticas por tipología UNIJUD y, cuando la asociación es inequívoca, por regla PAT. Las muestras inferiores al mínimo conservan los valores históricos vigentes. Sin historia aplicable, la carga se marca parcial; no se usan horarios reservados.</p>
-        <p id="hist-status" role="status" class="meta-info"></p><div class="diff-section" style="max-height:350px;overflow:auto"><table class="diff-table"><thead><tr><th>Tipología</th><th>N</th><th>P75 vigente</th><th>P90 vigente</th><th>P75 histórico</th><th>P90 histórico</th><th>Acción</th></tr></thead><tbody id="hist-body"></tbody></table></div>
+        <p id="hist-status" role="status" class="meta-info"></p><div class="diff-section" style="max-height:350px;overflow:auto"><table class="diff-table"><thead><tr><th>Tipología</th><th>N</th><th>P75 vigente</th><th>P90 vigente</th><th>Promedio</th><th>P50</th><th>P75 histórico</th><th>P90 histórico</th><th>Acción</th></tr></thead><tbody id="hist-body"></tbody></table></div>
         <button id="hist-publish" class="btn btn-warning" disabled onclick="histPublish()">Publicar ponderaciones en matriz</button>
       </div>
       <div id="tab-overload" class="admin-panel">
@@ -2956,7 +2922,7 @@
     // =========================================================================
     function registrarLogAuditoria(accion, rit, fechaAud, horaAud, detalle) {
       if (!auditLogsRef || !currentUser) return;
-      auditLogsRef.push({
+      diagnostico.escrituras++; auditLogsRef.push({
         timestamp: new Date().toISOString(),
         usuario: currentUser.email,
         accion: accion,
@@ -2992,11 +2958,11 @@
         if (esUsuarioAdmin) {
           btnAdmin.style.display = 'inline-flex';
           userBadge.innerHTML = `<span>${currentUser.email}</span><span class="admin-pill">Admin</span>`;
-          escucharLogsAuditoria();
+          if (document.getElementById("audit-modal").style.display === "flex") escucharLogsAuditoria();
         } else {
           btnAdmin.style.display = 'none';
           userBadge.textContent = currentUser.email;
-          if (auditLogsRef) auditLogsRef.off();
+          detenerAuditoria();
           cerrarModalAuditoria();
         }
 
@@ -3026,8 +2992,10 @@
 
     function escucharLogsAuditoria() {
       if (!auditLogsRef || !esUsuarioAdmin) return;
-      auditLogsRef.off();
-      auditLogsRef.limitToLast(1500).on('value', (snap) => {
+      if (consultaAuditoria) return;
+      consultaAuditoria = auditLogsRef.limitToLast(1500);
+      consultaAuditoria.on('value', (snap) => {
+        diagnostico.audit++; 
         const raw = snap.val() || {};
         auditLogsCache = Object.entries(raw)
           .map(([id, item]) => ({ id, ...item }))
@@ -3058,12 +3026,12 @@
       document.getElementById('cfg-gcal-status').textContent = "";
       renderizarPanelCriteriosAdmin();
 
-      document.getElementById('audit-modal').style.display = 'flex';
+      document.getElementById('audit-modal').style.display = 'flex'; escucharLogsAuditoria();
       if (document.getElementById('tab-overload').classList.contains('active')) renderSobrecarga();
     }
 
     function cerrarModalAuditoria() {
-      document.getElementById('audit-modal').style.display = 'none';
+      document.getElementById('audit-modal').style.display = 'none'; detenerAuditoria(); borradorCriterios=null; firmaCriterios=null;
     }
 
     function cambiarTabAdmin(tabId) {
@@ -3073,6 +3041,7 @@
       document.querySelectorAll('.admin-panel').forEach(panel => {
         panel.classList.toggle('active', panel.id === tabId);
       });
+      if (tabId === 'tab-diagnostico') renderDiagnostico();
       if (tabId === 'tab-overload') { if (!document.getElementById('over-from').value) periodoSobrecarga('month'); else renderSobrecarga(); }
       if (tabId === 'tab-purge') previsualizarDepuracion();
       if (tabId === 'tab-roles') renderizarListaAdministradores();
@@ -3678,6 +3647,7 @@
         renderizarMiniCalendario();
 
         auth.onAuthStateChanged((user) => {
+          desconectarDatos();
           if (user) {
             currentUser = user;
             busquedaAgendaLista = false;
@@ -3690,6 +3660,9 @@
             escucharBaseDatos();
           } else {
             histReset();
+            cerrarModalAuditoria();
+            document.getElementById("tiempos-modal").style.display="none";
+            eventosCache={}; criteriosPredictivosCache=null; auditLogsCache=[];
             currentUser = null;
             busquedaAgendaLista = false;
             cerrarBusquedaAudiencia(false);
@@ -3864,8 +3837,7 @@
       const ritEtiqueta = formatearRitVisual(item.rit, item.tipoCausa);
       const tipoLimpio = String(item.tipo || "").trim();
       if (!tipoLimpio) return ritEtiqueta;
-      const yaTienePrefijo = /^audiencia/i.test(tipoLimpio);
-      const textoAud = yaTienePrefijo ? tipoLimpio : `Audiencia de ${tipoLimpio}`;
+      const textoAud = limpiarTipoVisual(tipoLimpio);
       return `${ritEtiqueta}, ${textoAud}`;
     }
 
@@ -4378,43 +4350,28 @@
 
     function escucharBaseDatos() {
       metaCargaRef.on('value', (snap) => {
-        actualizarEtiquetaUltimaCarga(snap.val());
+        diagnostico.meta++; ultimaMetaCarga=snap.val(); actualizarEtiquetaUltimaCarga(ultimaMetaCarga);
       });
 
       if (criteriosPredictivosRef) {
         criteriosPredictivosRef.on('value', (snap) => {
+          diagnostico.criterios++;
           const val = snap.val();
           criteriosPredictivosCache = normalizarCriteriosPredictivos(val);
-          recalcularCargaPonderada(); actualizarContadoresVisuales();
+          recalcularCargaPonderada(); actualizarContadoresVisuales(); renderReferencia(); if(document.getElementById("tiempos-modal").style.display==="flex") renderTiempos();
           if (esUsuarioAdmin && document.getElementById("tab-overload").classList.contains("active")) renderSobrecarga();
           if (document.getElementById('predict-modal').style.display === 'flex') {
             poblarSelectorTiposPredictivo(true);
             ejecutarBusquedaPredictiva();
           }
-          if (document.getElementById('audit-modal').style.display === 'flex') {
+          if (document.getElementById('audit-modal').style.display === 'flex' && !borradorCriterios) {
             renderizarPanelCriteriosAdmin();
           }
         });
       }
 
-      if (matrizRef) {
-        matrizRef.on('value', (snap) => {
-          matrizCache = snap.val() || null;
-          const btnMatriz = document.getElementById('btn-ver-matriz');
-          if (btnMatriz) {
-            btnMatriz.classList.toggle('has-doc', Boolean(matrizCache && matrizCache.dataUrl));
-            btnMatriz.title = (matrizCache && matrizCache.nombre)
-              ? `Matriz de Programación vigente: ${matrizCache.nombre}`
-              : 'Visualizar o descargar Matriz de Programación vigente';
-          }
-          if (document.getElementById('matriz-modal').style.display === 'flex') {
-            renderizarVisorMatriz();
-          }
-        });
-      }
-
       agendaRef.on('value', (snapshot) => {
-        eventosCache = snapshot.val() || {};
+        diagnostico.agenda++; eventosCache = snapshot.val() || {};
         busquedaAgendaLista = true;
         conteoPorFecha = {};
         minutosPorFecha = {};
@@ -4428,9 +4385,7 @@
 
         recalcularCargaPonderada();
         if (esUsuarioAdmin && document.getElementById('tab-overload').classList.contains('active')) renderSobrecarga();
-        metaCargaRef.once('value', (snap) => {
-          if (!snap.val()) actualizarEtiquetaUltimaCarga(null);
-        });
+        if (!ultimaMetaCarga) actualizarEtiquetaUltimaCarga(null);
 
         if (!calendar || operacionMasivaEnCurso) return;
 
@@ -4638,6 +4593,7 @@
 
     function autoseleccionarColorModal() {
       if (document.getElementById('ev-kind').value === 'bloqueo_jefatura') return;
+      renderReferencia();
       const tipo = document.getElementById('ev-tipo').value;
       document.getElementById('ev-color').value = inferirColorAudiencia(tipo);
     }
@@ -4662,7 +4618,7 @@
       document.getElementById('ev-audit').textContent = '';
       document.getElementById('btn-delete').style.display = 'none';
       verificarCruceBloqueoJefatura();
-      document.getElementById('event-modal').style.display = 'flex';
+      document.getElementById('event-modal').style.display = 'flex'; renderReferencia();
     }
 
     function abrirModalEditar(id) {
@@ -4692,7 +4648,7 @@
 
       document.getElementById('btn-delete').style.display = 'inline-block';
       verificarCruceBloqueoJefatura();
-      document.getElementById('event-modal').style.display = 'flex';
+      document.getElementById('event-modal').style.display = 'flex'; renderReferencia();
     }
 
     function cerrarModal() {
@@ -6405,180 +6361,6 @@
     // =========================================================================
     // 15. VISOR Y GESTIÓN DE PDF MATRIZ DE PROGRAMACIÓN (ADMIN + TODOS)
     // =========================================================================
-    function abrirModalMatriz() {
-      const adminBox = document.getElementById('matriz-admin-upload');
-      if (adminBox) {
-        adminBox.style.display = esUsuarioAdmin ? 'block' : 'none';
-      }
-      const statusEl = document.getElementById('matriz-upload-status');
-      if (statusEl) statusEl.style.display = 'none';
-
-      renderizarVisorMatriz();
-      document.getElementById('matriz-modal').style.display = 'flex';
-    }
-
-    function cerrarModalMatriz() {
-      document.getElementById('matriz-modal').style.display = 'none';
-    }
-
-    function base64DataUrlToBlobUrl(dataUrl) {
-      const parts = String(dataUrl || "").split(',');
-      if (parts.length < 2) return null;
-      const byteString = atob(parts[1]);
-      const ab = new ArrayBuffer(byteString.length);
-      const ia = new Uint8Array(ab);
-      for (let i = 0; i < byteString.length; i++) {
-        ia[i] = byteString.charCodeAt(i);
-      }
-      const blob = new Blob([ab], { type: 'application/pdf' });
-      return URL.createObjectURL(blob);
-    }
-
-    function renderizarVisorMatriz() {
-      const metaEl = document.getElementById('matriz-meta-info');
-      const viewer = document.getElementById('matriz-viewer-container');
-      const btnTab = document.getElementById('btn-matriz-tab');
-      const btnDl = document.getElementById('btn-matriz-download');
-      const btnDel = document.getElementById('btn-matriz-delete');
-
-      if (matrizBlobUrlActual) {
-        URL.revokeObjectURL(matrizBlobUrlActual);
-        matrizBlobUrlActual = null;
-      }
-
-      if (!matrizCache || !matrizCache.dataUrl) {
-        metaEl.textContent = "Estado: Aún no se ha cargado el documento PDF de la Matriz de Programación.";
-        viewer.innerHTML = `<span style="color:var(--theme-9aa0a6); font-size:0.88rem; padding:1rem; text-align:center;">
-          Aún no se ha publicado el documento PDF de la Matriz de Programación.${esUsuarioAdmin ? ' Utilice el botón superior «Subir / Actualizar PDF» para publicarlo.' : ''}
-        </span>`;
-        btnTab.style.display = 'none';
-        btnDl.style.display = 'none';
-        if (btnDel) btnDel.style.display = 'none';
-        return;
-      }
-
-      const fechaUpd = matrizCache.actualizadoEn
-        ? new Date(matrizCache.actualizadoEn).toLocaleString('es-CL')
-        : '-';
-      metaEl.innerHTML = `Documento vigente: <strong style="color:var(--theme-e3e3e3);">${matrizCache.nombre || 'Matriz_Programacion.pdf'}</strong> (${matrizCache.tamanoKB || '?'} KB) — Publicado por <strong>${matrizCache.actualizadoPor || 'Administrador'}</strong> el ${fechaUpd}`;
-
-      try {
-        matrizBlobUrlActual = base64DataUrlToBlobUrl(matrizCache.dataUrl);
-      } catch (err) {
-        console.error("Error decodificando PDF:", err);
-        matrizBlobUrlActual = null;
-      }
-
-      if (matrizBlobUrlActual) {
-        viewer.innerHTML = `<iframe src="${matrizBlobUrlActual}#toolbar=1&navpanes=0" style="width:100%; height:100%; border:none;" title="Matriz de Programación PDF"></iframe>`;
-        btnTab.style.display = 'inline-flex';
-        btnDl.style.display = 'inline-flex';
-      } else {
-        viewer.innerHTML = `<span style="color:var(--theme-f28b82); font-size:0.86rem; padding:1rem;">No se pudo renderizar la vista previa en este navegador. Intente descargar el archivo.</span>`;
-        btnTab.style.display = 'none';
-        btnDl.style.display = 'none';
-      }
-
-      if (btnDel) {
-        btnDel.style.display = esUsuarioAdmin ? 'inline-flex' : 'none';
-      }
-    }
-
-    function subirPdfMatrizFirebase(e) {
-      const file = e.target.files[0];
-      e.target.value = '';
-      if (!file) return;
-
-      if (!esUsuarioAdmin) {
-        alert("Acceso denegado: Solo usuarios con rol de Administrador pueden subir o actualizar la Matriz de Programación.");
-        return;
-      }
-
-      if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-        alert("Formato inválido: Seleccione únicamente un documento PDF (.pdf).");
-        return;
-      }
-
-      if (file.size > 4.5 * 1024 * 1024) {
-        alert("El archivo PDF supera los 4,5 MB recomendados para sincronización directa en Firebase. Comprima el PDF antes de subirlo.");
-        return;
-      }
-
-      const statusEl = document.getElementById('matriz-upload-status');
-      statusEl.style.color = '#8ab4f8';
-      statusEl.textContent = `Subiendo y publicando "${file.name}" (${Math.round(file.size / 1024)} KB)...`;
-      statusEl.style.display = 'block';
-
-      const reader = new FileReader();
-      reader.onload = async function(evt) {
-        try {
-          await matrizRef.set({
-            nombre: file.name,
-            tamanoKB: Math.round(file.size / 1024),
-            dataUrl: evt.target.result,
-            actualizadoPor: currentUser.email,
-            actualizadoEn: new Date().toISOString()
-          });
-
-          registrarLogAuditoria(
-            "EDICION",
-            "MATRIZ_PDF",
-            fechaLocalISO(new Date()),
-            "-",
-            `Publicado/actualizado documento PDF Matriz de Programación: "${file.name}" (${Math.round(file.size / 1024)} KB).`
-          );
-
-          statusEl.style.color = '#81c995';
-          statusEl.textContent = `✔ Documento "${file.name}" publicado correctamente y disponible para todos los usuarios.`;
-        } catch (err) {
-          console.error("Error subiendo PDF Matriz:", err);
-          statusEl.style.color = '#f28b82';
-          statusEl.textContent = `✖ Error al guardar en Firebase: ${err && err.message ? err.message : String(err)}. Verifique las reglas de escritura del nodo agenda_config/matriz_programacion.`;
-        }
-      };
-      reader.readAsDataURL(file);
-    }
-
-    async function eliminarPdfMatrizFirebase() {
-      if (!esUsuarioAdmin || !matrizRef) return;
-      if (!confirm("¿Confirma eliminar el documento PDF vigente de la Matriz de Programación?")) return;
-
-      const nombreAnt = (matrizCache && matrizCache.nombre) || "Matriz_Programacion.pdf";
-      await matrizRef.remove();
-      registrarLogAuditoria(
-        "ELIMINACION",
-        "MATRIZ_PDF",
-        fechaLocalISO(new Date()),
-        "-",
-        `Eliminado documento PDF Matriz de Programación: "${nombreAnt}".`
-      );
-      const statusEl = document.getElementById('matriz-upload-status');
-      if (statusEl) {
-        statusEl.style.color = '#fdd663';
-        statusEl.textContent = "Documento eliminado.";
-        statusEl.style.display = 'block';
-      }
-    }
-
-    function abrirMatrizNuevaPestana() {
-      if (matrizBlobUrlActual) {
-        window.open(matrizBlobUrlActual, '_blank');
-      }
-    }
-
-    function descargarPdfMatriz() {
-      if (!matrizBlobUrlActual || !matrizCache) return;
-      const a = document.createElement('a');
-      a.href = matrizBlobUrlActual;
-      a.download = matrizCache.nombre || 'Matriz_Programacion_JG_Illapel.pdf';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    }
-
-    // =========================================================================
-    // 16. MOTOR PREDICTIVO PAT 2027 (ANEXO N.° 3) EN MEMORIA (eventosCache)
-    // =========================================================================
     function obtenerBloquesPat2027Default() {
       return [
         { id: "B1", nombre: "Bloque 1", inicio: "08:45", fin: "09:15", citacion: "08:45", intervalos15: 2, cuposMax: 6, activo: true, esExtendido1215: false },
@@ -7483,6 +7265,7 @@
       const diasPlazoManual = Number(document.getElementById('pred-dias-plazo').value) || 15;
       const esUrgencia = false;
 
+      renderReferencia();
       const jos = esReglaJos(regla);
       document.getElementById('pred-extra-label').textContent = jos ? 'N.º testigos' : 'Testigos/Imp. (+)';
       document.getElementById('pred-duracion-override').readOnly = jos;
@@ -7743,7 +7526,7 @@
     // ADMINISTRADOR DE REGLAS DINÁMICAS (SUBPANEL 5 EN AUDITORÍA - SOLO ADMIN)
     // -------------------------------------------------------------------------
     function renderizarPanelCriteriosAdmin() {
-      const cfg = obtenerCriteriosActivos();
+      const cfg = criteriosEdicion();
       const elB15Ini = document.getElementById('cfg-pred-b15-ini');
       if (!elB15Ini) return;
 
@@ -7825,7 +7608,7 @@
 
     function agregarExcepcionAdminPredictiva() {
       if (!esUsuarioAdmin) return;
-      const cfg = obtenerCriteriosActivos();
+      const cfg = criteriosEdicion();
       const nombre = document.getElementById('cfg-exc-nombre').value.trim();
       if (!nombre) {
         alert("Ingrese una descripción para la regla de excepción.");
@@ -7848,7 +7631,7 @@
 
     function eliminarExcepcionAdminPredictiva(idx) {
       if (!esUsuarioAdmin) return;
-      const cfg = obtenerCriteriosActivos();
+      const cfg = criteriosEdicion();
       if (Array.isArray(cfg.excepcionesAdmin)) {
         cfg.excepcionesAdmin.splice(idx, 1);
         renderizarPanelCriteriosAdmin();
@@ -7873,7 +7656,7 @@
     }
 
     function editarReglaPredictiva(idx) {
-      const cfg = obtenerCriteriosActivos();
+      const cfg = criteriosEdicion();
       const r = cfg.reglas[idx];
       if (!r) return;
       document.getElementById('cfg-rule-id').value = r.id;
@@ -7894,7 +7677,7 @@
 
     function guardarReglaIndividualPredictiva() {
       if (!esUsuarioAdmin) return;
-      const cfg = obtenerCriteriosActivos();
+      const cfg = criteriosEdicion();
       const idExist = document.getElementById('cfg-rule-id').value.trim();
       const nombre = document.getElementById('cfg-rule-nombre').value.trim();
       if (!nombre) {
@@ -7930,6 +7713,7 @@
         bloqueoTematico: document.getElementById('cfg-rule-bloqueo-tematico').value || "ninguno"
       };
 
+      if(nuevaRegla.diasMin>nuevaRegla.diasMax || nuevaRegla.duracionP90<nuevaRegla.duracionP75){alert("Revise los plazos y duraciones: máximo no puede ser inferior al mínimo.");return;}
       const idx = cfg.reglas.findIndex(r => r.id === nuevaRegla.id);
       if (idx >= 0) cfg.reglas[idx] = nuevaRegla;
       else cfg.reglas.push(nuevaRegla);
@@ -7945,7 +7729,7 @@
 
     function eliminarReglaPredictiva(idx) {
       if (!esUsuarioAdmin) return;
-      const cfg = obtenerCriteriosActivos();
+      const cfg = criteriosEdicion();
       if (cfg.reglas.length <= 1) {
         alert("Debe mantener al menos una tipología configurada.");
         return;
@@ -7960,7 +7744,7 @@
     function restaurarCriteriosPredictivosDefault() {
       if (!esUsuarioAdmin) return;
       if (!confirm("¿Restaurar todos los parámetros, bloques 1–6 y tipologías a la Matriz Operativa PAT 2027 Oficial?")) return;
-      criteriosPredictivosCache = obtenerCriteriosPredictivosDefault();
+      const historicoCarga=obtenerCriteriosActivos().historicoCarga||{}; criteriosEdicion(); borradorCriterios = {...obtenerCriteriosPredictivosDefault(),historicoCarga};
       renderizarPanelCriteriosAdmin();
     }
 
@@ -7970,7 +7754,7 @@
         return;
       }
 
-      const cfg = obtenerCriteriosActivos();
+      const cfg = criteriosEdicion();
       const bloquesParsed = document.getElementById('cfg-pred-bloques').value
         .split(",")
         .map(s => Number(s.trim()))
@@ -8019,7 +7803,7 @@
 
       const st = document.getElementById('cfg-predict-status');
       try {
-        await criteriosPredictivosRef.update(payload);
+        const resultado=await criteriosPredictivosRef.transaction(raw=>{if(!esUsuarioAdmin||!currentUser)return; const previo=raw||{}; if(firmaOperativa(normalizarCriteriosPredictivos(raw))!==firmaCriterios)return; return {...previo,...payload,ultimaRevision:{fecha:payload.actualizadoEn,usuario:payload.actualizadoPor,anterior:{reglas:previo.reglas||[],bloquesPat:previo.bloquesPat||[],horizonteSinPlazoDias:previo.horizonteSinPlazoDias||120}}};},undefined,false); if(!resultado.committed)throw Error("Los criterios cambiaron; cierre y vuelva a abrir auditoría antes de editar."); borradorCriterios=null; firmaCriterios=null;
         registrarLogAuditoria(
           "EDICION",
           "MATRIZ_PAT_2027",
@@ -8198,7 +7982,7 @@
         const record={t,code,v,f};
         if(block){if(seen.has(block)){duplicates++;if(JSON.stringify(seen.get(block))!==JSON.stringify(record))conflicts.add(block);continue;}seen.set(block,record);}else add(record);
       }
-      function add(r){const key=r.code+'|'+histKey(r.t);if(!groups.has(key))groups.set(key,{name:r.t,code:r.code,key:histKey(r.t),values:[]});groups.get(key).values.push(r.v);}
+      function add(r){const key=r.code+'|'+histKey(r.t);if(!groups.has(key))groups.set(key,{name:r.t,code:r.code,key:histKey(r.t),values:[],desde:r.f,hasta:r.f});const g=groups.get(key);g.values.push(r.v);if(r.f<g.desde)g.desde=r.f;if(r.f>g.hasta)g.hasta=r.f;}
       for(const [block,r] of seen)if(!conflicts.has(block))add(r);
       return {format,header:ix+1,groups:[...groups.values()],invalid,outside,excluded,duplicates,conflicts:conflicts.size,total};
     }
@@ -8214,10 +7998,10 @@
         let parsed, sheet;for(const name of wb.SheetNames){parsed=histParse(XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:'',blankrows:true}),year);if(parsed){sheet=name;break;}}
         if(!parsed)throw Error('No se encontraron encabezados UNIJUD ni del formato simplificado.');
         const cfg=obtenerCriteriosActivos(),rules=cfg.reglas,old=cfg.historicoCarga||{},pool=new Map();
-        const results=parsed.groups.map(g=>{const r=histMatch(g.name,rules),n=g.values.length; if(r){if(!pool.has(r.id))pool.set(r.id,[]);pool.get(r.id).push(...g.values);}return {name:g.name,code:g.code,key:g.key,n,p:histPercentile(g.values,.75),q:histPercentile(g.values,.90),rule:r?.id||'',ruleName:r?.nombre||'Sin regla PAT inequívoca'};});
-        const pooled=[...pool].map(([id,a])=>({id,n:a.length,p:histPercentile(a,.75),q:histPercentile(a,.90)}));
+        const results=parsed.groups.map(g=>{const r=histMatch(g.name,rules),n=g.values.length; if(r){if(!pool.has(r.id))pool.set(r.id,[]);pool.get(r.id).push(...g.values);}return {name:g.name,code:g.code,key:g.key,n,...estadisticasExtra(g.values),desde:g.desde,hasta:g.hasta,p:histPercentile(g.values,.75),q:histPercentile(g.values,.90),rule:r?.id||'',ruleName:r?.nombre||'Sin regla PAT inequívoca'};});
+        const pooled=[...pool].map(([id,a])=>({id,n:a.length,...estadisticasExtra(a),p:histPercentile(a,.75),q:histPercentile(a,.90)}));
         histPreview={results,pooled,year,min,user,file:file.name,format:parsed.format,signature:JSON.stringify({rules,old})};
-        const body=document.getElementById('hist-body');for(const r of results){const tr=body.insertRow(),prev=Object.values(old.tipos||{}).find(x=>x.code===r.code&&x.key===r.key);for(const v of [r.name+' ['+(r.code||'sin código')+'] — '+r.ruleName,r.n,prev?.p??'—',prev?.q??'—',r.p,r.q,r.n>=min?'Actualizar':'Conservar'])tr.insertCell().textContent=v;}
+        const body=document.getElementById('hist-body');for(const r of results){const tr=body.insertRow(),prev=Object.values(old.tipos||{}).find(x=>x.code===r.code&&x.key===r.key);for(const v of [r.name+' ['+(r.code||'sin código')+'] — '+r.ruleName,r.n,prev?.p??'—',prev?.q??'—',r.mean,r.p50,r.p,r.q,r.n>=min?'Actualizar':'Conservar'])tr.insertCell().textContent=v;}
         status.textContent=`${parsed.format} | Hoja ${sheet}, encabezado fila ${parsed.header}. Registros: ${parsed.total}; válidos: ${results.reduce((s,r)=>s+r.n,0)}; excluidos por estado: ${parsed.excluded}; inválidos: ${parsed.invalid}; fuera del año: ${parsed.outside}; duplicados: ${parsed.duplicates}; bloques conflictivos excluidos: ${parsed.conflicts}. Tipologías: ${results.length}; aptas: ${results.filter(r=>r.n>=min).length}. Reglas agrupadas aptas: ${pooled.filter(r=>r.n>=min).length}.`;
         document.getElementById('hist-publish').disabled=!results.some(r=>r.n>=min)&&!pooled.some(r=>r.n>=min);
       }catch(e){status.textContent=e.message;}finally{histBusy=false;document.getElementById('hist-analyze').disabled=false;}
@@ -8241,6 +8025,20 @@
         histPreview=null;status.textContent='Percentiles publicados. Se actualizarán los indicadores y reportes; las reglas operativas permanecen intactas.';
       }catch(e){status.textContent=e.message;histPreview=null;}finally{histBusy=false;}
     }
+
+    let consultaAuditoria=null, ultimaMetaCarga=null, borradorCriterios=null, firmaCriterios=null;
+    function criteriosEdicion(){if(!borradorCriterios){const cfg=obtenerCriteriosActivos();borradorCriterios=JSON.parse(JSON.stringify(cfg));firmaCriterios=firmaOperativa(cfg);}return borradorCriterios;}
+    function firmaOperativa(cfg){const {historicoCarga,...rest}=cfg;return JSON.stringify(rest);}
+    const diagnostico={agenda:0,criterios:0,meta:0,audit:0,escrituras:0};
+    function detenerAuditoria(){if(consultaAuditoria){consultaAuditoria.off();consultaAuditoria=null;}auditLogsCache=[];}
+    function desconectarDatos(){detenerAuditoria();for(const r of [agendaRef,metaCargaRef,criteriosPredictivosRef,adminRolesRef,gcalConfigRef])if(r)r.off();ultimaMetaCarga=null;for(const k of Object.keys(diagnostico))diagnostico[k]=0;}
+    function limpiarTipoVisual(t){return String(t||'').trim().replace(/^(?:audiencia\s+(?:de\s+)?)+/i,'').trim()||String(t||'');}
+    function estadisticasExtra(a){const round=n=>Math.round(n*100)/100;return {mean:round(a.reduce((x,y)=>x+y,0)/a.length),p50:histPercentile(a,.5),min:round(a.reduce((x,y)=>Math.min(x,y),Infinity)),max:round(a.reduce((x,y)=>Math.max(x,y),-Infinity))};}
+    function formatoEst(v){return typeof v==='number'&&Number.isFinite(v)?v.toLocaleString('es-CL',{maximumFractionDigits:2}):'—';}
+    function abrirTiempos(){if(!currentUser)return;document.getElementById('tiempos-modal').style.display='flex';renderTiempos();}
+    function renderTiempos(){const h=obtenerCriteriosActivos().historicoCarga||{},f=normTxt(document.getElementById('tiempos-filtro').value),body=document.getElementById('tiempos-body');body.replaceChildren();const entries=Object.values(h.tipos||{}).filter(x=>normTxt(x.name).includes(f)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'es'));for(const x of entries){const tr=body.insertRow();for(const v of [limpiarTipoVisual(x.name),formatoEst(x.mean),formatoEst(x.p50),formatoEst(x.p),formatoEst(x.q),x.n??'—', [x.desde&&x.hasta?x.desde+' a '+x.hasta:x.anio,x.actualizadoEn?.slice(0,10)].filter(Boolean).join(' / ')])tr.insertCell().textContent=v;}document.getElementById('tiempos-status').textContent=entries.length+' tipologías publicadas. — indica dato no disponible; reprocesar histórico para incorporar promedio y mediana.';}
+    function renderReferencia(){const cfg=obtenerCriteriosActivos(),tipo=document.getElementById('ev-tipo')?.value,rule=cfg.reglas.find(r=>r.id===document.getElementById('pred-tipo-select')?.value);for(const [id,x] of [['ev-referencia',tipo?histCarga({tipo},cfg):null],['pred-referencia',rule?(cfg.historicoCarga?.reglas||{})[rule.id]:null]]){const el=document.getElementById(id);if(el)el.textContent=x?'Referencia histórica: promedio '+formatoEst(x.mean)+' min | P75 '+formatoEst(x.p)+' | P90 '+formatoEst(x.q)+' | N='+x.n+' (orientativo)':'Sin referencia histórica publicada para esta selección.';}}
+    function renderDiagnostico(){if(!esUsuarioAdmin)return;const bytes=x=>new TextEncoder().encode(JSON.stringify(x||{})).length;document.getElementById('diagnostico-text').textContent=['Agenda en memoria: '+bytes(eventosCache).toLocaleString('es-CL')+' bytes','Audiencias en memoria: '+Object.keys(eventosCache).length,'Configuración en memoria: '+bytes(criteriosPredictivosCache).toLocaleString('es-CL')+' bytes','Notificaciones agenda: '+diagnostico.agenda,'Notificaciones criterios: '+diagnostico.criterios,'Notificaciones metadata: '+diagnostico.meta,'Notificaciones auditoría: '+diagnostico.audit,'Registros de auditoría solicitados: '+diagnostico.escrituras,'Suscripción auditoría: '+(consultaAuditoria?'activa':'inactiva')].join('\n');}
 </script>
 </body>
 </html>
