@@ -1690,7 +1690,7 @@
 :root:not([data-theme="institutional"]) .pj-form-section {display:none;}
 @media(prefers-reduced-motion:reduce) { :root[data-theme="institutional"] *, :root[data-theme="institutional"] *::before {transition:none!important;} }
 
- .pat-linea{position:absolute;left:0;right:0;top:0;border-top:2px solid var(--gcal-accent);pointer-events:none;opacity:.75}.fc-timegrid-slot-lane{position:relative}.pat-etiqueta{display:block;font-size:10px;line-height:12px;font-weight:700;white-space:nowrap;padding:1px 3px;border-radius:3px;text-align:center;color:white;background:#227449}.pat-etiqueta[data-estado=full]{background:#956613}.pat-etiqueta[data-estado=over]{background:#a92e35}.fc-timegrid-slot-label{min-width:65px}.predict-slot-card{gap:.5rem;padding:.55rem .7rem}.pred-compact{font-size:.8rem;line-height:1.35}
+ .pred-acciones{display:flex;gap:.35rem;flex-wrap:wrap;justify-content:flex-end}.pred-acciones .btn{white-space:nowrap}#volver-predictivo{position:fixed;bottom:20px;right:20px;z-index:999;box-shadow:0 3px 12px #0005} .pat-linea{position:absolute;left:0;right:0;top:0;border-top:2px solid var(--gcal-accent);pointer-events:none;opacity:.75}.fc-timegrid-slot-lane{position:relative}.pat-etiqueta{display:block;font-size:10px;line-height:12px;font-weight:700;white-space:nowrap;padding:1px 3px;border-radius:3px;text-align:center;color:white;background:#227449}.pat-etiqueta[data-estado=full]{background:#956613}.pat-etiqueta[data-estado=over]{background:#a92e35}.fc-timegrid-slot-label{min-width:65px}.predict-slot-card{gap:.5rem;padding:.55rem .7rem}.pred-compact{font-size:.8rem;line-height:1.35}
 </style>
 </head>
 <body>
@@ -2153,13 +2153,6 @@
           <input type="number" id="pred-duracion-override" min="5" max="300" step="5" onchange="ejecutarBusquedaPredictiva()" />
         </div>
       </div>
-      <div style="margin-bottom:0.65rem; display:flex; gap:1rem; flex-wrap:wrap; align-items:center;">
-        <label style="font-size:0.79rem; color:var(--theme-e3e3e3); display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
-          <input type="checkbox" id="pred-ctrl-detencion" onchange="ejecutarBusquedaPredictiva()" />
-          Control de Detención Urgente (Regla Operativa N.° 3: sobreagendamiento por turno fuera de los 17 cupos)
-        </label>
-      </div>
-
       <div class="row-2" style="margin-bottom:0.75rem;">
         <div class="form-group" style="margin-bottom:0;">
           <label>RIT / Año (opcional, para agendar en 1 clic)</label>
@@ -2587,7 +2580,7 @@
       </div>
       <div id="tab-overload" class="admin-panel">
         <h4>Informe de jornadas con sobrecarga</h4>
-        <p class="meta-info">Referencias diarias: 17 audiencias y 255 minutos ponderados P75/P90. * Total parcial: tipologías sin correspondencia inequívoca. Se excluyen recesos y bloqueos de Jefatura. Informe del estado actual, no histórico de alertas.</p>
+        <p class="meta-info">Referencias diarias: 17 audiencias y 255 minutos ponderados P75/P90. * Total parcial: tipologías sin correspondencia inequívoca. Se excluyen recesos, controles de detención y bloqueos de Jefatura. Informe del estado actual, no histórico de alertas.</p>
         <div class="filter-bar">
           <div class="fg"><label for="over-from">Desde</label><input type="date" id="over-from" onchange="renderSobrecarga()"></div>
           <div class="fg"><label for="over-to">Hasta</label><input type="date" id="over-to" onchange="renderSobrecarga()"></div>
@@ -3760,6 +3753,7 @@
     function renderizarEventosCalendario() {
       if (!calendar) return;
       calendar.removeAllEvents();
+      pintarVistaPreviaPredictiva();
 
       // 1. Eventos predefinidos de Receso (Lunes a Jueves 10:45 a 11:00)
       generarEventosRecesoParaVista().forEach(evRec => {
@@ -4016,7 +4010,7 @@
           if (arg.view.type.startsWith('list')) {
             const dowCompletoRaw = arg.date.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
             const dowCompleto = dowCompletoRaw.charAt(0).toUpperCase() + dowCompletoRaw.slice(1);
-            const textoAudDia = total === 1 ? '1 audiencia' : `${total} audiencias`;
+            const textoAudDia = total === 1 ? '1 audiencia PAT' : `${total} audiencias PAT`;
             const alertaHtml = excedeLimite
               ? `<span class="day-overload-alert" data-day-overload="${iso}">⚠️ Sobrecarga de agenda: supera las 17 audiencias (${total})</span>`
               : `<span class="day-overload-alert" style="display:none;" data-day-overload="${iso}"></span>`;
@@ -4034,7 +4028,7 @@
           if (arg.view.type === 'timeGridDay') {
             const dowCompletoRaw = arg.date.toLocaleDateString('es-CL', { weekday: 'long' });
             const dowCompleto = dowCompletoRaw.charAt(0).toUpperCase() + dowCompletoRaw.slice(1);
-            const textoAudDia = total === 1 ? '1 audiencia' : `${total} audiencias`;
+            const textoAudDia = total === 1 ? '1 audiencia PAT' : `${total} audiencias PAT`;
             const alertaHtml = excedeLimite
               ? `<span class="day-overload-alert" data-day-overload="${iso}">⚠️ Sobrecarga de agenda: supera las 17 audiencias (${total})</span>`
               : `<span class="day-overload-alert" style="display:none;" data-day-overload="${iso}"></span>`;
@@ -4228,7 +4222,7 @@
       minutosPorFecha = {}; p75PorFecha = {}; sinMatrizPorFecha = {};
       const reglas = obtenerCriteriosActivos().reglas;
       for (const item of Object.values(eventosCache)) {
-        if (!item || !item.fecha || esBloqueoJefatura(item) || esRecesoPredefinido(item)) continue;
+        if (!item || !item.fecha || !cuentaCupo(item)) continue;
         const f = item.fecha, cfg = obtenerCriteriosActivos();
         const r = histCarga(item, cfg);
         const p = Number(r?.p), q = Number(r?.q);
@@ -4277,7 +4271,7 @@
       document.querySelectorAll('[data-day-count-prominent]').forEach((el) => {
         const iso = el.getAttribute('data-day-count-prominent');
         const total = conteoPorFecha[iso] || 0;
-        el.textContent = total === 1 ? '1 audiencia' : `${total} audiencias`;
+        el.textContent = total === 1 ? '1 audiencia PAT' : `${total} audiencias PAT`;
         el.classList.toggle('is-overload', total > 17);
       });
 
@@ -4379,7 +4373,7 @@
         minutosPorFecha = {};
 
         Object.values(eventosCache).forEach((item) => {
-          if (item && item.fecha && !esBloqueoJefatura(item) && !esRecesoPredefinido(item)) {
+          if (item && item.fecha && cuentaCupo(item)) {
             conteoPorFecha[item.fecha] = (conteoPorFecha[item.fecha] || 0) + 1;
 
           }
@@ -4672,7 +4666,7 @@
       const key=id || agendaRef.push().key;
       const snap=await agendaRef.once('value');
       const aviso=alertaCupos(snap.val(),payload,key);
-      if(aviso&&!confirm("Capacidad del bloque agotada: "+aviso+". ¿Forzar programación excepcional?"))return null;
+      if(aviso&&!confirm("Advertencia de programación: "+aviso+". ¿Forzar programación excepcional?"))return null;
       const cruces=crucesReservaJos(snap.val(),payload,key);
       const firma=firmaCrucesJos(cruces);
       if (cruces.length && !confirm("ADVERTENCIA: horario reservado para Juicio Oral Simplificado o incompatible con su reserva. No se debe programar dentro de este rango ya utilizado.\n"+cruces.map(([,e])=>`${e.tipo}: ${e.inicio}–${calcularFinEfectivo(e)}`).join("\n")+"\n\n¿Forzar programación excepcional?")) return null;
@@ -6839,7 +6833,7 @@
         return {disponible:false, motivo:"Duración JOS fuera de capacidad diaria"};
       const ocupados = [];
       for (const ev of eventos) {
-        if (esRecesoPredefinido(ev)) continue;
+        if (esRecesoPredefinido(ev)||esControlDetencion(ev.tipo)) continue;
         const ini = aMinutos(normalizarHoraExcel(ev.inicio) || ev.inicio);
         const fin = aMinutos(calcularFinEfectivo(ev));
         if (!Number.isFinite(ini) || !Number.isFinite(fin) || fin <= ini)
@@ -6850,7 +6844,7 @@
       const cruza = (a,b,c,d) => a < d && b > c;
       const fin=795;
       const ini=fin-minutos-(minutos>135?15:0);
-      if (ini>=525 && (!horarioSolicitado || (deMinutos(ini)===horarioSolicitado.inicio && horarioSolicitado.fin==="13:15")) && !ocupados.some(([a,b])=>cruza(ini,fin,a,b))) {
+      if (ini>=525 && bloques.some(b=>ini>=aMinutos(b.inicio)&&ini<aMinutos(b.fin)&&b.cuposDisponibles>0&&!b.bloqueadoTotal) && (!horarioSolicitado || (deMinutos(ini)===horarioSolicitado.inicio && horarioSolicitado.fin==="13:15")) && !ocupados.some(([a,b])=>cruza(ini,fin,a,b))) {
         return {...meta, disponible:true, fecha, inicio:deMinutos(ini), fin:"13:15", duracion:minutos,
           esJosEspecial:true, esJosRetrospectivo:true, recesoJos:fin-ini-minutos, usoP90:false, bloqueId:"JOS", bloqueNombre:"Jornada JOS", bloqueTramo:"08:45–13:15", notasBloque:[]};
       }
@@ -6890,7 +6884,13 @@
 
     // Evalúa un día completo según Matriz Operativa PAT 2027 (Anexo N.° 3) en memoria (eventosCache)
     function bloquesVigentes(){return obtenerCriteriosActivos().bloquesPat || obtenerBloquesPat2027Default();}
-    function cuentaCupo(ev){return ev && !esBloqueoJefatura(ev) && !esRecesoPredefinido(ev) && !/control de detencion|detencion/.test(normTxt(ev.tipo));}
+    const MAX_PAT_DIARIO=17;
+    function esControlDetencion(tipo){return /\bcontrol(?:es)? (?:de (?:la )?)?detencion\b|\bacd\b/.test(normTxt(tipo));}
+    function cuentaCupo(ev){return ev && !esBloqueoJefatura(ev) && !esRecesoPredefinido(ev) && !esControlDetencion(ev.tipo);}
+    function ocupacionPAT(fecha,datos=eventosCache,excluir=''){return Object.entries(datos||{}).filter(([k,e])=>k!==excluir&&cuentaCupo(e)&&e.fecha===fecha).length;}
+    function crucesJefatura(datos,p,id=''){return Object.entries(datos||{}).filter(([k,e])=>k!==id&&esBloqueoJefatura(e)&&e.fecha===p.fecha&&solapaJefatura(e,aMinutos(p.inicio),aMinutos(p.fin)));}
+    function solapaJefatura(e,ini,fin){const a=aMinutos(normalizarHoraExcel(e.inicio)||e.inicio),b=aMinutos(calcularFinEfectivo(e));return !Number.isFinite(a)||!Number.isFinite(b)||b<=a||ini<b&&fin>a;}
+
     function ocupacionBloque(fecha,b,datos=eventosCache,excluir=''){
       return Object.entries(datos||{}).filter(([k,e])=>k!==excluir && cuentaCupo(e) && e.fecha===fecha && aMinutos(e.inicio)>=aMinutos(b.inicio) && aMinutos(e.inicio)<aMinutos(b.fin));
     }
@@ -6905,9 +6905,9 @@
     function limiteTipo(regla,entradas){return entradas.filter(([,e])=>histMatch(e.tipo,obtenerCriteriosActivos().reglas)?.id===regla.id).length;}
     function alertaCupos(datos,p,id){
       if(!cuentaCupo(p))return '';
-      const b=bloquesVigentes().find(b=>aMinutos(p.inicio)>=aMinutos(b.inicio)&&aMinutos(p.inicio)<aMinutos(b.fin));if(!b)return '';
+      const n=ocupacionPAT(p.fecha,datos,id), avisos=[]; if(n>=MAX_PAT_DIARIO)avisos.push(`PAT diario: ${n}/${MAX_PAT_DIARIO}; con registro ${n+1}`); if(crucesJefatura(datos,p,id).length)avisos.push('Horario bloqueado por Jefatura'); const b=bloquesVigentes().find(b=>aMinutos(p.inicio)>=aMinutos(b.inicio)&&aMinutos(p.inicio)<aMinutos(b.fin));if(!b)return avisos.join(' | ');
       const es=ocupacionBloque(p.fecha,b,datos,id), max=maxBloque(p.fecha,b), r=histMatch(p.tipo,obtenerCriteriosActivos().reglas), lim=Number(r?.topeBloque)||0;
-      return [es.length>=max?`${b.id}: ${es.length}/${max} cupos utilizados`: '',lim&&r.bloquePat===b.id&&limiteTipo(r,es)>=lim?`Tope de tipología: ${lim}`:''].filter(Boolean).join(' | ');
+      return [...avisos,es.length>=max?`${b.id}: ${es.length}/${max} cupos utilizados`: '',lim&&r.bloquePat===b.id&&limiteTipo(r,es)>=lim?`Tope de tipología: ${lim}`:''].filter(Boolean).join(' | ');
     }
     function pintarBloquesDia(){
       document.querySelectorAll('.pat-linea,.pat-etiqueta').forEach(e=>e.remove());
@@ -6927,7 +6927,7 @@
       const dow = fechaObj.getDay(); // 0=Dom..6=Sáb
       // La programación predictiva ordinaria incluye los seis bloques PAT, de lunes a jueves.
       const esUrgencia = false;
-      if (regla.bloquePat === "URGENCIA" || opts.esControlDetencionUrgente) {
+      if (regla.bloquePat === "URGENCIA" || esControlDetencion(regla.nombre) || opts.esControlDetencionUrgente) {
         return { disponible: false, motivo: "Los controles de detención se gestionan por el flujo de urgencias" };
       }
 
@@ -6962,7 +6962,8 @@
       // Eventos del día desde eventosCache
       const eventosDia = Object.values(opts.eventos || eventosCache).filter(ev => ev && ev.fecha === isoDate);
       // Los bloqueos de Jefatura y los registros de receso no consumen cupos.
-      const audienciasDia = eventosDia.filter(ev => !esBloqueoJefatura(ev) && !esRecesoPredefinido(ev));
+      const audienciasDia = eventosDia.filter(cuentaCupo);
+      if(audienciasDia.length>=MAX_PAT_DIARIO)return {disponible:false,motivo:"Jornada PAT completa (17 audiencias ordinarias)"};
       const bloqueosJefDia = eventosDia.filter(esBloqueoJefatura);
 
       // Verificar tope diario por materia si existe
@@ -7040,8 +7041,7 @@
 
         // E. Audiencias agendadas en este bloque (excluyendo Controles de Detención de la cuota de 17 cupos)
         const audsEnBloque = audienciasDia.filter(ev => {
-          const tEv = normTxt(ev.tipo);
-          if (tEv.includes("control de detencion") || tEv.includes("detencion")) return false;
+          if (!cuentaCupo(ev)) return false;
           const evIniM = aMinutos(normalizarHoraExcel(ev.inicio) || ev.inicio);
           return evIniM >= bIniM && evIniM < bFinM;
         });
@@ -7056,7 +7056,7 @@
           cuposBase: cuposEfectivosMax,
           ocupados,
           cuposDisponibles,
-          bloqueadoTotal: cuposEfectivosMax === 0,
+          bloqueadoTotal: cuposEfectivosMax === 0 || bloqueosJefDia.some(e=>solapaJefatura(e,bIniM,bFinM)),
           notas
         };
       });
@@ -7083,7 +7083,7 @@
       if (esReglaJos(regla)) {
         if (excTope && audienciasDia.length >= Number(excTope.valor)) return {disponible:false,motivo:"Límite administrativo diario"};
         return evaluarEspacioJos(isoDate, duracionesReq.p75, eventosDia, bloquesEvaluados, {
-          diaSemana:fechaObj.toLocaleDateString('es-CL',{weekday:'long'}), esRpaDia, esUrgencia:false
+          diaSemana:fechaObj.toLocaleDateString('es-CL',{weekday:'long'}), esRpaDia, esUrgencia:false,totalAudienciasDia:audienciasDia.length
         }, opts.horarioSolicitado);
       }
       // Seleccionar el bloque objetivo PAT 2027 según la tipología
@@ -7107,7 +7107,7 @@
       const limite=Number(regla.topeBloque)||0;
       if(limite && limiteTipo(regla,ocupacionBloque(isoDate,targetBlq,opts.eventos||eventosCache))>=limite)return {disponible:false,motivo:'Tope por tipología alcanzado'};
       if(excTope && audienciasDia.filter(cuentaCupo).length>=Number(excTope.valor))return {disponible:false,motivo:'Límite administrativo diario'};
-      if (!esUrgencia && targetBlq.cuposDisponibles <= 0) {
+      if (!esUrgencia && (targetBlq.bloqueadoTotal || targetBlq.cuposDisponibles <= 0)) {
         return {
           disponible: false,
           motivo: `Sin cupos en ${targetBlq.nombre} (${targetBlq.inicio}–${targetBlq.fin}) — ${targetBlq.ocupados}/${targetBlq.cuposBase}`
@@ -7235,7 +7235,7 @@
       };
 
       const porBloque = {};
-      cfg.reglas.filter(r => ["B1", "B2", "B3", "B4", "B5", "B6"].includes(r.bloquePat)).forEach(r => {
+      cfg.reglas.filter(r => !esControlDetencion(r.nombre) && ["B1", "B2", "B3", "B4", "B5", "B6"].includes(r.bloquePat)).forEach(r => {
         const key = r.bloquePat;
         if (!porBloque[key]) porBloque[key] = [];
         porBloque[key].push(r);
@@ -7249,14 +7249,15 @@
 
       const manual=document.createElement('optgroup');manual.label='Sin bloque predefinido / registro manual';
       const nombres=new Set([...Object.values(cfg.historicoCarga?.tipos||{}).map(x=>x.name),...Array.from(document.querySelectorAll('#tipos-sugeridos option')).map(x=>x.value),...cfg.reglas.filter(r=>!/^B[1-6]$/.test(r.bloquePat)).map(r=>r.nombre),...Object.values(eventosCache).filter(cuentaCupo).map(e=>e.tipo)].filter(Boolean));
-      for(const nombre of [...nombres].sort((a,b)=>a.localeCompare(b,'es'))){const r=histMatch(nombre,cfg.reglas);if(r&&/^B[1-6]$/.test(r.bloquePat))continue;const o=document.createElement('option');o.value='manual:'+nombre;o.textContent=nombre;manual.append(o);}
+      for(const nombre of [...nombres].sort((a,b)=>a.localeCompare(b,'es'))){if(esControlDetencion(nombre))continue;const r=histMatch(nombre,cfg.reglas);if(r&&/^B[1-6]$/.test(r.bloquePat))continue;const o=document.createElement('option');o.value='manual:'+nombre;o.textContent=nombre;manual.append(o);}
       const otro=document.createElement('option');otro.value='manual:';otro.textContent='Otra tipología (registro manual)';manual.append(otro);sel.append(manual);
       if (prev && Array.from(sel.options).some(o=>o.value===prev)) {
         sel.value = prev;
-      }
+      } else if(prev){sel.value="manual:";}
     }
 
     function abrirModalPredictivo(tipoPreseleccionado = "") {
+      if(vistaPreviaPredictiva){limpiarVistaPreviaPredictiva();document.getElementById('predict-modal').style.display='flex';poblarSelectorTiposPredictivo(true);ejecutarBusquedaPredictiva();return;}
       poblarSelectorTiposPredictivo(false);
       const baseInput = document.getElementById('pred-fecha-base');
       if (!baseInput.value) {
@@ -7286,7 +7287,7 @@
       limiteResultadosPredictivos=5;
       const cfg = obtenerCriteriosActivos();
       const selId = document.getElementById('pred-tipo-select').value;
-      const regla = cfg.reglas.find(r => r.id === selId) || cfg.reglas[0];
+      const regla = cfg.reglas.find(r => r.id === selId);
       const durInput = document.getElementById('pred-duracion-override');
       if (regla && durInput) {
         durInput.value = regla.duracionP75 || 15;
@@ -7303,9 +7304,9 @@
     function ejecutarBusquedaPredictiva() {
       const cfg = obtenerCriteriosActivos();
       const selId = document.getElementById('pred-tipo-select').value;
-      const regla = cfg.reglas.find(r => r.id === selId) || cfg.reglas[0];
+      const regla = cfg.reglas.find(r => r.id === selId);
       const contManual=document.getElementById('pred-resultados-container');
-      if(selId.startsWith('manual:')||!regla||!/^B[1-6]$/.test(regla.bloquePat)){
+      if(selId.startsWith('manual:')||!regla||esControlDetencion(regla.nombre)||!/^B[1-6]$/.test(regla.bloquePat)){
         const tipo=selId.startsWith('manual:')?selId.slice(7):regla?.nombre||'', h=histCarga({tipo},cfg);
         document.getElementById('pred-regla-resumen').textContent='Sin bloque predictivo predefinido. Utilice el registro manual.';
         document.getElementById('pred-referencia').textContent=h?`Promedio ${formatoEst(h.mean)} min · P75 ${formatoEst(h.p)} · P90 ${formatoEst(h.q)} (orientativo)`:'Sin referencia histórica disponible.';
@@ -7359,14 +7360,19 @@
         return;
       }
 
-      cont.innerHTML = resultados.slice(0,limiteResultadosPredictivos).map((slot,idx)=>`<div class="predict-slot-card"><div class="pred-compact"><strong>${formatearFechaCL(slot.fecha)} · ${slot.inicio}–${slot.fin}</strong><br>${slot.esJosEspecial?'Reserva JOS · '+slot.duracion+' min efectivos':slot.bloqueId+' · '+slot.cuposBloqueDisp+'/'+slot.cuposBloqueMax+' cupos libres'}${slot.usoP90?' · P90':''}${slot.esRpaDia?' · Día RPA':''}</div><button type="button" class="btn btn-success" data-agendar="${idx}">Agendar en 1 clic</button></div>`).join('');
+      cont.innerHTML = resultados.slice(0,limiteResultadosPredictivos).map((slot,idx)=>`<div class="predict-slot-card"><div class="pred-compact"><strong>${formatearFechaCL(slot.fecha)} · ${slot.inicio}–${slot.fin}</strong><br>${slot.esJosEspecial?'Reserva JOS · '+slot.duracion+' min efectivos':slot.bloqueId+' · '+slot.cuposBloqueDisp+'/'+slot.cuposBloqueMax+' cupos libres'} · PAT: ${slot.totalAudienciasDia}/17${slot.usoP90?' · P90':''}${slot.esRpaDia?' · Día RPA':''}</div><div class="pred-acciones"><button type="button" class="btn btn-outline" data-ir-dia="${idx}">Ir al día</button><button type="button" class="btn btn-success" data-agendar="${idx}">Agendar en 1 clic</button></div></div>`).join('');
       if(resultados.length>limiteResultadosPredictivos){const mas=document.createElement('button');mas.className='btn btn-outline';mas.textContent='Ver más fechas';mas.onclick=()=>{limiteResultadosPredictivos+=5;ejecutarBusquedaPredictiva();};cont.append(mas);}
+      cont.querySelectorAll("[data-ir-dia]").forEach(btn=>btn.onclick=()=>previsualizarDiaPredictivo(resultados[Number(btn.dataset.irDia)]));
       cont.querySelectorAll("[data-agendar]").forEach(btn => {
         const slot = resultados[Number(btn.dataset.agendar)];
         btn.addEventListener("click", () => agendarEnUnClicDesdePredictivo(slot.fecha, slot.inicio, slot.fin, regla.id, slot.esJosEspecial ? slot.duracion : null));
       });
     }
 
+    let vistaPreviaPredictiva=null;
+    function limpiarVistaPreviaPredictiva(){vistaPreviaPredictiva=null;document.getElementById('volver-predictivo')?.remove();calendar?.getEventById('__preview_pat__')?.remove();}
+    function pintarVistaPreviaPredictiva(){if(!calendar||!vistaPreviaPredictiva)return;const x=vistaPreviaPredictiva;calendar.getEventById('__preview_pat__')?.remove();calendar.addEvent({id:'__preview_pat__',start:x.fecha+'T'+x.inicio,end:x.fecha+'T'+x.fin,display:'background',backgroundColor:'#3da96a',editable:false});}
+    function previsualizarDiaPredictivo(slot){if(!calendar||!currentUser||agendamientoUnClicEnCurso)return;limpiarVistaPreviaPredictiva();vistaPreviaPredictiva=slot;cerrarModalPredictivo();const [y,m]=slot.fecha.split('-').map(Number);miniCalFechaBase=new Date(y,m-1,1);seleccionarVista('timeGridDay');seleccionarDiaDesdeMiniCal(slot.fecha);pintarVistaPreviaPredictiva();calendar.scrollToTime(slot.inicio+':00');const btn=document.createElement('button');btn.id='volver-predictivo';btn.className='btn btn-primary';btn.textContent='← Volver a sugerencias';btn.onclick=()=>{limpiarVistaPreviaPredictiva();if(!currentUser)return;document.getElementById('predict-modal').style.display='flex';poblarSelectorTiposPredictivo(true);ejecutarBusquedaPredictiva();};document.body.append(btn);}
     // Navegar al registro confirmado, incluso si la vista anterior era mensual.
     function enfocarAudienciaAgendada(fecha, inicio, id) {
       if (!calendar) return;
@@ -7936,7 +7942,7 @@
         doc.setFontSize(9);doc.setTextColor(45);doc.text('Azul: audiencias / Ámbar: P90 ponderado',margin,y);y+=7;
         const max=Math.max(1.5,...d.rows.map(r=>Math.max(r.n/17,r.m/CAPACIDAD_MINUTOS_DIARIA)));const bw=w-2*margin-65;
         d.rows.forEach(r=>{ensure(15);doc.setFontSize(9);doc.setTextColor(45);doc.text(formatearFechaCL(r.f),margin,y+5);const x=margin+28;doc.setFillColor(59,130,246);doc.rect(x,y,bw*r.n/17/max,4,'F');doc.setFillColor(217,119,6);doc.rect(x,y+5,bw*r.m/CAPACIDAD_MINUTOS_DIARIA/max,4,'F');doc.setDrawColor(40);doc.line(x+bw/max,y-1,x+bw/max,y+10);doc.text(`${(r.n/17*100).toFixed(0)}% / ${r.p.toFixed(0)}%`,x+bw+3,y+6);y+=13;});
-        ensure(36);doc.setFontSize(11);doc.setTextColor(35,59,89);doc.text('Conclusiones',margin,y+4);y+=10;doc.setFontSize(10);doc.setTextColor(45);const lines=doc.splitTextToSize(`Se identificaron ${d.k[0]} jornadas con alertas o datos incompletos, ${d.k[2]} con exceso P75 y ${d.k[3]} con exceso P90. Exceso acumulado: ${d.ea} audiencias y ${d.em} minutos P90. Se excluyen recesos y bloqueos de Jefatura. Percentiles históricos P75/P90 publicados desde UNIJUD o formato simplificado, sin usar horarios reservados. Tipologías sin historia aplicable o coincidencia inequívoca se excluyen de la suma y se indican como parciales. Las alertas son referenciales y no acreditan incumplimiento. Estado actual de la agenda, no historial ni duración efectiva.`,w-2*margin);doc.text(lines,margin,y);
+        ensure(36);doc.setFontSize(11);doc.setTextColor(35,59,89);doc.text('Conclusiones',margin,y+4);y+=10;doc.setFontSize(10);doc.setTextColor(45);const lines=doc.splitTextToSize(`Se identificaron ${d.k[0]} jornadas con alertas o datos incompletos, ${d.k[2]} con exceso P75 y ${d.k[3]} con exceso P90. Exceso acumulado: ${d.ea} audiencias y ${d.em} minutos P90. Se excluyen recesos, controles de detención y bloqueos de Jefatura. Percentiles históricos P75/P90 publicados desde UNIJUD o formato simplificado, sin usar horarios reservados. Tipologías sin historia aplicable o coincidencia inequívoca se excluyen de la suma y se indican como parciales. Las alertas son referenciales y no acreditan incumplimiento. Estado actual de la agenda, no historial ni duración efectiva.`,w-2*margin);doc.text(lines,margin,y);
         const pages=doc.getNumberOfPages();for(let i=1;i<=pages;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(100);doc.text('Agenda JG Illapel | Control de gestión interno',margin,h-8);doc.text(`${i} / ${pages}`,w-margin,h-8,{align:'right'});}
         doc.save(`Sobrecarga_PAT2027_${d.desde}_${d.hasta}.pdf`);
       } catch(e) {console.error(e);alert('No fue posible generar el PDF. Verifique la carga de las bibliotecas e intente nuevamente.');}
@@ -7959,6 +7965,7 @@
     }
     function histKey(t) { return normTxt(t).replace(/^audiencia\s+(?:de\s+)?/, '').replace(/\s+/g,' ').trim(); }
     function histCarga(item,cfg) {
+      if(esControlDetencion(item.tipo))return null;
       const h=cfg.historicoCarga||{}, entries=Object.values(h.tipos||{}), t=histKey(item.tipo);
       const code=String(item.COD_TIPAUDIENCIA||item.codigoTipoAudiencia||'');
       const matches=entries.filter(x=>code ? x.code===code : x.key===t);
@@ -8037,13 +8044,13 @@
     function firmaOperativa(cfg){const {historicoCarga,...rest}=cfg;return JSON.stringify(rest);}
     const diagnostico={agenda:0,criterios:0,meta:0,audit:0,escrituras:0};
     function detenerAuditoria(){if(consultaAuditoria){consultaAuditoria.off();consultaAuditoria=null;}auditLogsCache=[];}
-    function desconectarDatos(){detenerAuditoria();for(const r of [agendaRef,metaCargaRef,criteriosPredictivosRef,adminRolesRef,gcalConfigRef])if(r)r.off();ultimaMetaCarga=null;for(const k of Object.keys(diagnostico))diagnostico[k]=0;}
+    function desconectarDatos(){limpiarVistaPreviaPredictiva();detenerAuditoria();for(const r of [agendaRef,metaCargaRef,criteriosPredictivosRef,adminRolesRef,gcalConfigRef])if(r)r.off();ultimaMetaCarga=null;for(const k of Object.keys(diagnostico))diagnostico[k]=0;}
     function limpiarTipoVisual(t){return String(t||'').trim().replace(/^(?:audiencia\s+(?:de\s+)?)+/i,'').trim()||String(t||'');}
     function estadisticasExtra(a){const round=n=>Math.round(n*100)/100;return {mean:round(a.reduce((x,y)=>x+y,0)/a.length),p50:histPercentile(a,.5),min:round(a.reduce((x,y)=>Math.min(x,y),Infinity)),max:round(a.reduce((x,y)=>Math.max(x,y),-Infinity))};}
     function formatoEst(v){return typeof v==='number'&&Number.isFinite(v)?v.toLocaleString('es-CL',{maximumFractionDigits:2}):'—';}
     function abrirTiempos(){if(!currentUser)return;document.getElementById('tiempos-modal').style.display='flex';renderTiempos();}
-    function renderTiempos(){const h=obtenerCriteriosActivos().historicoCarga||{},f=normTxt(document.getElementById('tiempos-filtro').value),body=document.getElementById('tiempos-body');body.replaceChildren();const entries=Object.values(h.tipos||{}).filter(x=>normTxt(x.name).includes(f)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'es'));for(const x of entries){const tr=body.insertRow();for(const v of [limpiarTipoVisual(x.name),formatoEst(x.mean),formatoEst(x.p50),formatoEst(x.p),formatoEst(x.q),x.n??'—', [x.desde&&x.hasta?x.desde+' a '+x.hasta:x.anio,x.actualizadoEn?.slice(0,10)].filter(Boolean).join(' / ')])tr.insertCell().textContent=v;}document.getElementById('tiempos-status').textContent=entries.length+' tipologías publicadas. — indica dato no disponible; reprocesar histórico para incorporar promedio y mediana.';}
-    function renderReferencia(){const cfg=obtenerCriteriosActivos(),tipo=document.getElementById('ev-tipo')?.value,rule=cfg.reglas.find(r=>r.id===document.getElementById('pred-tipo-select')?.value);for(const [id,x] of [['ev-referencia',tipo?histCarga({tipo},cfg):null],['pred-referencia',rule?(cfg.historicoCarga?.reglas||{})[rule.id]:null]]){const el=document.getElementById(id);if(el)el.textContent=x?'Referencia histórica: promedio '+formatoEst(x.mean)+' min | P75 '+formatoEst(x.p)+' | P90 '+formatoEst(x.q)+' | N='+x.n+' (orientativo)':'Sin referencia histórica publicada para esta selección.';}}
+    function renderTiempos(){const h=obtenerCriteriosActivos().historicoCarga||{},f=normTxt(document.getElementById('tiempos-filtro').value),body=document.getElementById('tiempos-body');body.replaceChildren();const entries=Object.values(h.tipos||{}).filter(x=>!esControlDetencion(x.name)&&normTxt(x.name).includes(f)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'es'));for(const x of entries){const tr=body.insertRow();for(const v of [limpiarTipoVisual(x.name),formatoEst(x.mean),formatoEst(x.p50),formatoEst(x.p),formatoEst(x.q),x.n??'—', [x.desde&&x.hasta?x.desde+' a '+x.hasta:x.anio,x.actualizadoEn?.slice(0,10)].filter(Boolean).join(' / ')])tr.insertCell().textContent=v;}document.getElementById('tiempos-status').textContent=entries.length+' tipologías publicadas. — indica dato no disponible; reprocesar histórico para incorporar promedio y mediana.';}
+    function renderReferencia(){const cfg=obtenerCriteriosActivos(),tipo=document.getElementById('ev-tipo')?.value,rule=cfg.reglas.find(r=>r.id===document.getElementById('pred-tipo-select')?.value);for(const [id,x] of [['ev-referencia',tipo?histCarga({tipo},cfg):null],['pred-referencia',rule&&!esControlDetencion(rule.nombre)?(cfg.historicoCarga?.reglas||{})[rule.id]:null]]){const el=document.getElementById(id);if(el)el.textContent=x?'Referencia histórica: promedio '+formatoEst(x.mean)+' min | P75 '+formatoEst(x.p)+' | P90 '+formatoEst(x.q)+' | N='+x.n+' (orientativo)':'Sin referencia histórica publicada para esta selección.';}}
     function renderDiagnostico(){if(!esUsuarioAdmin)return;const bytes=x=>new TextEncoder().encode(JSON.stringify(x||{})).length;document.getElementById('diagnostico-text').textContent=['Agenda en memoria: '+bytes(eventosCache).toLocaleString('es-CL')+' bytes','Audiencias en memoria: '+Object.keys(eventosCache).length,'Configuración en memoria: '+bytes(criteriosPredictivosCache).toLocaleString('es-CL')+' bytes','Notificaciones agenda: '+diagnostico.agenda,'Notificaciones criterios: '+diagnostico.criterios,'Notificaciones metadata: '+diagnostico.meta,'Notificaciones auditoría: '+diagnostico.audit,'Registros de auditoría solicitados: '+diagnostico.escrituras,'Suscripción auditoría: '+(consultaAuditoria?'activa':'inactiva')].join('\n');}
 </script>
 </body>
