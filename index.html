@@ -1704,6 +1704,8 @@
 :root[data-theme="institutional"] .jm-day-alert strong{color:#71470e}
 :root[data-theme="institutional"] :is(.btn,.gcal-pill-btn,.predict-btn){transition:background-color .15s,border-color .15s,box-shadow .15s}
 
+
+.predict-slot-card:has(.jm-day-alert){border-left:4px solid #b77924!important}.predict-slot-card .jm-day-alert,#ev-alertas-jornada .jm-day-alert{font-size:.84rem;padding:9px 12px;border-left-width:4px}.jm-day-alert strong{font-weight:750}.jm-day-alert span{font-weight:550}#ev-alertas-jornada:empty{display:none}#ev-alertas-jornada:not(:empty){margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -1944,7 +1946,7 @@
         </div>
         <div class="form-group">
           <label>Día *</label>
-          <input type="date" id="ev-fecha" required onchange="verificarCruceBloqueoJefatura()" /><div id="ev-alertas-jornada" aria-live="polite"></div>
+          <input type="date" id="ev-fecha" required onchange="verificarCruceBloqueoJefatura()" />
         </div>
       </div>
 
@@ -1995,6 +1997,7 @@
       </div>
 
       <div class="meta-info" id="ev-audit"></div>
+      <div id="ev-alertas-jornada" aria-live="polite"></div>
 
       <div class="modal-actions">
         <button type="button" class="btn btn-danger" id="btn-delete" style="display:none; margin-right:auto;" onclick="eliminarAudiencia()">Eliminar</button>
@@ -2143,7 +2146,7 @@
         </div>
         <div class="fg" style="max-width:140px;">
           <label>Fecha base cálculo *</label>
-          <input type="date" id="pred-fecha-base" onchange="ejecutarBusquedaPredictiva()" /><div id="pred-alertas-jornada" aria-live="polite"></div>
+          <input type="date" id="pred-fecha-base" onchange="ejecutarBusquedaPredictiva()" />
         </div>
         <div class="fg" style="max-width:175px;">
           <label>¿Tiene Plazo Legal?</label>
@@ -4620,7 +4623,7 @@
       document.getElementById('modal-title').textContent = 'Registrar Nueva Audiencia';
       document.getElementById('ev-id').value = '';
       document.getElementById('ev-rit').value = '';
-      document.getElementById('ev-fecha').value = fecha || fechaSeleccionadaISO || new Date().toISOString().slice(0, 10);
+      document.getElementById('ev-fecha').value = fecha || fechaLocalISO(new Date());
       document.getElementById('ev-inicio').value = inicio;
       document.getElementById('ev-fin').value = fin;
       document.getElementById('ev-tipo').value = '';
@@ -6920,7 +6923,7 @@
       return [...new Set(avisos)];
     }
     function alertasJornadaHtml(fecha){const a=alertasJornada(fecha);return a.length?'<div class="jm-day-alert"><strong>⚠ Restricciones de la jornada</strong>'+a.map(x=>'<span>'+String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</span>').join('')+'</div>':'';}
-    function actualizarAlertasJornada(){for(const [campo,destino] of [['ev-fecha','ev-alertas-jornada'],['pred-fecha-base','pred-alertas-jornada']]){const el=document.getElementById(destino);if(el)el.innerHTML=alertasJornadaHtml(document.getElementById(campo)?.value);}}
+    function actualizarAlertasJornada(){for(const [campo,destino] of [['ev-fecha','ev-alertas-jornada']]){const el=document.getElementById(destino);if(el)el.innerHTML=alertasJornadaHtml(document.getElementById(campo)?.value);}}
 
     function bloquesVigentes(){return obtenerCriteriosActivos().bloquesPat || obtenerBloquesPat2027Default();}
     const MAX_PAT_DIARIO=17;
@@ -7299,9 +7302,7 @@
       if(vistaPreviaPredictiva){limpiarVistaPreviaPredictiva();document.getElementById('predict-modal').style.display='flex';poblarSelectorTiposPredictivo(true);ejecutarBusquedaPredictiva();return;}
       poblarSelectorTiposPredictivo(false);
       const baseInput = document.getElementById('pred-fecha-base');
-      if (!baseInput.value) {
-        baseInput.value = fechaSeleccionadaISO || fechaLocalISO(new Date());
-      }
+      baseInput.value = fechaLocalISO(new Date());
       if (tipoPreseleccionado) {
         const reglaMatch = resolverReglaPorTextoTipo(tipoPreseleccionado);
         const sel = document.getElementById('pred-tipo-select');
