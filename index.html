@@ -1691,6 +1691,19 @@
 @media(prefers-reduced-motion:reduce) { :root[data-theme="institutional"] *, :root[data-theme="institutional"] *::before {transition:none!important;} }
 
  .pred-acciones{display:flex;gap:.35rem;flex-wrap:wrap;justify-content:flex-end}.pred-acciones .btn{white-space:nowrap}#volver-predictivo{position:fixed;bottom:20px;right:20px;z-index:999;box-shadow:0 3px 12px #0005} .pat-linea{position:absolute;left:0;right:0;top:0;border-top:2px solid var(--gcal-accent);pointer-events:none;opacity:.75}.fc-timegrid-slot-lane{position:relative}.pat-etiqueta{display:block;font-size:10px;line-height:12px;font-weight:700;white-space:nowrap;padding:1px 3px;border-radius:3px;text-align:center;color:white;background:#227449}.pat-etiqueta[data-estado=full]{background:#956613}.pat-etiqueta[data-estado=over]{background:#a92e35}.fc-timegrid-slot-label{min-width:65px}.predict-slot-card{gap:.5rem;padding:.55rem .7rem}.pred-compact{font-size:.8rem;line-height:1.35}
+
+.jm-day-alert{display:grid;gap:3px;margin-top:7px;padding:7px 10px;border:1px solid #b77924;border-left:3px solid #b77924;border-radius:7px;background:rgba(183,121,36,.12);color:var(--gcal-text);font-size:.76rem;line-height:1.4;overflow-wrap:anywhere}.jm-day-alert strong{color:var(--gcal-text);font-weight:650}.jm-day-alert span{display:block}
+:root[data-theme="institutional"]{--gcal-bg:#eef2f7;--gcal-surface:#fff;--gcal-text:#172b49;--gcal-text-muted:#64748b;--gcal-border:#dce3ed;--pj-shadow:0 3px 14px #102d590d;font-family:Inter,"Segoe UI",system-ui,sans-serif}
+:root[data-theme="institutional"] .gcal-topbar{background:#102d59;gap:10px}
+:root[data-theme="institutional"] .predict-slot-card{border:1px solid #dce3ed;border-left:3px solid #258653;box-shadow:none;padding:10px 12px;border-radius:9px;gap:10px}
+:root[data-theme="institutional"] .pred-compact{line-height:1.55;min-width:0}
+:root[data-theme="institutional"] .pred-acciones{flex-wrap:wrap}
+:root[data-theme="institutional"] .modal{border:1px solid #dce3ed;box-shadow:0 18px 55px #102d5926}
+:root[data-theme="institutional"] .daily-load{border-radius:6px;font-variant-numeric:tabular-nums}
+:root[data-theme="institutional"] .jm-day-alert{background:#fff5e3;color:#71470e;border-color:#e5b66c}
+:root[data-theme="institutional"] .jm-day-alert strong{color:#71470e}
+:root[data-theme="institutional"] :is(.btn,.gcal-pill-btn,.predict-btn){transition:background-color .15s,border-color .15s,box-shadow .15s}
+
 </style>
 </head>
 <body>
@@ -1791,7 +1804,7 @@
           </div>
         </div>
 
-        <select id="theme-select" class="gcal-pill-btn theme-select" aria-label="Apariencia" title="Configuración de apariencia"><option value="institutional">Institucional PJ</option><option value="system">Según sistema</option><option value="dark">Tono oscuro</option><option value="light">Tono claro</option></select>
+        <select id="theme-select" class="gcal-pill-btn theme-select" aria-label="Apariencia" title="Configuración de apariencia"><option value="institutional">Judicial Modern UI</option><option value="system">Sistema</option><option value="dark">Oscuro</option><option value="light">Claro</option></select>
         <div class="user-pill" id="user-display"></div>
         <button type="button" class="btn btn-danger" style="padding:0.42rem 0.72rem;" onclick="cerrarSesion()">Salir</button>
       </div>
@@ -1931,7 +1944,7 @@
         </div>
         <div class="form-group">
           <label>Día *</label>
-          <input type="date" id="ev-fecha" required onchange="verificarCruceBloqueoJefatura()" />
+          <input type="date" id="ev-fecha" required onchange="verificarCruceBloqueoJefatura()" /><div id="ev-alertas-jornada" aria-live="polite"></div>
         </div>
       </div>
 
@@ -2130,7 +2143,7 @@
         </div>
         <div class="fg" style="max-width:140px;">
           <label>Fecha base cálculo *</label>
-          <input type="date" id="pred-fecha-base" onchange="ejecutarBusquedaPredictiva()" />
+          <input type="date" id="pred-fecha-base" onchange="ejecutarBusquedaPredictiva()" /><div id="pred-alertas-jornada" aria-live="polite"></div>
         </div>
         <div class="fg" style="max-width:175px;">
           <label>¿Tiene Plazo Legal?</label>
@@ -4010,7 +4023,7 @@
           if (arg.view.type.startsWith('list')) {
             const dowCompletoRaw = arg.date.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
             const dowCompleto = dowCompletoRaw.charAt(0).toUpperCase() + dowCompletoRaw.slice(1);
-            const textoAudDia = total === 1 ? '1 audiencia PAT' : `${total} audiencias PAT`;
+            const textoAudDia = total === 1 ? '1 audiencia' : `${total} audiencias`;
             const alertaHtml = excedeLimite
               ? `<span class="day-overload-alert" data-day-overload="${iso}">⚠️ Sobrecarga de agenda: supera las 17 audiencias (${total})</span>`
               : `<span class="day-overload-alert" style="display:none;" data-day-overload="${iso}"></span>`;
@@ -4028,7 +4041,7 @@
           if (arg.view.type === 'timeGridDay') {
             const dowCompletoRaw = arg.date.toLocaleDateString('es-CL', { weekday: 'long' });
             const dowCompleto = dowCompletoRaw.charAt(0).toUpperCase() + dowCompletoRaw.slice(1);
-            const textoAudDia = total === 1 ? '1 audiencia PAT' : `${total} audiencias PAT`;
+            const textoAudDia = total === 1 ? '1 audiencia' : `${total} audiencias`;
             const alertaHtml = excedeLimite
               ? `<span class="day-overload-alert" data-day-overload="${iso}">⚠️ Sobrecarga de agenda: supera las 17 audiencias (${total})</span>`
               : `<span class="day-overload-alert" style="display:none;" data-day-overload="${iso}"></span>`;
@@ -4271,7 +4284,7 @@
       document.querySelectorAll('[data-day-count-prominent]').forEach((el) => {
         const iso = el.getAttribute('data-day-count-prominent');
         const total = conteoPorFecha[iso] || 0;
-        el.textContent = total === 1 ? '1 audiencia PAT' : `${total} audiencias PAT`;
+        el.textContent = total === 1 ? '1 audiencia' : `${total} audiencias`;
         el.classList.toggle('is-overload', total > 17);
       });
 
@@ -4369,6 +4382,7 @@
       agendaRef.on('value', (snapshot) => {
         diagnostico.agenda++; eventosCache = snapshot.val() || {};
         busquedaAgendaLista = true;
+        actualizarAlertasJornada();
         conteoPorFecha = {};
         minutosPorFecha = {};
 
@@ -4428,6 +4442,7 @@
     // 8. MODAL DETALLE Y MODAL CRUD (CON AVISO NO BLOQUEANTE EN FRANJAS JEFATURA)
     // =========================================================================
     function verificarCruceBloqueoJefatura() {
+      actualizarAlertasJornada();
       const banner = document.getElementById('ev-soft-warning');
       if (!banner) return;
       const fecha = document.getElementById('ev-fecha').value;
@@ -6883,6 +6898,30 @@
     }
 
     // Evalúa un día completo según Matriz Operativa PAT 2027 (Anexo N.° 3) en memoria (eventosCache)
+
+    function textoCantidadAudiencias(n){return n===1?'1 audiencia':`${n} audiencias`;}
+    function alertasJornada(fecha){
+      if(!fecha)return [];
+      const avisos=[], dow=new Date(fecha+'T12:00:00').getDay();
+      if(feriadosChileMap[fecha])avisos.push('Feriado: '+feriadosChileMap[fecha]);
+      if(![1,2,3,4].includes(dow))avisos.push('Fuera de jornada ordinaria');
+      if(esDiaReservadoRPA(fecha))avisos.push('Día reservado RPA');
+      for(const e of Object.values(eventosCache||{})){
+        if(!e||e.fecha!==fecha)continue;
+        if(esBloqueoJefatura(e))avisos.push('Jefatura: '+(e.inicio||'')+'–'+(calcularFinEfectivo(e)||''));
+        else if(esAudienciaJos(e))avisos.push('JOS reservado: '+(e.inicio||'')+'–'+(calcularFinEfectivo(e)||''));
+      }
+      for(const r of obtenerCriteriosActivos().excepcionesAdmin||[]){
+        if((r.desde&&fecha<r.desde)||(r.hasta&&fecha>r.hasta))continue;
+        if(r.tipo==='BLOQUEO_DIA_SEMANA'?Number(r.diaSemana)!==dow:Number(r.diaSemana)&&Number(r.diaSemana)!==dow)continue;
+        if(['BLOQUEO_DIA_SEMANA','REDUCCION_CUPOS_BLOQUE','LIMITE_DIARIO_TOTAL'].includes(r.tipo))avisos.push('Restricción administrativa: '+(r.nombre||r.tipo)+(r.bloque?' · '+r.bloque:''));
+      }
+      if(ocupacionPAT(fecha)>=MAX_PAT_DIARIO)avisos.push('Capacidad ordinaria agotada');
+      return [...new Set(avisos)];
+    }
+    function alertasJornadaHtml(fecha){const a=alertasJornada(fecha);return a.length?'<div class="jm-day-alert"><strong>⚠ Restricciones de la jornada</strong>'+a.map(x=>'<span>'+String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</span>').join('')+'</div>':'';}
+    function actualizarAlertasJornada(){for(const [campo,destino] of [['ev-fecha','ev-alertas-jornada'],['pred-fecha-base','pred-alertas-jornada']]){const el=document.getElementById(destino);if(el)el.innerHTML=alertasJornadaHtml(document.getElementById(campo)?.value);}}
+
     function bloquesVigentes(){return obtenerCriteriosActivos().bloquesPat || obtenerBloquesPat2027Default();}
     const MAX_PAT_DIARIO=17;
     function esControlDetencion(tipo){return /\bcontrol(?:es)? (?:de (?:la )?)?detencion\b|\bacd\b/.test(normTxt(tipo));}
@@ -7302,6 +7341,7 @@
     let limiteResultadosPredictivos=5;
     function derivarManualPredictivo(tipo){const rit=document.getElementById('pred-rit-input').value,sala=document.getElementById('pred-sala-input').value,fecha=document.getElementById('pred-fecha-base').value;cerrarModalPredictivo();abrirModalNuevo(fecha);document.getElementById('ev-tipo').value=tipo;document.getElementById('ev-rit').value=rit;document.getElementById('ev-sala').value=sala;autoseleccionarColorModal();renderReferencia();}
     function ejecutarBusquedaPredictiva() {
+      actualizarAlertasJornada();
       const cfg = obtenerCriteriosActivos();
       const selId = document.getElementById('pred-tipo-select').value;
       const regla = cfg.reglas.find(r => r.id === selId);
@@ -7360,7 +7400,7 @@
         return;
       }
 
-      cont.innerHTML = resultados.slice(0,limiteResultadosPredictivos).map((slot,idx)=>`<div class="predict-slot-card"><div class="pred-compact"><strong>${formatearFechaCL(slot.fecha)} · ${slot.inicio}–${slot.fin}</strong><br>${slot.esJosEspecial?'Reserva JOS · '+slot.duracion+' min efectivos':slot.bloqueId+' · '+slot.cuposBloqueDisp+'/'+slot.cuposBloqueMax+' cupos libres'} · PAT: ${slot.totalAudienciasDia}/17${slot.usoP90?' · P90':''}${slot.esRpaDia?' · Día RPA':''}</div><div class="pred-acciones"><button type="button" class="btn btn-outline" data-ir-dia="${idx}">Ir al día</button><button type="button" class="btn btn-success" data-agendar="${idx}">Agendar en 1 clic</button></div></div>`).join('');
+      cont.innerHTML = resultados.slice(0,limiteResultadosPredictivos).map((slot,idx)=>`<div class="predict-slot-card"><div class="pred-compact"><strong>${formatearFechaCL(slot.fecha)} · ${slot.inicio}–${slot.fin}</strong><br>${slot.esJosEspecial?'Reserva JOS · '+slot.duracion+' min efectivos':slot.bloqueId+' · '+slot.cuposBloqueDisp+'/'+slot.cuposBloqueMax+' cupos libres'} · ${textoCantidadAudiencias(ocupacionPAT(slot.fecha))}${slot.usoP90?' · P90':''}${alertasJornadaHtml(slot.fecha)}</div><div class="pred-acciones"><button type="button" class="btn btn-outline" data-ir-dia="${idx}">Ir al día</button><button type="button" class="btn btn-success" data-agendar="${idx}">Agendar en 1 clic</button></div></div>`).join('');
       if(resultados.length>limiteResultadosPredictivos){const mas=document.createElement('button');mas.className='btn btn-outline';mas.textContent='Ver más fechas';mas.onclick=()=>{limiteResultadosPredictivos+=5;ejecutarBusquedaPredictiva();};cont.append(mas);}
       cont.querySelectorAll("[data-ir-dia]").forEach(btn=>btn.onclick=()=>previsualizarDiaPredictivo(resultados[Number(btn.dataset.irDia)]));
       cont.querySelectorAll("[data-agendar]").forEach(btn => {
