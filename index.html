@@ -1713,6 +1713,13 @@
 @keyframes jm-ref-glow{0%,100%{box-shadow:0 0 0 0 transparent}35%{box-shadow:0 0 0 3px rgba(87,151,233,.55)}}
 @media(prefers-reduced-motion:reduce){.jm-ref-pulso{animation:none}}
 .gcal-pill-btn.jm-print{width:34px;min-width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:none;}
+
+.jef-reserva-fondo {background-image:repeating-linear-gradient(135deg,transparent 0 7px,rgba(100,116,139,.22) 7px 10px)!important;}
+.jef-reserva-pill {display:block;background:#475569;color:white!important;padding:4px 7px;border-radius:5px;font-size:.75rem;font-weight:700;white-space:normal;margin:3px 0;}
+.mini-cal-day.jef-reserva-fondo {outline:2px solid #64748b;outline-offset:-2px;}
+.jef-quick {font-size:.7rem;border:1px solid #94a3b8;border-radius:4px;background:var(--gcal-surface);color:var(--gcal-text);padding:2px 5px;cursor:pointer;}
+.fc-bg-event.jef-reserva-bg {opacity:.65;background:repeating-linear-gradient(135deg,#94a3b8 0 7px,#64748b 7px 10px)!important;}
+#jef-lista > div {padding:10px;border-bottom:1px solid var(--gcal-border);display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
 </style>
 </head>
 <body>
@@ -2225,9 +2232,16 @@
         <button type="button" class="admin-tab" data-tab="tab-overload" onclick="cambiarTabAdmin('tab-overload')">6. Control de Sobrecarga PAT 2027</button>
         <button type="button" class="admin-tab" data-tab="tab-historical" onclick="cambiarTabAdmin('tab-historical')">7. Estadísticas históricas UNIJUD</button>
         <button class="admin-tab" data-tab="tab-diagnostico" onclick="cambiarTabAdmin('tab-diagnostico')">8. Diagnóstico Firebase</button>
+<button class="admin-tab" data-tab="tab-jef-reservas" onclick="cambiarTabAdmin('tab-jef-reservas')">9. Reservas de Jefatura</button>
       </div>
 
-      <!-- SUBPANEL 1: BITÁCORA DE AUDITORÍA -->
+      <div id="tab-jef-reservas" class="admin-panel">
+<h3>Reservas y restricciones de Jefatura</h3><p>Las reservas excluyen la programación predictiva afectada. El registro manual requiere confirmación excepcional.</p>
+<div class="row-2"><div class="form-group"><label>Fecha</label><input type="date" id="jef-fecha"></div><div class="form-group"><label>Motivo</label><select id="jef-motivo"><option>Audiencias complejas</option><option>Permiso compensatorio</option><option>Bloqueo administrativo</option><option>Reserva RPA</option><option>Otro motivo</option></select></div></div>
+<div class="form-group"><label>Período</label><select id="jef-periodo" onchange="document.getElementById('jef-horas').hidden=this.value==='dia'"><option value="dia">Jornada completa</option><option value="parcial">Horario específico</option></select></div>
+<div id="jef-horas" hidden><div class="row-2"><div class="form-group"><label>Inicio</label><input type="time" id="jef-inicio" value="08:45"></div><div class="form-group"><label>Término</label><input type="time" id="jef-fin" value="13:15"></div></div></div>
+<div class="form-group"><label>Instrucción visible para todos</label><textarea id="jef-nota" maxlength="500"></textarea></div><input type="hidden" id="jef-id"><button class="btn btn-primary" id="jef-save" onclick="guardarReservaJef()">Registrar reserva</button> <button class="btn" onclick="resetReservaJef()">Nuevo / cancelar edición</button><h4>Reservas registradas</h4><div id="jef-lista"></div></div>
+<!-- SUBPANEL 1: BITÁCORA DE AUDITORÍA -->
       <div id="tab-log" class="admin-panel active">
         <div class="filter-bar">
           <div class="fg">
@@ -2879,6 +2893,15 @@
       cerrarSidebarMovil();
     }
 
+    function fechaSiguienteJef(iso){const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+1);return fechaLocalISO(d);}
+    function reservasJefDia(iso){return Object.entries(eventosCache||{}).filter(([k,e])=>esBloqueoJefatura(e)&&e.fecha===iso);}
+    function resetReservaJef(fecha){document.getElementById('jef-id').value='';document.getElementById('jef-fecha').value=fecha||fechaLocalISO(new Date());document.getElementById('jef-motivo').selectedIndex=0;document.getElementById('jef-periodo').value='dia';document.getElementById('jef-horas').hidden=true;document.getElementById('jef-nota').value='';document.getElementById('jef-save').textContent='Registrar reserva';}
+    function abrirReservaJefRapida(fecha,id){if(!esUsuarioAdmin)return;abrirModalAuditoria();cambiarTabAdmin('tab-jef-reservas');resetReservaJef(fecha);if(id)editarReservaJef(id);}
+    function editarReservaJef(id){if(!esUsuarioAdmin)return;const e=eventosCache[id];if(!e?.reservaJefatura)return;resetReservaJef(e.fecha);document.getElementById('jef-id').value=id;document.getElementById('jef-motivo').value=e.tipo;document.getElementById('jef-periodo').value=e.jornadaCompleta?'dia':'parcial';document.getElementById('jef-horas').hidden=e.jornadaCompleta;document.getElementById('jef-inicio').value=e.inicio;document.getElementById('jef-fin').value=e.fin;document.getElementById('jef-nota').value=e.sala||'';document.getElementById('jef-save').textContent='Guardar cambios';}
+    function renderReservasJef(){const el=document.getElementById('jef-lista');if(!el||!esUsuarioAdmin)return;el.replaceChildren();for(const [id,e] of Object.entries(eventosCache||{}).filter(([k,e])=>esBloqueoJefatura(e)).sort((a,b)=>a[1].fecha.localeCompare(b[1].fecha))){const row=document.createElement('div'),t=document.createElement('span');t.textContent=e.fecha+' · '+e.tipo+' · '+(e.jornadaCompleta?'Jornada completa':e.inicio+'–'+e.fin)+' · '+(e.sala||'');row.append(t);if(e.reservaJefatura){for(const [label,fn] of [['Editar',()=>editarReservaJef(id)],['Levantar',()=>levantarReservaJef(id)]]){const b=document.createElement('button');b.className='btn';b.textContent=label;b.onclick=fn;row.append(b);}}else{const t=document.createElement('small');t.textContent='Bloqueo existente';row.append(t);}el.append(row);}}
+    async function guardarReservaJef(){if(!esUsuarioAdmin||!currentUser||!agendaRef)return;const v=id=>document.getElementById(id).value, id=v('jef-id'),fecha=v('jef-fecha'),dia=v('jef-periodo')==='dia',inicio=dia?'00:00':v('jef-inicio'),fin=dia?'23:59':v('jef-fin'),tipo=v('jef-motivo'),sala=v('jef-nota').trim();if(!fecha||!tipo||!inicio||!fin||fin<=inicio||(tipo==='Otro motivo'&&!sala)){alert('Revise fecha, horario y motivo.');return;}const btn=document.getElementById('jef-save');btn.disabled=true;try{const key=id||agendaRef.push().key,now=new Date().toISOString(),email=currentUser.email;const result=await agendaRef.child(key).transaction(old=>{if(id&&!old?.reservaJefatura||!id&&old)return;return {...(old||{creadoPor:email,creadoEn:now}),rit:'JEFATURA',tipoRegistro:'bloqueo_jefatura',reservaJefatura:true,jornadaCompleta:dia,fecha,inicio,fin,tipo,sala,color:'#475569',modificadoPor:email,modificadoEn:now};});if(!result.committed)throw Error('La reserva cambió.');registrarLogAuditoria(id?'EDICION':'CREACION','JEFATURA',fecha,inicio,'Reserva: '+tipo+' · '+sala);resetReservaJef(fecha);}catch(e){alert('No se pudo registrar: '+e.message);}finally{btn.disabled=false;}}
+    async function levantarReservaJef(id){if(!esUsuarioAdmin||!currentUser)return;const e=eventosCache[id];if(!e?.reservaJefatura||!confirm('¿Levantar esta reserva de Jefatura?'))return;try{const r=await agendaRef.child(id).transaction(old=>old?.reservaJefatura&&old.modificadoEn===e.modificadoEn?null:undefined);if(!r.committed)throw Error('La reserva cambió.');registrarLogAuditoria('ELIMINACION','JEFATURA',e.fecha,e.inicio,'Reserva levantada: '+e.tipo+' · '+(e.sala||''));resetReservaJef(e.fecha);}catch(err){alert(err.message);}}
+    function pintarReservasJef(){const root=document.getElementById('calendar');if(!root)return;root.querySelectorAll('[data-date]').forEach(el=>{const iso=el.dataset.date,rs=reservasJefDia(iso);el.classList.toggle('jef-reserva-fondo',rs.some(([k,e])=>e.jornadaCompleta));el.querySelectorAll(':scope > .jef-reserva-pill,:scope > .jef-quick').forEach(x=>x.remove());if(!el.matches('.fc-col-header-cell,.fc-daygrid-day,.fc-list-day'))return;const target=el.matches('.fc-list-day')?el.querySelector('th,td'):el;if(!target)return;target.querySelectorAll(':scope > .jef-reserva-pill,:scope > .jef-quick').forEach(x=>x.remove());if(rs.length){const b=document.createElement('span');b.className='jef-reserva-pill';b.textContent='🔒 '+rs.map(([k,e])=>e.tipo+(e.jornadaCompleta?' · Jornada reservada':' · '+e.inicio+'–'+e.fin)).join(' | ');b.title=rs.map(([k,e])=>e.sala||e.tipo).join(' | ');target.append(b);}if(esUsuarioAdmin){const b=document.createElement('button');b.className='jef-quick';b.type='button';b.textContent='＋ Reserva';b.title='Registrar reserva de Jefatura';b.onclick=ev=>{ev.stopPropagation();abrirReservaJefRapida(iso);};target.append(b);}});}
     function renderizarMiniCalendario() {
       const grid = document.getElementById('mini-cal-grid');
       const label = document.getElementById('mini-cal-month-label');
@@ -2914,6 +2937,7 @@
 
           const clases = [
             'mini-cal-day',
+            reservasJefDia(iso).length?'jef-reserva-fondo':'',
             esOtroMes ? 'other-month' : '',
             esHoy ? 'is-today' : '',
             esSel ? 'is-selected' : '',
@@ -2926,6 +2950,7 @@
             formatearFechaCL(iso),
             esFeriado ? `Feriado: ${feriadosChileMap[iso]}` : '',
             esRpa ? 'Día Reservado causas RPA' : '',
+            reservasJefDia(iso).length?'Reserva de Jefatura':'',
             tieneAud ? `${conteoPorFecha[iso]} audiencia(s)` : ''
           ].filter(Boolean).join(' • ');
 
@@ -3061,6 +3086,7 @@
       document.querySelectorAll('.admin-panel').forEach(panel => {
         panel.classList.toggle('active', panel.id === tabId);
       });
+      if(tabId==='tab-jef-reservas'){if(!document.getElementById('jef-fecha').value)resetReservaJef();renderReservasJef();}
       if (tabId === 'tab-diagnostico') renderDiagnostico();
       if (tabId === 'tab-overload') { if (!document.getElementById('over-from').value) periodoSobrecarga('month'); else renderSobrecarga(); }
       if (tabId === 'tab-purge') previsualizarDepuracion();
@@ -3591,6 +3617,7 @@
     }
 
     function aplicarEstilosFeriadosDOM() {
+      pintarReservasJef();
       document.querySelectorAll('[data-date]').forEach((el) => {
         const iso = el.getAttribute('data-date');
         if (!iso) return;
@@ -3788,6 +3815,7 @@
 
       // 2. Eventos almacenados en Firebase (Audiencias y Bloqueos Jefatura)
       Object.entries(eventosCache).forEach(([id, item]) => {
+        if(item.reservaJefatura && item.jornadaCompleta && calendar.view.type.startsWith('timeGrid')){calendar.addEvent({id:'__jefbg_'+id,start:item.fecha+'T00:00:00',end:fechaSiguienteJef(item.fecha)+'T00:00:00',display:'background',backgroundColor:'#94a3b8',classNames:['jef-reserva-bg'],editable:false});return;}
         const colorEv = resolverColorEvento(item);
         const inicioNorm = normalizarHoraExcel(item.inicio) || item.inicio;
         const finEv = calcularFinEfectivo({ ...item, inicio: inicioNorm });
@@ -3795,6 +3823,7 @@
 
         calendar.addEvent({
           id: id,
+          editable: !item.reservaJefatura,
           title: formatearTextoBloque(item),
           start: `${item.fecha}T${inicioNorm}:00`,
           end: `${item.fecha}T${finEv}:00`,
@@ -3991,7 +4020,7 @@
           cargarFeriadosChile(info.end.getFullYear());
           actualizarBarraSuperiorDesdeCalendario(info);
           renderizarEventosCalendario();
-          setTimeout(()=>{aplicarEstilosFeriadosDOM();pintarBloquesDia();}, 0);
+          setTimeout(()=>{aplicarEstilosFeriadosDOM();pintarBloquesDia();renderizarMiniCalendario();}, 0);
         },
 
         dayHeaderDidMount: function(arg) {
@@ -4126,6 +4155,7 @@
           info.el.dataset.agendaEventId = info.event.id;
           if (info.event.id === audienciaRecienAgendada) info.el.classList.add("audiencia-recien-agendada");
           const props = info.event.extendedProps || {};
+          if(info.event.display==='background')return;
           if (props.esReceso) {
             info.el.classList.add('is-receso-block');
             info.el.style.setProperty('--ev-bg', '#eab308');
@@ -4268,6 +4298,7 @@
       return ['P75','P90'].map(e => {const c=cargaHorariaDia(iso,e);return `<span class="daily-load ${full?'is-full':''}" data-load-date="${iso}" data-scenario="${e}" data-level="${c.level}" title="${c.detalle}" aria-label="${c.detalle}">${c.texto}</span>`;}).join('');
     }
     function actualizarContadoresVisuales() {
+      pintarReservasJef();
       pintarBloquesDia();
       document.querySelectorAll('[data-load-date]').forEach(el => {
         const c = cargaHorariaDia(el.dataset.loadDate,el.dataset.scenario);
@@ -4395,6 +4426,7 @@
       agendaRef.on('value', (snapshot) => {
         diagnostico.agenda++; eventosCache = snapshot.val() || {};
         busquedaAgendaLista = true;
+        renderReservasJef();
         actualizarAlertasJornada();
         conteoPorFecha = {};
         minutosPorFecha = {};
@@ -4595,6 +4627,7 @@
     }
 
     function eliminarDesdeDetalle() {
+      if(eventosCache[document.getElementById("det-id")?.value]?.reservaJefatura){alert("Gestione la reserva desde Auditoría.");return;}
       const id = document.getElementById('det-id').value;
       const item = eventosCache[id];
       if (id && confirm("¿Eliminar este registro de la agenda?")) {
@@ -4646,6 +4679,7 @@
     }
 
     function abrirModalEditar(id) {
+      if(eventosCache[id]?.reservaJefatura){if(esUsuarioAdmin){document.getElementById("detail-modal")?.style.setProperty("display","none");abrirReservaJefRapida(eventosCache[id].fecha,id);}else alert("Reserva administrada por Jefatura.");return;}
       const item = eventosCache[id];
       if (!item) return;
 
@@ -4774,6 +4808,7 @@
     }
 
     function eliminarAudiencia() {
+      if(eventosCache[document.getElementById("ev-id").value]?.reservaJefatura)return;
       const id = document.getElementById('ev-id').value;
       const item = eventosCache[id];
       if (id && confirm("¿Eliminar este registro de la agenda?")) {
@@ -6921,7 +6956,7 @@
       if(esDiaReservadoRPA(fecha))avisos.push('Día reservado RPA');
       for(const e of Object.values(eventosCache||{})){
         if(!e||e.fecha!==fecha)continue;
-        if(esBloqueoJefatura(e))avisos.push('Jefatura: '+(e.inicio||'')+'–'+(calcularFinEfectivo(e)||''));
+        if(esBloqueoJefatura(e))avisos.push('Jefatura: '+(e.tipo||'Reserva')+' · '+(e.jornadaCompleta?'Jornada completa':(e.inicio||'')+'–'+(calcularFinEfectivo(e)||''))+(e.reservaJefatura&&e.sala?' · '+e.sala:''));
         else if(esAudienciaJos(e))avisos.push('JOS reservado: '+(e.inicio||'')+'–'+(calcularFinEfectivo(e)||''));
       }
       for(const r of obtenerCriteriosActivos().excepcionesAdmin||[]){
@@ -6941,7 +6976,7 @@
     function cuentaCupo(ev){return ev && !esBloqueoJefatura(ev) && !esRecesoPredefinido(ev) && !esControlDetencion(ev.tipo);}
     function ocupacionPAT(fecha,datos=eventosCache,excluir=''){return Object.entries(datos||{}).filter(([k,e])=>k!==excluir&&cuentaCupo(e)&&e.fecha===fecha).length;}
     function crucesJefatura(datos,p,id=''){return Object.entries(datos||{}).filter(([k,e])=>k!==id&&esBloqueoJefatura(e)&&e.fecha===p.fecha&&solapaJefatura(e,aMinutos(p.inicio),aMinutos(p.fin)));}
-    function solapaJefatura(e,ini,fin){const a=aMinutos(normalizarHoraExcel(e.inicio)||e.inicio),b=aMinutos(calcularFinEfectivo(e));return !Number.isFinite(a)||!Number.isFinite(b)||b<=a||ini<b&&fin>a;}
+    function solapaJefatura(e,ini,fin){if(e.jornadaCompleta)return true;const a=aMinutos(normalizarHoraExcel(e.inicio)||e.inicio),b=aMinutos(calcularFinEfectivo(e));return !Number.isFinite(a)||!Number.isFinite(b)||b<=a||ini<b&&fin>a;}
 
     function ocupacionBloque(fecha,b,datos=eventosCache,excluir=''){
       return Object.entries(datos||{}).filter(([k,e])=>k!==excluir && cuentaCupo(e) && e.fecha===fecha && aMinutos(e.inicio)>=aMinutos(b.inicio) && aMinutos(e.inicio)<aMinutos(b.fin));
@@ -6957,7 +6992,7 @@
     function limiteTipo(regla,entradas){return entradas.filter(([,e])=>histMatch(e.tipo,obtenerCriteriosActivos().reglas)?.id===regla.id).length;}
     function alertaCupos(datos,p,id){
       if(!cuentaCupo(p))return '';
-      const n=ocupacionPAT(p.fecha,datos,id), avisos=[]; if(n>=MAX_PAT_DIARIO)avisos.push(`PAT diario: ${n}/${MAX_PAT_DIARIO}; con registro ${n+1}`); if(crucesJefatura(datos,p,id).length)avisos.push('Horario bloqueado por Jefatura'); const b=bloquesVigentes().find(b=>aMinutos(p.inicio)>=aMinutos(b.inicio)&&aMinutos(p.inicio)<aMinutos(b.fin));if(!b)return avisos.join(' | ');
+      const n=ocupacionPAT(p.fecha,datos,id), avisos=[]; if(n>=MAX_PAT_DIARIO)avisos.push(`PAT diario: ${n}/${MAX_PAT_DIARIO}; con registro ${n+1}`); if(crucesJefatura(datos,p,id).length)avisos.push('Horario reservado por Jefatura: '+crucesJefatura(datos,p,id).map(([k,e])=>e.tipo+' '+(e.sala||'')).join('; ')); const b=bloquesVigentes().find(b=>aMinutos(p.inicio)>=aMinutos(b.inicio)&&aMinutos(p.inicio)<aMinutos(b.fin));if(!b)return avisos.join(' | ');
       const es=ocupacionBloque(p.fecha,b,datos,id), max=maxBloque(p.fecha,b), r=histMatch(p.tipo,obtenerCriteriosActivos().reglas), lim=Number(r?.topeBloque)||0;
       return [...avisos,es.length>=max?`${b.id}: ${es.length}/${max} cupos utilizados`: '',lim&&r.bloquePat===b.id&&limiteTipo(r,es)>=lim?`Tope de tipología: ${lim}`:''].filter(Boolean).join(' | ');
     }
@@ -7017,6 +7052,7 @@
       const audienciasDia = eventosDia.filter(cuentaCupo);
       if(audienciasDia.length>=MAX_PAT_DIARIO)return {disponible:false,motivo:"Jornada PAT completa (17 audiencias ordinarias)"};
       const bloqueosJefDia = eventosDia.filter(esBloqueoJefatura);
+      if(bloqueosJefDia.some(e=>e.jornadaCompleta))return {disponible:false,motivo:"Jornada reservada por Jefatura"};
 
       // Verificar tope diario por materia si existe
       const topeMat = Number(regla.topeDiario) || 0;
