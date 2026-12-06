@@ -1706,6 +1706,13 @@
 
 
 .predict-slot-card:has(.jm-day-alert){border-left:4px solid #b77924!important}.predict-slot-card .jm-day-alert,#ev-alertas-jornada .jm-day-alert{font-size:.84rem;padding:9px 12px;border-left-width:4px}.jm-day-alert strong{font-weight:750}.jm-day-alert span{font-weight:550}#ev-alertas-jornada:empty{display:none}#ev-alertas-jornada:not(:empty){margin-bottom:12px}
+
+#pred-referencia,#ev-referencia{font-weight:700;line-height:1.45;margin-top:7px;}
+.jm-ref-activa{padding:8px 10px;border-radius:6px;border-left:3px solid #5797e9;background:rgba(70,130,220,.12);color:var(--gcal-text)!important;}
+.jm-ref-pulso{animation:jm-ref-glow 2s ease-out;}
+@keyframes jm-ref-glow{0%,100%{box-shadow:0 0 0 0 transparent}35%{box-shadow:0 0 0 3px rgba(87,151,233,.55)}}
+@media(prefers-reduced-motion:reduce){.jm-ref-pulso{animation:none}}
+.gcal-pill-btn.jm-print{width:34px;min-width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:none;}
 </style>
 </head>
 <body>
@@ -1771,9 +1778,7 @@
           <span>⏳</span><span class="btn-text-hide-mobile">Calendario Plazos</span>
         </button>
 
-        <button type="button" class="gcal-pill-btn" onclick="abrirModalPdf()" title="Exportar agenda actual a PDF tamaño Oficio">
-          <span>🖨️</span><span class="btn-text-hide-mobile">Imprimir PDF</span>
-        </button>
+
 
         <button type="button" class="btn btn-purple" id="btn-auditoria-admin" style="display:none;" onclick="abrirModalAuditoria()" title="Panel de Auditoría, Depuración, Privilegios e Integración Google">
           <span>🛡️</span><span class="btn-text-hide-mobile">Auditoría</span>
@@ -1806,6 +1811,7 @@
           </div>
         </div>
 
+        <button type="button" class="gcal-pill-btn jm-print" onclick="abrirModalPdf()" title="Imprimir agenda PDF (Oficio)" aria-label="Imprimir agenda PDF"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6zM18 12h.01"/></svg></button>
         <select id="theme-select" class="gcal-pill-btn theme-select" aria-label="Apariencia" title="Configuración de apariencia"><option value="institutional">Judicial Modern UI</option><option value="system">Sistema</option><option value="dark">Oscuro</option><option value="light">Claro</option></select>
         <div class="user-pill" id="user-display"></div>
         <button type="button" class="btn btn-danger" style="padding:0.42rem 0.72rem;" onclick="cerrarSesion()">Salir</button>
@@ -2142,7 +2148,7 @@
       <div class="filter-bar" style="margin-bottom:0.75rem;">
         <div class="fg" style="flex:1 1 230px;">
           <label>Tipología de Audiencia (Encuadre PAT 2027) *</label>
-          <select id="pred-tipo-select" onchange="onCambioTipoPredictivo()"></select><div id="pred-referencia" class="meta-info"></div>
+          <select id="pred-tipo-select" onchange="onCambioTipoPredictivo()"></select><div id="pred-referencia" class="meta-info" role="status"></div>
         </div>
         <div class="fg" style="max-width:140px;">
           <label>Fecha base cálculo *</label>
@@ -2151,14 +2157,18 @@
         <div class="fg" style="max-width:175px;">
           <label>¿Tiene Plazo Legal?</label>
           <select id="pred-tiene-plazo" onchange="onCambioPlazoPredictivo()">
-            <option value="AUTO">Según tipología PAT</option>
+            
             <option value="NO">No (Estimación hasta día 120)</option>
             <option value="SI">Sí (Acotar a plazo legal)</option>
           </select>
         </div>
         <div class="fg" id="pred-fg-dias-plazo" style="max-width:110px; display:none;">
-          <label>Días Plazo</label>
-          <input type="number" id="pred-dias-plazo" min="1" max="120" value="15" onchange="ejecutarBusquedaPredictiva()" />
+          <label for="pred-dias-min">Mínimo (días)</label>
+          <input type="number" id="pred-dias-min" min="0" max="120" step="1" value="1" onchange="ejecutarBusquedaPredictiva()" />
+        </div>
+        <div class="fg" id="pred-fg-max-plazo" style="max-width:110px; display:none;">
+          <label for="pred-dias-plazo">Máximo (días)</label>
+          <input type="number" id="pred-dias-plazo" min="0" max="120" step="1" value="120" onchange="ejecutarBusquedaPredictiva()" />
         </div>
         <div class="fg" style="max-width:110px;">
           <label id="pred-extra-label">Testigos/Imp. (+)</label>
@@ -7215,27 +7225,33 @@
       };
     }
 
+    function rangoPredictivo(regla,override) {
+      const min=Number(regla.diasMin ?? 1), max=Number(regla.diasMax ?? 120);
+      const dMin=Math.max(0,min), dMax=Math.min(120,max);
+      if(override?.modo==='SI') return {tienePlazo:true,dMin:Math.max(dMin,override.min),dMax:Math.min(dMax,override.max)};
+      return {tienePlazo:override?.modo==='NO'?false:Boolean(regla.tienePlazoLegal),dMin,dMax};
+    }
+    function leerPlazoPredictivo(){
+      const modo=document.getElementById('pred-tiene-plazo').value;
+      if(modo==='NO')return {modo};
+      const a=document.getElementById('pred-dias-min'),b=document.getElementById('pred-dias-plazo');
+      const min=a.valueAsNumber,max=b.valueAsNumber;
+      return Number.isInteger(min)&&Number.isInteger(max)&&min>=0&&max>=min&&max<=120?{modo,min,max}:null;
+    }
+    function precargarPlazoPredictivo(regla){
+      document.getElementById('pred-dias-min').value=regla?.diasMin??1;
+      document.getElementById('pred-dias-plazo').value=Math.min(120,regla?.diasMax??120);
+    }
+    function mostrarCamposPlazo(){
+      const visible=document.getElementById('pred-tiene-plazo').value==='SI';
+      for(const id of ['pred-fg-dias-plazo','pred-fg-max-plazo'])document.getElementById(id).style.display=visible?'block':'none';
+    }
     function buscarPrimerosCuposCompatibles(regla, fechaBaseISO, extraIntervinientes = 0, duracionManual = null, maxResultados = 8, overridePlazo = null) {
       const cfg = obtenerCriteriosActivos();
       const duraciones = calcularDuracionesRequeridas(regla, extraIntervinientes, duracionManual);
       const [yb, mb, db] = fechaBaseISO.split("-").map(Number);
 
-      let tienePlazo = regla.tienePlazoLegal !== undefined ? Boolean(regla.tienePlazoLegal) : false;
-      let dMin = tienePlazo ? Math.max(0, Number(regla.diasMin) || 0) : 1;
-      let dMax = tienePlazo
-        ? Math.max(dMin + 1, Number(regla.diasMax) || 40)
-        : (cfg.horizonteSinPlazoDias || 120);
-      dMax = Math.min(120, dMax);
-
-      if (overridePlazo && overridePlazo.modo === "NO") {
-        tienePlazo = false;
-        if(!regla.tienePlazoLegal && !esReglaJos(regla)){dMin=1;dMax=cfg.horizonteSinPlazoDias||120;}
-      } else if (overridePlazo && overridePlazo.modo === "SI") {
-        tienePlazo = true;
-        dMin = regla.tienePlazoLegal || esReglaJos(regla) ? Math.max(0,Number(regla.diasMin)||0):0;
-        dMax = Math.min(dMax,Math.max(1,Number(overridePlazo.dias)||15));
-      }
-      dMax = Math.min(120, dMax);
+      const {tienePlazo,dMin,dMax}=rangoPredictivo(regla,overridePlazo);
 
       const esUrgencia = false;
 
@@ -7317,9 +7333,7 @@
     }
 
     function onCambioPlazoPredictivo() {
-      const modo = document.getElementById('pred-tiene-plazo').value;
-      const fgDias = document.getElementById('pred-fg-dias-plazo');
-      if (fgDias) fgDias.style.display = (modo === "SI") ? "block" : "none";
+      mostrarCamposPlazo();
       ejecutarBusquedaPredictiva();
     }
 
@@ -7328,6 +7342,8 @@
       const cfg = obtenerCriteriosActivos();
       const selId = document.getElementById('pred-tipo-select').value;
       const regla = cfg.reglas.find(r => r.id === selId);
+      document.getElementById('pred-tiene-plazo').value=regla?.tienePlazoLegal?'SI':'NO';
+      precargarPlazoPredictivo(regla);mostrarCamposPlazo();
       const durInput = document.getElementById('pred-duracion-override');
       if (regla && durInput) {
         durInput.value = regla.duracionP75 || 15;
@@ -7350,15 +7366,17 @@
       if(selId.startsWith('manual:')||!regla||esControlDetencion(regla.nombre)||!/^B[1-6]$/.test(regla.bloquePat)){
         const tipo=selId.startsWith('manual:')?selId.slice(7):regla?.nombre||'', h=histCarga({tipo},cfg);
         document.getElementById('pred-regla-resumen').textContent='Sin bloque predictivo predefinido. Utilice el registro manual.';
-        document.getElementById('pred-referencia').textContent=h?`Promedio ${formatoEst(h.mean)} min · P75 ${formatoEst(h.p)} · P90 ${formatoEst(h.q)} (orientativo)`:'Sin referencia histórica disponible.';
+        pintarReferencia(document.getElementById('pred-referencia'),h);
         contManual.replaceChildren();const msg=document.createElement('p');msg.textContent='Seleccione un horario manualmente considerando la duración histórica. No se ejecutará una búsqueda sin criterio.';contManual.append(msg);const btn=document.createElement('button');btn.className='btn btn-success';btn.textContent='Ir a agendamiento manual';btn.onclick=()=>derivarManualPredictivo(tipo);contManual.append(btn);return;
       }
       if(!busquedaAgendaLista){contManual.textContent='Espere la carga de la agenda y vuelva a buscar.';return;}
       const fechaBase = document.getElementById('pred-fecha-base').value || fechaLocalISO(new Date());
       const extraCount = Number(document.getElementById('pred-extra-count').value) || 0;
       const durOverride = Number(document.getElementById('pred-duracion-override').value) || 0;
-      const modoPlazo = document.getElementById('pred-tiene-plazo').value;
-      const diasPlazoManual = Number(document.getElementById('pred-dias-plazo').value) || 15;
+      const plazo=leerPlazoPredictivo();
+      if(!plazo){contManual.textContent='Revise el rango: mínimo y máximo deben ser enteros entre 0 y 120, con mínimo menor o igual al máximo.';document.getElementById('pred-regla-resumen').textContent='Rango inválido';return;}
+      const rango=rangoPredictivo(regla,plazo);
+      if(rango.dMin>rango.dMax){contManual.textContent='El rango ingresado no coincide con los criterios temporales de la matriz.';document.getElementById('pred-regla-resumen').textContent='Sin rango compatible';return;}
       const esUrgencia = false;
 
       renderReferencia();
@@ -7373,14 +7391,14 @@
         extraCount,
         usarOverride ? durOverride : null,
         100,
-        { modo: modoPlazo, dias: diasPlazoManual, esControlDetencionUrgente: false }
+        plazo
       );
 
       const descBloque = jos ? "JOS · 08:45–13:15" : `${regla.bloquePat} (${regla.bloquePat === "B6" ? "12:15–13:15" : "08:45–12:15"})`;
 
       const descVentana = tienePlazo
         ? `Plazo legal acotado: +${dMin} a +${dMax} días`
-        : `Sin plazo legal: estimación hasta día +${dMax}`;
+        : `Sin plazo legal: búsqueda +${dMin} a +${dMax} días (según matriz)`;
 
       const resumenEl = document.getElementById('pred-regla-resumen');
       if (resumenEl) {
@@ -7500,7 +7518,8 @@
       const extra=Number(document.getElementById('pred-extra-count').value)||0, override=Number(document.getElementById('pred-duracion-override').value)||0;
       const duraciones=calcularDuracionesRequeridas(regla,jos?(minutosJos-30)/30:extra,!jos&&override>0&&override!==Number(regla.duracionP75||15)?override:null);
       const base=document.getElementById('pred-fecha-base').value||fechaLocalISO(new Date());
-      const vigentes=buscarPrimerosCuposCompatibles(regla,base,extra,!jos&&override>0&&override!==Number(regla.duracionP75||15)?override:null,120,{modo:document.getElementById('pred-tiene-plazo').value,dias:Number(document.getElementById('pred-dias-plazo').value)||15});
+      const plazo=leerPlazoPredictivo();if(!plazo){alert('Revise el rango de plazos.');ejecutarBusquedaPredictiva();return;}
+      const vigentes=buscarPrimerosCuposCompatibles(regla,base,extra,!jos&&override>0&&override!==Number(regla.duracionP75||15)?override:null,120,plazo);
       if(!vigentes.resultados.some(x=>x.fecha===fecha&&x.inicio===inicio&&x.fin===fin)){alert('La sugerencia cambió. Actualice la búsqueda.');ejecutarBusquedaPredictiva();return;}
       const opcionesJos = jos ? {horarioSolicitado:{inicio,fin}} : {};
       const disponibilidadActual = evaluarDisponibilidadDiaMemoria(fecha, regla, duraciones, opcionesJos);
@@ -8091,7 +8110,14 @@
     function formatoEst(v){return typeof v==='number'&&Number.isFinite(v)?v.toLocaleString('es-CL',{maximumFractionDigits:2}):'—';}
     function abrirTiempos(){if(!currentUser)return;document.getElementById('tiempos-modal').style.display='flex';renderTiempos();}
     function renderTiempos(){const h=obtenerCriteriosActivos().historicoCarga||{},f=normTxt(document.getElementById('tiempos-filtro').value),body=document.getElementById('tiempos-body');body.replaceChildren();const entries=Object.values(h.tipos||{}).filter(x=>!esControlDetencion(x.name)&&normTxt(x.name).includes(f)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'es'));for(const x of entries){const tr=body.insertRow();for(const v of [limpiarTipoVisual(x.name),formatoEst(x.mean),formatoEst(x.p50),formatoEst(x.p),formatoEst(x.q),x.n??'—', [x.desde&&x.hasta?x.desde+' a '+x.hasta:x.anio,x.actualizadoEn?.slice(0,10)].filter(Boolean).join(' / ')])tr.insertCell().textContent=v;}document.getElementById('tiempos-status').textContent=entries.length+' tipologías publicadas. — indica dato no disponible; reprocesar histórico para incorporar promedio y mediana.';}
-    function renderReferencia(){const cfg=obtenerCriteriosActivos(),tipo=document.getElementById('ev-tipo')?.value,rule=cfg.reglas.find(r=>r.id===document.getElementById('pred-tipo-select')?.value);for(const [id,x] of [['ev-referencia',tipo?histCarga({tipo},cfg):null],['pred-referencia',rule&&!esControlDetencion(rule.nombre)?(cfg.historicoCarga?.reglas||{})[rule.id]:null]]){const el=document.getElementById(id);if(el)el.textContent=x?'Referencia histórica: promedio '+formatoEst(x.mean)+' min | P75 '+formatoEst(x.p)+' | P90 '+formatoEst(x.q)+' | N='+x.n+' (orientativo)':'Sin referencia histórica publicada para esta selección.';}}
+    function pintarReferencia(el,x){
+      if(!el)return;
+      const texto=x?'Referencia histórica: promedio '+formatoEst(x.mean)+' min | P75 '+formatoEst(x.p)+' min | P90 '+formatoEst(x.q)+' min | N='+x.n+' (orientativo)':'Sin referencia histórica publicada para esta selección.';
+      if(el.textContent===texto)return;
+      el.textContent=texto;el.classList.toggle('jm-ref-activa',Boolean(x));
+      el.classList.remove('jm-ref-pulso');if(x){void el.offsetWidth;el.classList.add('jm-ref-pulso');}
+    }
+    function renderReferencia(){const cfg=obtenerCriteriosActivos(),tipo=document.getElementById('ev-tipo')?.value,rule=cfg.reglas.find(r=>r.id===document.getElementById('pred-tipo-select')?.value);for(const [id,x] of [['ev-referencia',tipo?histCarga({tipo},cfg):null],['pred-referencia',rule&&!esControlDetencion(rule.nombre)?(cfg.historicoCarga?.reglas||{})[rule.id]:null]]){const el=document.getElementById(id);pintarReferencia(el,x);}}
     function renderDiagnostico(){if(!esUsuarioAdmin)return;const bytes=x=>new TextEncoder().encode(JSON.stringify(x||{})).length;document.getElementById('diagnostico-text').textContent=['Agenda en memoria: '+bytes(eventosCache).toLocaleString('es-CL')+' bytes','Audiencias en memoria: '+Object.keys(eventosCache).length,'Configuración en memoria: '+bytes(criteriosPredictivosCache).toLocaleString('es-CL')+' bytes','Notificaciones agenda: '+diagnostico.agenda,'Notificaciones criterios: '+diagnostico.criterios,'Notificaciones metadata: '+diagnostico.meta,'Notificaciones auditoría: '+diagnostico.audit,'Registros de auditoría solicitados: '+diagnostico.escrituras,'Suscripción auditoría: '+(consultaAuditoria?'activa':'inactiva')].join('\n');}
 </script>
 </body>
