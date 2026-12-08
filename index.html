@@ -1714,19 +1714,22 @@
 #jef-lista > div {padding:10px;border-bottom:1px solid var(--gcal-border);display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
 .pred-days{display:inline-block;margin-left:.25rem;padding:.12rem .4rem;border-radius:5px;background:var(--gcal-surface-active);color:var(--gcal-accent-text);font-weight:600;white-space:nowrap;font-size:.76rem}
 
-/* PAT 2.2: colors derive from the current matrix, not the scheduled time. */
+/* PAT 2.3: colors derive from the current matrix, not the scheduled time. */
 html:root .fc .fc-event.pat-visual:is(.fc-timegrid-event,.fc-daygrid-event){background:var(--pat-bg)!important;border:1px solid var(--pat-edge)!important;border-left:4px solid var(--pat-edge)!important;color:var(--pat-fg)!important;}
 html:root .fc .fc-event.pat-visual :is(.fc-event-main,.fc-event-title,.fc-event-time){color:var(--pat-fg)!important;}
 html:root .fc .fc-list-event.pat-visual td{background:var(--pat-bg)!important;color:var(--pat-fg)!important;}
 html:root .fc .fc-list-event.pat-visual td:first-child{border-left:4px solid var(--pat-edge)!important;}
 html:root .fc .fc-list-event.pat-visual :is(.fc-event-title,.agenda-list-submeta,a){color:var(--pat-fg)!important;}
-.pat-warning{font-weight:bold;color:#9a3412;}
+html:root .fc .pat-visual .fc-event-title{font-weight:600!important;}
+html:root .fc .pat-visual .pat-warning{font-weight:700;color:var(--pat-fg)!important;}
+html:root .fc .pat-visual .ev-extended-badge{color:var(--pat-fg)!important;background:transparent!important;}
+html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pat-fg)!important;}
 </style>
 <style>
 #account-status{font-size:.75rem;max-width:220px;overflow-wrap:anywhere}
 @media(max-width:680px){.gcal-top-right{flex-wrap:wrap;min-width:0}.user-pill{max-width:100%;overflow-wrap:anywhere}#account-reset{min-height:44px;white-space:normal}#account-status{max-width:100%}.modal-content{max-width:calc(100vw - 16px);max-height:90dvh;overflow:auto}input,select,textarea{max-width:100%}}
 </style>
-<meta name="application-name" content="Agenda Judicial PAT 2027 v2.0" />
+<meta name="application-name" content="Agenda Judicial PAT 2027 v2.3" />
 </head>
 <body>
 
@@ -3703,7 +3706,7 @@ html:root .fc .fc-list-event.pat-visual :is(.fc-event-title,.agenda-list-submeta
       });
     }
 
-    const PALETA_PAT = {"B1": {"edge": "#22A06B", "bg": "#DCFCE7", "fg": "#166534", "label": "Muy baja complejidad"}, "B2": {"edge": "#0D9488", "bg": "#CCFBF1", "fg": "#115E59", "label": "Baja complejidad"}, "B3": {"edge": "#3B82F6", "bg": "#DBEAFE", "fg": "#1E40AF", "label": "Complejidad moderada"}, "B4": {"edge": "#D97706", "bg": "#FEF3C7", "fg": "#92400E", "label": "Complejidad media-alta"}, "B5": {"edge": "#EA580C", "bg": "#FFEDD5", "fg": "#9A3412", "label": "Alta complejidad"}, "B6": {"edge": "#E11D48", "bg": "#FFE4E6", "fg": "#9F1239", "label": "Mayor complejidad"}, "SC": {"edge": "#94A3B8", "bg": "#F1F5F9", "fg": "#475569", "label": "Sin clasificación"}, "ESP": {"edge": "#9333EA", "bg": "#F3E8FF", "fg": "#6B21A8", "label": "Control de detención y especiales"}};
+    const PALETA_PAT = {"B1": {"edge": "#22A06B", "bg": "#22A06B", "fg": "#000000", "label": "Muy baja complejidad"}, "B2": {"edge": "#0D9488", "bg": "#0D9488", "fg": "#000000", "label": "Baja complejidad"}, "B3": {"edge": "#3B82F6", "bg": "#3B82F6", "fg": "#000000", "label": "Complejidad moderada"}, "B4": {"edge": "#D97706", "bg": "#D97706", "fg": "#000000", "label": "Complejidad media-alta"}, "B5": {"edge": "#EA580C", "bg": "#EA580C", "fg": "#000000", "label": "Alta complejidad"}, "B6": {"edge": "#E11D48", "bg": "#E11D48", "fg": "#FFFFFF", "label": "Mayor complejidad"}, "SC": {"edge": "#94A3B8", "bg": "#94A3B8", "fg": "#000000", "label": "Sin clasificación"}, "ESP": {"edge": "#9333EA", "bg": "#9333EA", "fg": "#FFFFFF", "label": "Control de detención y especiales"}};
     function clasificacionVisualPAT(item) {
       if (!item || esBloqueoJefatura(item) || esRecesoPredefinido(item)) return null;
       const cfg=obtenerCriteriosActivos();
