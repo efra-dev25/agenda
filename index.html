@@ -3650,7 +3650,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
     function clasificacionVisualPAT(item) {
       if (!item || esBloqueoJefatura(item) || esRecesoPredefinido(item)) return null;
       const cfg=obtenerCriteriosActivos();
-      const regla=histMatch(item.tipo,cfg.reglas);
+      const regla=histMatch(item.tipo,cfg.reglas,codigoTipo(item));
       const especial=esControlDetencion(item.tipo)||esAudienciaJos(item)||regla?.bloquePat==='URGENCIA'||/ampliacion de detencion|contra orden de detencion|presentacion.*orden detencion/.test(normTxt(item.tipo));
       const bloque=especial?'ESP':(/^B[1-6]$/.test(regla?.bloquePat||'')?regla.bloquePat:'SC');
       const permitido=[bloque,...(cfg.pat2&&Array.isArray(regla?.alternativos)?regla.alternativos:[])];
@@ -4461,6 +4461,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
     }
 
     function abrirModalNuevo(fecha = '', inicio = '09:00', fin = '09:15') {
+      poblarTiposManualPAT();
       configurarEtiquetasModalEdicion(false);
       document.getElementById('modal-title').textContent = 'Registrar Nueva Audiencia';
       document.getElementById('ev-id').value = '';
@@ -4478,6 +4479,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
     }
 
     function abrirModalEditar(id) {
+      poblarTiposManualPAT();
       if(eventosCache[id]?.reservaJefatura){if(esUsuarioAdmin){document.getElementById("detail-modal")?.style.setProperty("display","none");abrirReservaJefRapida(eventosCache[id].fecha,id);}else alert("Reserva administrada por Jefatura.");return;}
       const item = eventosCache[id];
       if (!item) return;
@@ -5311,7 +5313,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
         } else {
           const audSis = sistemaMap.get(clave);
           const finSisEf = calcularFinEfectivo(audSis);
-          const diffTipo = normTxt(audExcel.tipo) !== normTxt(audSis.tipo);
+          const diffTipo = !mismoTipoPAT(audExcel,audSis);
           const diffSala = false;
           const diffFin  = audExcel.fin !== finSisEf;
           if (diffTipo || diffFin) {
@@ -6298,18 +6300,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
     }
 
     function resolverReglaPorTextoTipo(tipoTexto) {
-      const cfg = obtenerCriteriosActivos();
-      const tNorm = normTxt(tipoTexto);
-      if (tNorm) {
-        for (const r of cfg.reglas) {
-          if (normTxt(r.nombre) === tNorm) return r;
-        }
-        for (const r of cfg.reglas) {
-          const kws = Array.isArray(r.keywords) ? r.keywords : String(r.keywords || "").split(",").map(s => s.trim()).filter(Boolean);
-          if (kws.some(k => k && tNorm.includes(normTxt(k)))) return r;
-        }
-      }
-      return null;
+      return histMatch(tipoTexto,obtenerCriteriosActivos().reglas);
     }
 
     function esReglaJos(regla) {
@@ -6766,7 +6757,9 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
       };
 
       const porBloque = {};
+      const vistosPAT = new Set();
       cfg.reglas.filter(r => !esControlDetencion(r.nombre) && ["B1", "B2", "B3", "B4", "B5", "B6"].includes(r.bloquePat)).forEach(r => {
+        const identidad=codigoTipo(r)||histKey(r.nombre); if(vistosPAT.has(identidad))return; vistosPAT.add(identidad);
         const key = r.bloquePat;
         if (!porBloque[key]) porBloque[key] = [];
         porBloque[key].push(r);
@@ -6779,8 +6772,9 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
       `).join("");
 
       const manual=document.createElement('optgroup');manual.label='Sin bloque predefinido / registro manual';
-      const nombres=new Set([...Object.values(cfg.historicoCarga?.tipos||{}).map(x=>x.name),...Array.from(document.querySelectorAll('#tipos-sugeridos option')).map(x=>x.value),...cfg.reglas.filter(r=>!/^B[1-6]$/.test(r.bloquePat)).map(r=>r.nombre),...Object.values(eventosCache).filter(cuentaCupo).map(e=>e.tipo)].filter(Boolean));
-      for(const nombre of [...nombres].sort((a,b)=>a.localeCompare(b,'es'))){if(esControlDetencion(nombre))continue;const r=histMatch(nombre,cfg.reglas);if(r&&/^B[1-6]$/.test(r.bloquePat))continue;const o=document.createElement('option');o.value='manual:'+nombre;o.textContent=nombre;manual.append(o);}
+      const nombres=catalogoVisualPAT(cfg,Object.values(eventosCache).filter(cuentaCupo).map(e=>e.tipo));
+      const clasificados=new Set(cfg.reglas.filter(r=>/^B[1-6]$/.test(r.bloquePat)).map(r=>histKey(r.nombre)));
+      for(const nombre of nombres){if(esControlDetencion(nombre)||clasificados.has(histKey(nombre)))continue;const r=histMatch(nombre,cfg.reglas);if(r&&/^B[1-6]$/.test(r.bloquePat))continue;const o=document.createElement('option');o.value='manual:'+nombre;o.textContent=nombre;manual.append(o);}
       const otro=document.createElement('option');otro.value='manual:';otro.textContent='Otra tipología (registro manual)';manual.append(otro);sel.append(manual);
       if (prev && Array.from(sel.options).some(o=>o.value===prev)) {
         sel.value = prev;
@@ -7202,7 +7196,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
       const rows=[...pool.values()];
       return rows.filter(x=>{
         if([16,103,7,31,48].includes(+x.codigo)||esControlDetencion(x.nombre)||esAudienciaJos({tipo:x.nombre}))return false;
-        const matches=cfg.reglas.filter(r=> (x.codigo&&String(r.codigo||'')===x.codigo)||histKey(r.nombre)===histKey(x.nombre));
+        const matches=cfg.reglas.filter(r=> mismoTipoPAT(x,r));
         return !matches.some(r=>/^B[1-6]$|^URGENCIA$/.test(r.bloquePat));
       }).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')||a.codigo.localeCompare(b.codigo));
     }
@@ -7218,7 +7212,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
       const cfg=criteriosEdicion(),k=document.getElementById('cfg-rule-catalogo').value;
       const x=catalogoPendientePAT(cfg).find(x=>(x.codigo||'nombre:'+histKey(x.nombre))===k);
       if(!x){limpiarFormReglaPredictiva();return;}
-      const matches=cfg.reglas.filter(r=>String(r.codigo||'')===x.codigo&&x.codigo||histKey(r.nombre)===histKey(x.nombre));
+      const matches=cfg.reglas.filter(r=>mismoTipoPAT(x,r));
       const exact=matches.find(r=>x.codigo&&String(r.codigo||'')===x.codigo)|| (matches.length===1?matches[0]:null);
       if(exact)editarReglaPredictiva(cfg.reglas.indexOf(exact));else limpiarFormReglaPredictiva();
       document.getElementById('cfg-rule-catalogo').value=k;
@@ -7548,21 +7542,49 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
       const a = [...values].sort((x,y)=>x-y), i=(a.length-1)*p, j=Math.floor(i);
       return Math.round((a[j]+(a[Math.ceil(i)]-a[j])*(i-j))*100)/100;
     }
-    function histMatch(t, rules) {
-      t=normTxt(t); if(!t) return null;
-      const exact=rules.filter(r=>normTxt(r.nombre)===t || normTxt(r.id)===t);
-      const candidates=exact.length?exact:rules.filter(r=>(Array.isArray(r.keywords)?r.keywords:String(r.keywords||'').split(',')).some(k=>normTxt(k)&&t.includes(normTxt(k))));
-      return candidates.length===1?candidates[0]:null;
+    // Identidad canonica: conserva VIF, RPA y diferencias sustantivas.
+    function histKey(t) {
+      return normTxt(t).replace(/[,.;:]+/g,' ').replace(/^(?:(rpa|vif)\s+)?audiencia\s+/,(_,p)=>p?p+' ':'').replace(/\b(?:de|del|la|el|los|las)\b/g,' ').replace(/\s+/g,' ').trim();
     }
-    function histKey(t) { return normTxt(t).replace(/^audiencia\s+(?:de\s+)?/, '').replace(/\s+/g,' ').trim(); }
+    function codigoTipo(x) { return String(x?.codigo||x?.code||x?.COD_TIPAUDIENCIA||x?.codigoTipoAudiencia||'').trim(); }
+    function histMatch(t, rules, codigo='') {
+      const key=histKey(t); if(!key)return null;
+      const byCode=codigo?rules.filter(r=>codigoTipo(r)===String(codigo)):[];
+      if(byCode.length)return byCode.length===1?byCode[0]:null;
+      const exact=rules.filter(r=>(!codigo||!codigoTipo(r)||codigoTipo(r)===String(codigo))&&(histKey(r.nombre)===key||normTxt(r.id)===normTxt(t)));
+      if(exact.length===1)return exact[0];
+      if(exact.length>1)return null;
+      // Solo alias completos; nunca coincidencias parciales que mezclen materias.
+      const aliases=rules.filter(r=>(!codigo||!codigoTipo(r)||codigoTipo(r)===String(codigo))&&(Array.isArray(r.keywords)?r.keywords:String(r.keywords||'').split(',')).some(k=>histKey(k)===key));
+      return aliases.length===1?aliases[0]:null;
+    }
+    function mismoTipoPAT(a,b) {
+      const ca=codigoTipo(a),cb=codigoTipo(b);
+      return ca&&cb?ca===cb:histKey(a.tipo||a.nombre)===histKey(b.tipo||b.nombre);
+    }
+    function catalogoVisualPAT(cfg, extras=[]) {
+      const rows=new Map();
+      const add=n=>{if(n&&!rows.has(histKey(n)))rows.set(histKey(n),n);};
+      cfg.reglas.filter(r=>/^B[1-6]$/.test(r.bloquePat)).forEach(r=>add(r.nombre));
+      cfg.reglas.forEach(r=>add(r.nombre));
+      PAT2_CATALOGO.forEach(x=>add(x[1]));
+      Object.values(cfg.historicoCarga?.tipos||{}).forEach(x=>add(x.name));
+      extras.forEach(add);
+      return [...rows.values()].sort((a,b)=>a.localeCompare(b,'es'));
+    }
+    function poblarTiposManualPAT(){
+      const dl=document.getElementById('tipos-sugeridos');if(!dl)return;
+      const cfg=obtenerCriteriosActivos();
+      dl.replaceChildren(...catalogoVisualPAT(cfg,Object.values(eventosCache).filter(cuentaCupo).map(e=>e.tipo)).map(n=>new Option(n,n)));
+    }
     function histCarga(item,cfg) {
       if(esControlDetencion(item.tipo))return null;
       const h=cfg.historicoCarga||{}, entries=Object.values(h.tipos||{}), t=histKey(item.tipo);
       const code=String(item.COD_TIPAUDIENCIA||item.codigoTipoAudiencia||'');
-      const matches=entries.filter(x=>code ? x.code===code : x.key===t);
+      const matches=entries.filter(x=>code ? x.code===code : histKey(x.name||x.key)===t);
       if(matches.length===1)return matches[0];
       if(matches.length>1)return null;
-      const rule=histMatch(item.tipo,cfg.reglas);
+      const rule=histMatch(item.tipo,cfg.reglas,codigoTipo(item));
       return rule ? (h.reglas||{})[rule.id] : null;
     }
     function histDate(v){const f=normalizarFechaExcel(v);if(!f)return null;const d=new Date(f+'T00:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===f?f:null;}
@@ -7602,7 +7624,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
         let parsed, sheet;for(const name of wb.SheetNames){parsed=histParse(XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:'',blankrows:true}),year);if(parsed){sheet=name;break;}}
         if(!parsed)throw Error('No se encontraron encabezados UNIJUD ni del formato simplificado.');
         const cfg=obtenerCriteriosActivos(),rules=cfg.reglas,old=cfg.historicoCarga||{},pool=new Map();
-        const results=parsed.groups.map(g=>{const r=histMatch(g.name,rules),n=g.values.length; if(r){if(!pool.has(r.id))pool.set(r.id,[]);pool.get(r.id).push(...g.values);}return {name:g.name,code:g.code,key:g.key,n,...estadisticasExtra(g.values),desde:g.desde,hasta:g.hasta,p:histPercentile(g.values,.75),q:histPercentile(g.values,.90),rule:r?.id||'',ruleName:r?.nombre||'Sin regla PAT inequívoca'};});
+        const results=parsed.groups.map(g=>{const r=histMatch(g.name,rules,g.code),n=g.values.length; if(r){if(!pool.has(r.id))pool.set(r.id,[]);pool.get(r.id).push(...g.values);}return {name:g.name,code:g.code,key:g.key,n,...estadisticasExtra(g.values),desde:g.desde,hasta:g.hasta,p:histPercentile(g.values,.75),q:histPercentile(g.values,.90),rule:r?.id||'',ruleName:r?.nombre||'Sin regla PAT inequívoca'};});
         const pooled=[...pool].map(([id,a])=>({id,n:a.length,...estadisticasExtra(a),p:histPercentile(a,.75),q:histPercentile(a,.90)}));
         histPreview={results,pooled,year,min,user,file:file.name,format:parsed.format,signature:JSON.stringify({rules,old})};
         const body=document.getElementById('hist-body');for(const r of results){const tr=body.insertRow(),prev=Object.values(old.tipos||{}).find(x=>x.code===r.code&&x.key===r.key);for(const v of [r.name+' ['+(r.code||'sin código')+'] — '+r.ruleName,r.n,prev?.p??'—',prev?.q??'—',r.mean,r.p50,r.p,r.q,r.n>=min?'Actualizar':'Referencia de muestra reducida'])tr.insertCell().textContent=v;}
