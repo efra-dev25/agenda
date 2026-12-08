@@ -26,17 +26,18 @@
 
   <script>
 (function () {
-  const media = window.matchMedia('(prefers-color-scheme: dark)');
-  let mode = 'institutional';
-  try { mode = localStorage.getItem('agenda-theme') || 'institutional'; } catch (_) {}
-  if (!['system','dark','light','institutional'].includes(mode)) mode = 'institutional';
-  function apply() { document.documentElement.dataset.theme = mode === 'system' ? (media.matches ? 'dark' : 'light') : mode; }
+  let mode = 'light';
+  try {
+    const saved = localStorage.getItem('agenda-theme');
+    mode = saved === 'dark' || (saved === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    localStorage.setItem('agenda-theme', mode);
+  } catch (_) {}
+  function apply() { document.documentElement.dataset.theme = mode; }
   apply();
-  if (media.addEventListener) media.addEventListener('change', apply); else media.addListener(apply);
   document.addEventListener('DOMContentLoaded', () => {
     const select = document.getElementById('theme-select');
     select.value = mode;
-    select.addEventListener('change', () => { mode = select.value; try { localStorage.setItem('agenda-theme', mode); } catch (_) {} apply(); });
+    select.addEventListener('change', () => { mode = select.value === 'dark' ? 'dark' : 'light'; try { localStorage.setItem('agenda-theme', mode); } catch (_) {} apply(); });
   });
 })();
 </script>
@@ -1599,14 +1600,14 @@
     }
 
   :root { color-scheme: dark; --theme-131314:#131314;--theme-1e1f20:#1e1f20;--theme-282a2c:#282a2c;--theme-333537:#333537;--theme-3c4043:#3c4043;--theme-2c2d30:#2c2d30;--theme-e3e3e3:#e3e3e3;--theme-9aa0a6:#9aa0a6;--theme-8ab4f8:#8ab4f8;--theme-062e6f:#062e6f;--theme-37393b:#37393b;--theme-2b2d30:#2b2d30;--theme-35383c:#35383c;--theme-26272a:#26272a;--theme-252629:#252629;--theme-25272a:#25272a;--theme-5f6368:#5f6368;--theme-cbd5e1:#cbd5e1;--theme-81c995:#81c995;--theme-a8dab5:#a8dab5;--theme-fde293:#fde293;--theme-fdd663:#fdd663;--theme-f28b82:#f28b82;--theme-a8c7fa:#a8c7fa;--theme-5eead4:#5eead4;--theme-d8b4fe:#d8b4fe;--theme-fecaca:#fecaca;--theme-fde047:#fde047; }
-:root:is([data-theme="light"],[data-theme="institutional"]) { color-scheme: light; --theme-131314:#f8f9fa;--theme-1e1f20:#ffffff;--theme-282a2c:#e8eaed;--theme-333537:#dce1e7;--theme-3c4043:#c4c9d0;--theme-2c2d30:#dadce0;--theme-e3e3e3:#202124;--theme-9aa0a6:#5f6368;--theme-8ab4f8:#174ea6;--theme-062e6f:#ffffff;--theme-37393b:#dce1e7;--theme-2b2d30:#e8eaed;--theme-35383c:#dce1e7;--theme-26272a:#dadce0;--theme-252629:#f1f3f4;--theme-25272a:#f1f3f4;--theme-5f6368:#70757a;--theme-cbd5e1:#374151;--theme-81c995:#137333;--theme-a8dab5:#137333;--theme-fde293:#805500;--theme-fdd663:#805500;--theme-f28b82:#b3261e;--theme-a8c7fa:#174ea6;--theme-5eead4:#08766b;--theme-d8b4fe:#681da8;--theme-fecaca:#b3261e;--theme-fde047:#795500; }
+:root[data-theme="light"] { color-scheme: light; --theme-131314:#f8f9fa;--theme-1e1f20:#ffffff;--theme-282a2c:#e8eaed;--theme-333537:#dce1e7;--theme-3c4043:#c4c9d0;--theme-2c2d30:#dadce0;--theme-e3e3e3:#202124;--theme-9aa0a6:#5f6368;--theme-8ab4f8:#174ea6;--theme-062e6f:#ffffff;--theme-37393b:#dce1e7;--theme-2b2d30:#e8eaed;--theme-35383c:#dce1e7;--theme-26272a:#dadce0;--theme-252629:#f1f3f4;--theme-25272a:#f1f3f4;--theme-5f6368:#70757a;--theme-cbd5e1:#374151;--theme-81c995:#137333;--theme-a8dab5:#137333;--theme-fde293:#805500;--theme-fdd663:#805500;--theme-f28b82:#b3261e;--theme-a8c7fa:#174ea6;--theme-5eead4:#08766b;--theme-d8b4fe:#681da8;--theme-fecaca:#b3261e;--theme-fde047:#795500; }
 
     .theme-select { max-width: 160px; background: var(--gcal-surface); color: var(--gcal-text); }
-    :root:is([data-theme="light"],[data-theme="institutional"]) .fc-daygrid-event, :root:is([data-theme="light"],[data-theme="institutional"]) .fc-daygrid-event .fc-event-main, :root:is([data-theme="light"],[data-theme="institutional"]) .fc-daygrid-event .fc-event-title { color: #fff !important; }
-    :root:is([data-theme="light"],[data-theme="institutional"]) .day-view-count-prominent.is-overload, :root:is([data-theme="light"],[data-theme="institutional"]) .day-count-badge.is-overload-week { color:#fff; }
-    :root:is([data-theme="light"],[data-theme="institutional"]) .modal-backdrop { background:rgba(32,33,36,.45); }
-    :root:is([data-theme="light"],[data-theme="institutional"]) .gcal-col-num, :root:is([data-theme="light"],[data-theme="institutional"]) .mini-cal-day { color:var(--gcal-text); }
-    :root:is([data-theme="light"],[data-theme="institutional"]) .fc-day-today .gcal-col-num, :root:is([data-theme="light"],[data-theme="institutional"]) .mini-cal-day.is-today { color:#fff; }
+    :root[data-theme="light"] .fc-daygrid-event, :root[data-theme="light"] .fc-daygrid-event .fc-event-main, :root[data-theme="light"] .fc-daygrid-event .fc-event-title { color: #fff !important; }
+    :root[data-theme="light"] .day-view-count-prominent.is-overload, :root[data-theme="light"] .day-count-badge.is-overload-week { color:#fff; }
+    :root[data-theme="light"] .modal-backdrop { background:rgba(32,33,36,.45); }
+    :root[data-theme="light"] .gcal-col-num, :root[data-theme="light"] .mini-cal-day { color:var(--gcal-text); }
+    :root[data-theme="light"] .fc-day-today .gcal-col-num, :root[data-theme="light"] .mini-cal-day.is-today { color:#fff; }
   
     /* Indicador de carga horaria diaria */
     .daily-load-group { display:inline-flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px; min-width:0; }
@@ -1615,9 +1616,9 @@
     .daily-load[data-level="normal"] { color:#81c995; background:#203b30; border-color:#34a853; }
     .daily-load[data-level="high"] { color:#fdd663; background:#493817; border-color:#d99b22; }
     .daily-load[data-level="over"] { color:#f28b82; background:#482529; border-color:#e57373; }
-    :root:is([data-theme="light"],[data-theme="institutional"]) .daily-load[data-level="normal"] { color:#137333; background:#e6f4ea; }
-    :root:is([data-theme="light"],[data-theme="institutional"]) .daily-load[data-level="high"] { color:#805400; background:#fef3c7; }
-    :root:is([data-theme="light"],[data-theme="institutional"]) .daily-load[data-level="over"] { color:#b3261e; background:#fce8e6; }
+    :root[data-theme="light"] .daily-load[data-level="normal"] { color:#137333; background:#e6f4ea; }
+    :root[data-theme="light"] .daily-load[data-level="high"] { color:#805400; background:#fef3c7; }
+    :root[data-theme="light"] .daily-load[data-level="over"] { color:#b3261e; background:#fce8e6; }
     .daily-load.is-full { font-size:.82rem; }
     .month-day-top { flex-wrap:wrap; }
     .month-day-top .daily-load { padding:1px 4px; }
@@ -1625,76 +1626,11 @@
 .daily-load[data-level="unknown"] {color:var(--gcal-text-muted);background:var(--gcal-surface);border-color:var(--gcal-border);}
     .audiencia-recien-agendada { outline: 3px solid #fbbf24 !important; outline-offset: -3px; }
 
-/* Apariencia institucional PJ: capa visual independiente de la logica de agenda. */
-:root[data-theme="institutional"] {
-  color-scheme:light;
-  --theme-131314:#f1f4f9; --theme-1e1f20:#ffffff; --theme-282a2c:#e8effa;
-  --theme-333537:#dce7f6; --theme-3c4043:#c5d1e1; --theme-2c2d30:#dce3ed;
-  --theme-e3e3e3:#20324e; --theme-9aa0a6:#52647c; --theme-8ab4f8:#17469e;
-  --theme-062e6f:#ffffff; --theme-37393b:#e1eaf7; --theme-2b2d30:#e8effa;
-  --theme-35383c:#dce7f6; --theme-26272a:#dce3ed; --theme-252629:#f0f4fa;
-  --theme-25272a:#e8effa; --theme-5f6368:#64748b; --theme-cbd5e1:#334b70;
-  --gcal-accent-solid:#17469e; --pj-shadow:0 6px 24px rgba(16,45,89,.09);
-}
-:root[data-theme="institutional"] .gcal-topbar {background:linear-gradient(110deg,#102d59,#17469e);padding:10px 16px;box-shadow:0 3px 12px #102d5926;}
-:root[data-theme="institutional"] :is(.gcal-brand-title,.gcal-current-title,.gcal-topbar .icon-circle-btn,.gcal-nav-arrows button) {color:#fff;font-weight:600;}
-:root[data-theme="institutional"] .gcal-brand-sub {color:#dce7fa;}
-:root[data-theme="institutional"] .gcal-logo-box {background:#fff;color:#17469e;box-shadow:none;}
-:root[data-theme="institutional"] :is(.gcal-topbar .gcal-pill-btn,.view-dropdown-trigger,.user-pill,.gcal-week-chip) {background:#ffffff14;color:#fff;border:1px solid #ffffff50;border-radius:8px;}
-:root[data-theme="institutional"] :is(.gcal-topbar .gcal-pill-btn,.view-dropdown-trigger,.gcal-nav-arrows button,.gcal-topbar .icon-circle-btn):hover {background:#ffffff29;}
-:root[data-theme="institutional"] .view-dropdown-trigger span {color:#fff!important;}
-:root[data-theme="institutional"] .theme-select {background:#fff!important;color:#17469e!important;max-width:175px;}
-:root[data-theme="institutional"] .theme-select option {background:#fff;color:#20324e;}
-:root[data-theme="institutional"] .view-dropdown-menu {background:#fff;box-shadow:var(--pj-shadow);}
-:root[data-theme="institutional"] .gcal-sidebar {background:#f1f4f9;padding-top:12px;}
-:root[data-theme="institutional"] .gcal-create-btn {background:#17469e;color:#fff;border:0;border-radius:10px;box-shadow:var(--pj-shadow);width:100%;justify-content:center;}
-:root[data-theme="institutional"] .gcal-create-btn:hover {background:#102d59;}
-:root[data-theme="institutional"] .gcal-plus-icon {background:none;-webkit-text-fill-color:#fff;color:#fff;}
-:root[data-theme="institutional"] .mini-cal-card {background:#fff;border:1px solid #dce3ed;border-radius:12px;padding:10px 6px;box-shadow:var(--pj-shadow);}
-:root[data-theme="institutional"] .predict-btn {background:#e8effa;color:#17469e;border-color:#b5c8e8;}
-:root[data-theme="institutional"] .predict-btn:hover {background:#dce7f6;}
-:root[data-theme="institutional"] #calendar-container {border-radius:14px;box-shadow:var(--pj-shadow);}
-:root[data-theme="institutional"] .fc-col-header-cell {background:#e8effa;}
-:root[data-theme="institutional"] .fc {--fc-today-bg-color:#e8effa80;--fc-list-event-hover-bg-color:#e8effa;}
-:root[data-theme="institutional"] .fc-event:not(.is-receso-block):not(.is-jefatura-block):is(.fc-timegrid-event,.fc-daygrid-event) {background:color-mix(in srgb,var(--ev-bg,#17469e) 13%,white)!important;border:1px solid color-mix(in srgb,var(--ev-bg,#17469e) 30%,white)!important;border-left:4px solid var(--ev-bg,#17469e)!important;box-shadow:none;}
-:root[data-theme="institutional"] .fc-event:not(.is-receso-block):not(.is-jefatura-block):is(.fc-timegrid-event,.fc-daygrid-event) :is(.fc-event-main,.fc-event-title) {color:#20324e!important;}
-:root[data-theme="institutional"] .fc-list-event:not(.is-receso-block):not(.is-jefatura-block) td {background:#fff;}
-:root[data-theme="institutional"] .fc-list-event:not(.is-receso-block):not(.is-jefatura-block):hover td {background:#e8effa!important;}
-:root[data-theme="institutional"] .fc-event.is-jos-reservation {border-left:4px solid #17469e!important;}
-:root[data-theme="institutional"] .fc-event.is-jos-reservation .fc-event-title::before {content:"\1F512  ";}
-:root[data-theme="institutional"] .fc-list-event.is-jos-reservation .fc-event-title .fc-event-title::before {content:"\1F512  ";}
-:root[data-theme="institutional"] .modal {border-radius:14px;box-shadow:0 20px 60px #102d5938;padding:1.25rem;}
-:root[data-theme="institutional"] .modal > h3:first-child {background:#17469e;color:white;margin:-1.25rem -1.25rem 1.2rem;padding:1rem 1.25rem;border-radius:13px 13px 0 0;font-weight:650;line-height:1.4;}
-:root[data-theme="institutional"] .modal-actions {border-top:1px solid #dce3ed;padding-top:1rem;}
-:root[data-theme="institutional"] :is(.btn,.sidebar-action-btn,.admin-tab) {border-radius:8px;}
-:root[data-theme="institutional"] .btn-primary:hover {background:#102d59;}
-:root[data-theme="institutional"] :is(.form-group input,.form-group select,.form-group textarea,.filter-bar input,.filter-bar select) {background:#fff;border-color:#c5d1e1;border-radius:8px;}
-:root[data-theme="institutional"] :is(input,select,textarea,button):focus-visible {outline:2px solid #17469e;outline-offset:2px;}
-:root[data-theme="institutional"] .gcal-topbar :is(button,select):focus-visible {outline-color:#fff;}
-:root[data-theme="institutional"] .predict-slot-card {background:#fff;box-shadow:var(--pj-shadow);padding:1rem;border-radius:12px;}
-:root[data-theme="institutional"] .admin-tabs {background:#f1f4f9;padding:8px;border-radius:10px;}
-:root[data-theme="institutional"] .admin-tab.active {background:#17469e;color:#fff;border-color:#17469e;}
-:root[data-theme="institutional"] .audit-table th {background:#e8effa;color:#17469e;}
-:root[data-theme="institutional"] .audit-table tbody tr:nth-child(even) {background:#f1f4f9;}
-:root[data-theme="institutional"] .login-box {box-shadow:var(--pj-shadow);border-top:5px solid #17469e;}
-:root[data-theme="institutional"] .login-box h2 {color:#17469e;font-weight:650;}
-:root[data-theme="institutional"] .pj-form-section {color:#17469e;font-size:.85rem;font-weight:650;border-bottom:1px solid #dce3ed;padding:0 0 .45rem;margin:.6rem 0 .8rem;}
-:root:not([data-theme="institutional"]) .pj-form-section {display:none;}
-@media(prefers-reduced-motion:reduce) { :root[data-theme="institutional"] *, :root[data-theme="institutional"] *::before {transition:none!important;} }
+.pj-form-section {display:none;}
 
  .pred-acciones{display:flex;gap:.35rem;flex-wrap:wrap;justify-content:flex-end}.pred-acciones .btn{white-space:nowrap}#volver-predictivo{position:fixed;bottom:20px;right:20px;z-index:999;box-shadow:0 3px 12px #0005} .pat-linea{position:absolute;left:0;right:0;top:0;border-top:2px solid var(--gcal-accent);pointer-events:none;opacity:.75}.fc-timegrid-slot-lane{position:relative}.pat-etiqueta{display:block;font-size:10px;line-height:12px;font-weight:700;white-space:nowrap;padding:1px 3px;border-radius:3px;text-align:center;color:white;background:#227449}.pat-etiqueta[data-estado=full]{background:#956613}.pat-etiqueta[data-estado=over]{background:#a92e35}.fc-timegrid-slot-label{min-width:65px}.predict-slot-card{gap:.5rem;padding:.55rem .7rem}.pred-compact{font-size:.8rem;line-height:1.35}
 
 .jm-day-alert{display:grid;gap:3px;margin-top:7px;padding:7px 10px;border:1px solid #b77924;border-left:3px solid #b77924;border-radius:7px;background:rgba(183,121,36,.12);color:var(--gcal-text);font-size:.76rem;line-height:1.4;overflow-wrap:anywhere}.jm-day-alert strong{color:var(--gcal-text);font-weight:650}.jm-day-alert span{display:block}
-:root[data-theme="institutional"]{--gcal-bg:#eef2f7;--gcal-surface:#fff;--gcal-text:#172b49;--gcal-text-muted:#64748b;--gcal-border:#dce3ed;--pj-shadow:0 3px 14px #102d590d;font-family:Inter,"Segoe UI",system-ui,sans-serif}
-:root[data-theme="institutional"] .gcal-topbar{background:#102d59;gap:10px}
-:root[data-theme="institutional"] .predict-slot-card{border:1px solid #dce3ed;border-left:3px solid #258653;box-shadow:none;padding:10px 12px;border-radius:9px;gap:10px}
-:root[data-theme="institutional"] .pred-compact{line-height:1.55;min-width:0}
-:root[data-theme="institutional"] .pred-acciones{flex-wrap:wrap}
-:root[data-theme="institutional"] .modal{border:1px solid #dce3ed;box-shadow:0 18px 55px #102d5926}
-:root[data-theme="institutional"] .daily-load{border-radius:6px;font-variant-numeric:tabular-nums}
-:root[data-theme="institutional"] .jm-day-alert{background:#fff5e3;color:#71470e;border-color:#e5b66c}
-:root[data-theme="institutional"] .jm-day-alert strong{color:#71470e}
-:root[data-theme="institutional"] :is(.btn,.gcal-pill-btn,.predict-btn){transition:background-color .15s,border-color .15s,box-shadow .15s}
 
 
 .predict-slot-card:has(.jm-day-alert){border-left:4px solid #b77924!important}.predict-slot-card .jm-day-alert,#ev-alertas-jornada .jm-day-alert{font-size:.84rem;padding:9px 12px;border-left-width:4px}.jm-day-alert strong{font-weight:750}.jm-day-alert span{font-weight:550}#ev-alertas-jornada:empty{display:none}#ev-alertas-jornada:not(:empty){margin-bottom:12px}
@@ -1826,7 +1762,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
         </div>
 
         <button type="button" class="gcal-pill-btn jm-print" onclick="abrirModalPdf()" title="Imprimir agenda PDF (Oficio)" aria-label="Imprimir agenda PDF"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6zM18 12h.01"/></svg></button>
-        <select id="theme-select" class="gcal-pill-btn theme-select" aria-label="Apariencia" title="Configuración de apariencia"><option value="institutional">Judicial Modern UI</option><option value="system">Sistema</option><option value="dark">Oscuro</option><option value="light">Claro</option></select>
+        <select id="theme-select" class="gcal-pill-btn theme-select" aria-label="Apariencia" title="Configuración de apariencia"><option value="light">Claro</option><option value="dark">Oscuro</option></select>
         <div class="user-pill" id="user-display"></div>
         <button type="button" class="btn btn-danger" style="padding:0.42rem 0.72rem;" onclick="cerrarSesion()">Salir</button>
       </div>
