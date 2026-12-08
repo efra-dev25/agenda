@@ -2141,7 +2141,7 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="tiempos-modal"><div class="modal modal-xl"><h3>Tiempos de audiencias</h3><p class="meta-info">Duración histórica efectiva UNIJUD, en minutos. Referencia no obligatoria.</p><input id="tiempos-filtro" placeholder="Buscar tipología" oninput="renderTiempos()"><div style="max-height:55vh;overflow:auto"><table class="diff-table"><thead><tr><th>Tipología</th><th>Promedio</th><th>P50</th><th>P75</th><th>P90</th><th>N</th><th>Período / actualización</th></tr></thead><tbody id="tiempos-body"></tbody></table></div><p id="tiempos-status" class="meta-info"></p><div class="modal-actions"><button class="btn btn-outline" onclick="document.getElementById('tiempos-modal').style.display='none'">Cerrar</button></div></div></div>
+  <div class="modal-backdrop" id="tiempos-modal"><div class="modal modal-xl"><h3>Tiempos de audiencias</h3><p class="meta-info">Duración histórica efectiva UNIJUD, en minutos. Referencia no obligatoria.</p><input id="tiempos-filtro" placeholder="Buscar tipología" oninput="renderTiempos()"><div style="max-height:55vh;overflow:auto"><table class="diff-table"><thead><tr><th>Tipología</th><th>Promedio</th><th>P50</th><th>P75</th><th>P90</th><th>N</th><th>Período / actualización</th></tr></thead><tbody id="tiempos-body"></tbody></table></div><p id="tiempos-status" class="meta-info"></p><div class="modal-actions"><button class="btn btn-primary" onclick="pat2PDF()">PDF matriz vigente</button><button class="btn btn-outline" onclick="document.getElementById('tiempos-modal').style.display='none'">Cerrar</button></div></div></div>
 
 
   <!-- 7D. MODAL MOTOR PREDICTIVO DE DISPONIBILIDAD (MEMORIA eventosCache) -->
@@ -2197,7 +2197,7 @@
         </div>
       </div>
 
-      <div id="pred-regla-resumen" style="background:var(--theme-131314); border:1px solid var(--theme-2c2d30); border-radius:8px; padding:0.6rem 0.8rem; font-size:0.8rem; margin-bottom:0.75rem; color:var(--theme-cbd5e1);"></div>
+      <div id="pat2-controls" style="display:none;margin-bottom:8px"><label><input type="checkbox" id="pat2-compleja" onchange="ejecutarBusquedaPredictiva()"> Mayor complejidad (P90)</label> <label id="pat2-pjo">Acusados: <input type="number" id="pat2-acusados" min="1" value="1" style="width:65px" onchange="ejecutarBusquedaPredictiva()"> <input type="checkbox" id="pat2-abrev" onchange="ejecutarBusquedaPredictiva()"> Posible abreviado conocido</label></div><div id="pred-regla-resumen" style="background:var(--theme-131314); border:1px solid var(--theme-2c2d30); border-radius:8px; padding:0.6rem 0.8rem; font-size:0.8rem; margin-bottom:0.75rem; color:var(--theme-cbd5e1);"></div>
 
       <div id="pred-resultados-container" style="max-height: 46dvh; overflow-y: auto;"></div>
 
@@ -2601,7 +2601,7 @@
           <button type="button" class="btn btn-success" onclick="guardarReglaIndividualPredictiva()">Guardar Tipología en Lista</button>
         </div>
 
-        <div id="cfg-predict-rules-list" style="max-height:240px; overflow-y:auto; margin-bottom:0.65rem;"></div>
+        <div class="modal-actions"><button class="btn btn-outline" onclick="pat2Preparar()">Preparar matriz revisión 2</button><button class="btn btn-outline" onclick="pat2Liberar()">Liberar / proteger fecha RPA</button></div><div id="cfg-predict-rules-list" style="max-height:240px; overflow-y:auto; margin-bottom:0.65rem;"></div>
 
         <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap;">
           <button type="button" class="btn btn-primary" onclick="guardarCriteriosPredictivosFirebase()">💾 Sincronizar Matriz PAT 2027 con Firebase</button>
@@ -4738,6 +4738,7 @@
     }
     function firmaCrucesJos(cruces) { return JSON.stringify(cruces.map(([k,e])=>[k,e.fecha,e.inicio,calcularFinEfectivo(e),e.tipo]).sort((a,b)=>a[0].localeCompare(b[0]))); }
     async function guardarConReservaJos(id, payload, nuevo=false, alGuardar=null) {
+      if(pat2Activo()&&cuentaCupo(payload)&&esDiaReservadoRPA(payload.fecha)&&!pat2Liberada(payload.fecha)&&!patRpa(payload.tipo)&&!esUsuarioAdmin){alert("Jornada RPA protegida: solo administradores pueden agendar otras tipologías.");return null;}
       const horarioExcepcional = esAudienciaJos(payload) && (payload.fin !== "13:15" || payload.inicio < "08:45" || (payload.inicio >= "10:45" && payload.inicio < "11:00"));
       if (horarioExcepcional && !confirm(`ADVERTENCIA: el horario ordinario del Juicio Oral Simplificado debe terminar a las 13:15 y comenzar dentro de la jornada, fuera del receso.\n\nHorario solicitado: ${payload.inicio}–${payload.fin}.\n\n¿Desea guardar excepcionalmente este horario?`)) return null;
       const key=id || agendaRef.push().key;
@@ -6463,6 +6464,22 @@
       ];
     }
 
+const PAT2_CATALOGO = [[28, "Audiencia comunicación decisión no perseverar (art. 248 CPP)", 144, 4.0, 7.0], [146, "VIF, Audiencia de no perseverar en el procedimiento", 21, 4.0, 6.0], [25, "Audiencia apercibimiento o comunicación cierre investigación", 423, 5.0, 9.0], [32, "Audiencia control plazo investigación", 192, 5.0, 8.0], [72, "Audiencia lectura de sentencia", 44, 7.0, 12.4], [132, "Audiencia de supervisión judicial ley 21.675", 389, 7.0, 10.0], [22, "Audiencia aumento plazo investigación", 27, 7.0, 9.6], [62, "Audiencia sobreseimiento", 98, 8.0, 12.3], [53, "Audiencia reapertura procedimiento", 19, 9.0, 16.2], [100, "Audiencia plan intervención individual", 41, 10.0, 12.0], [19, "Audiencia preparación juicio oral", 188, 10.2, 26.3], [133, "Audiencia de revisión de medidas cautelares ley 21.675", 15, 11.5, 14.0], [45, "Audiencia revisión suspensión condicional", 32, 11.5, 22.4], [157, "Audiencia seguimiento LIV, ley 18.216", 143, 13.5, 16.0], [107, "Audiencia preparación juicio oral simplificado", 66, 14.0, 22.0], [3, "Audiencia acuerdo reparatorio", 65, 14.0, 20.0], [41, "Audiencia ley 18.216", 162, 15.0, 20.0], [136, "VIF, Audiencia formalización de la investigación", 70, 16.0, 23.0], [94, "Audiencia revisión sentencia y penas", 25, 16.0, 26.6], [12, "Audiencia medidas cautelares", 23, 17.5, 26.8], [65, "Audiencia suspensión condicional del procedimiento", 191, 19.0, 22.0], [14, "Audiencia formalización investigación", 565, 20.0, 33.0], [141, "VIF, Audiencia procedimiento simplificado", 38, 20.0, 25.0], [21, "Audiencia procedimiento simplificado", 546, 23.0, 30.0], [58, "Audiencia revisión prisión preventiva", 91, 36.0, 52.0], [69, "Audiencia procedimiento abreviado", 56, 47.0, 58.5], [31, "Audiencia contra orden de detención", 30, 12.0, 13.2], [16, "Audiencia control de detención", 246, 24.0, 35.5], [103, "Audiencia juicio oral simplificado", 67, 36.0, 71.4], [7, "Audiencia ampliación de detención", 2, 37.5, 40.2], [15, "Audiencia autorización diligencias", 1, 9.0, 9.0], [162, "Audiencia de acusación", 1, 32.0, 32.0], [60, "Audiencia de revoca susp condproced", 1, 11.0, 11.0], [154, "Audiencia declaración judicial", 1, 11.0, 11.0], [34, "Audiencia nulidad de lo obrado", 1, 17.0, 17.0], [48, "Audiencia presentación vol. imputado con orden detención", 1, 4.0, 4.0], [158, "RPA, Audiencia de reformalización", 1, 67.0, 67.0], [122, "RPA, audiencia acuerdo reparatorio", 1, 15.0, 15.0], [117, "RPA, audiencia aumento plazo investigación", 1, 3.0, 3.0], [121, "RPA, audiencia sobreseimiento", 1, 7.0, 7.0], [137, "VIF, Audiencia reformalización de la investigación", 1, 3.0, 3.0], [134, "Audiencia de suspensión condicional del procedimiento (ley 21.675)", 2, 16.2, 17.9], [10, "Audiencia procedimiento monitorio (art. 392 CPP)", 2, 31.8, 34.3], [99, "RPA, Audiencia control de ejecución", 2, 6.2, 6.7], [125, "RPA, audiencia medidas cautelares", 2, 13.8, 15.1], [129, "RPA, audiencia procedimiento abreviado", 2, 52.5, 58.2], [8, "Audiencia anticipación de prueba", 3, 16.5, 21.0], [52, "Audiencia reapertura investigación", 3, 31.0, 39.4], [111, "RPA, audiencia de unificación de sanciones", 3, 15.0, 17.4], [145, "VIF, Audiencia cierre de investigación", 3, 7.0, 7.6], [135, "VIF, Audiencia de revisión prisión preventiva", 3, 24.5, 29.6], [116, "RPA, Audiencia apercibimiento o comunicación cierre investigación", 4, 6.0, 7.8], [118, "RPA, audiencia comunicación decisión no perseverar (art. 248 CPP)", 4, 14.8, 19.7], [2, "Audiencia acceso a especies", 5, 14.0, 27.8], [20, "Audiencia procedimiento acción privada", 5, 11.0, 12.2], [105, "RPA, Audiencia revisión internación provisoria", 5, 42.0, 47.4], [139, "VIF, Audiencia medidas cautelares", 5, 9.0, 30.0], [104, "Audiencia cautela de garantías", 6, 17.5, 21.5], [44, "Audiencia modificación o revocación med. alternativa sentencia", 6, 5.0, 6.0], [92, "Audiencia traspaso a unidad penal", 6, 27.8, 29.5], [123, "RPA, audiencia suspensión condicional del procedimiento", 6, 19.5, 24.0], [42, "Audiencia control medidas cautelares", 7, 9.5, 15.2], [4, "Audiencia de acusación", 7, 15.0, 16.4], [114, "Audiencia reformalización investigación", 7, 14.5, 20.2], [96, "RPA, Audiencia quebrantamiento", 7, 11.0, 26.0], [128, "RPA, audiencia preparación juicio oral", 7, 22.0, 36.2], [127, "RPA, audiencia procedimiento simplificado", 7, 7.0, 8.6], [143, "VIF, Audiencia suspensión condicional del procedimiento", 7, 19.5, 20.4], [113, "RPA, audiencia plan intervención individual", 9, 11.0, 13.0], [66, "Audiencia suspensión del procedimiento", 10, 20.2, 25.6], [126, "RPA, audiencia formalización investigación", 12, 22.5, 27.9], [147, "VIF, Audiencia de sobreseimiento", 12, 5.0, 5.0], [140, "VIF, Audiencia preparación juicio oral", 14, 6.8, 15.7]];
+const PAT2_BLOQUES = {"28": 1, "146": 1, "25": 1, "32": 1, "72": 2, "132": 2, "22": 2, "62": 2, "53": 2, "100": 2, "19": 3, "133": 3, "45": 3, "157": 3, "107": 3, "3": 3, "41": 3, "140": 3, "128": 3, "136": 4, "94": 4, "12": 4, "65": 4, "14": 4, "141": 4, "21": 4, "127": 4, "58": 6, "69": 6};
+
+function patFamilia(r){return [21,141,127].includes(+r?.codigo)?'PS':[19,140,128].includes(+r?.codigo)?'PJO':'';}
+function patRpa(t){return /\brpa\b|adolescente|20\.084/.test(normTxt(t));}
+function pat2Reglas(cfg){const especiales=cfg.reglas.filter(r=>['pat_b6_jos_efectivo','pat_urg_control_detencion'].includes(r.id));return [...PAT2_CATALOGO.filter(x=>![16,103].includes(x[0])).map(([codigo,nombre,n,p,q])=>{const b=PAT2_BLOQUES[codigo],f=patFamilia({codigo}),rpa=patRpa(nombre);return {id:'unijud_'+codigo,codigo,nombre,n,keywords:[nombre],bloquePat:b?'B'+b:'SIN_BLOQUE',duracionP75:p,duracionP90:q,extraMinPorInterviniente:0,topeDiario:0,topeBloque:0,tienePlazoLegal:!!f,diasMin:f==='PS'?20:f==='PJO'?25:1,diasMax:f==='PS'?40:f==='PJO'?35:120,diasSemana:rpa?[3]:[1,2,3,4],bloqueoTematico:rpa?'solo_rpa':'ninguno',alternativos:f==='PS'?['B5','B3']:f==='PJO'?['B4','B5','B6']:[14,12,94].includes(codigo)?['B5',...(codigo===14?['B6']:[])]:[]};}),...especiales];}
+function pat2Preparar(){if(!esUsuarioAdmin)return;if(!confirm('Preparar matriz revisión 2 como borrador. Reemplaza las reglas agrupadas; conserva bloques, histórico y excepciones. Revise antes de publicar.'))return;const c=criteriosEdicion();c.reglas=pat2Reglas(c);c.pat2=true;renderizarPanelCriteriosAdmin();}
+function pat2Activo(){return !!obtenerCriteriosActivos().pat2;}
+function pat2Liberada(fecha){return !!obtenerCriteriosActivos().rpaLiberadas?.[fecha];}
+function pat2Liberar(){if(!esUsuarioAdmin)return;const f=prompt('Fecha RPA (AAAA-MM-DD)');if(!f||!esDiaReservadoRPA(f))return alert('Fecha RPA inválida');const c=criteriosEdicion();c.rpaLiberadas={...(c.rpaLiberadas||{})};if(c.rpaLiberadas[f])delete c.rpaLiberadas[f];else c.rpaLiberadas[f]=true;alert('Cambio en borrador. Publique para aplicar.');}
+function pat2Complejidad(r){const f=patFamilia(r);const n=Number(document.getElementById('pat2-acusados')?.value||0);const ab=document.getElementById('pat2-abrev')?.checked;return {forzar:f==='PJO'&&(n>=2||ab),compleja:!!document.getElementById('pat2-compleja')?.checked};}
+function pat2FamiliaEvento(e){const t=normTxt(e.tipo);if(/preparacion.*juicio oral/.test(t)&&!/simplificado/.test(t))return 'PJO';if(/procedimiento simplificado/.test(t)&&!/preparacion|juicio oral/.test(t))return 'PS';return patFamilia(histMatch(e.tipo,obtenerCriteriosActivos().reglas));}
+function pat2Reserva(fecha,regla,datos,bloque,duracion){if(esDiaReservadoRPA(fecha))return true;const f=patFamilia(regla),dow=new Date(fecha+'T12:00:00').getDay();if(![1,2,3,4].includes(dow))return true;const es=Object.values(datos||{}).filter(e=>cuentaCupo(e)&&e.fecha===fecha);const falt={PS:Math.max(0,3-es.filter(e=>pat2FamiliaEvento(e)==='PS').length-(f==='PS'?1:0)),PJO:Math.max(0,([2,4].includes(dow)?2:1)-es.filter(e=>pat2FamiliaEvento(e)==='PJO').length-(f==='PJO'?1:0))};const bs=bloquesVigentes().filter(b=>['B3','B4','B5'].includes(b.id)).map(b=>{const a=aMinutos(b.inicio),z=aMinutos(b.fin),occ=es.filter(e=>aMinutos(e.inicio)>=a&&aMinutos(e.inicio)<z);return {id:b.id,c:Math.max(0,maxBloque(fecha,b)-occ.length-(b.id===bloque?1:0)),m:Math.max(0,z-a-occ.reduce((sum,e)=>sum+pat2Min(e),0)-(b.id===bloque?duracion:0))};});for(const b of bs){const orig=bloquesVigentes().find(x=>x.id===b.id);if(Object.values(datos||{}).some(e=>e.fecha===fecha&&(esBloqueoJefatura(e)||esAudienciaJos(e))&&solapaJefatura(e,aMinutos(orig.inicio),aMinutos(orig.fin)))){b.c=0;b.m=0;}}const jobs=[...Array(falt.PS).fill(23),...Array(falt.PJO).fill(11)];function fit(i){if(i===jobs.length)return true;for(const b of bs){if(b.c&&b.m>=jobs[i]){b.c--;b.m-=jobs[i];if(fit(i+1))return true;b.c++;b.m+=jobs[i];}}return false;}return fit(0);}
+function pat2Min(e){return Math.max(0,Number(e.patMinEstimados)||aMinutos(calcularFinEfectivo(e))-aMinutos(e.inicio)||0);}
+function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspdf.jsPDF({orientation:'landscape'});doc.setFontSize(15);doc.text('Agenda JG Illapel | Matriz PAT vigente',14,15);doc.setFontSize(10);doc.text('Generado: '+new Date().toLocaleString('es-CL')+' | '+(cfg.pat2?'Revision 2':'Matriz anterior'),14,23);doc.autoTable({startY:28,head:[['Codigo','Tipologia','Bloque','Alternativas','N','P75','P90','Plazo','Restriccion']],body:cfg.reglas.map(r=>[r.codigo||'-',r.nombre,r.bloquePat,(r.alternativos||[]).join(', '),r.n??'-',r.duracionP75,r.duracionP90,r.tienePlazoLegal?r.diasMin+'-'+r.diasMax:'-',r.bloqueoTematico||'-']),styles:{fontSize:8},headStyles:{fillColor:[23,70,158]}});doc.addPage();doc.text(['Politica revision 2 (si esta publicada):','PS: 20-40 dias; PJO: 25-35 dias.','Reservas PS 3/dia; PJO 1 lunes/miercoles, 2 martes/jueves.','PJO desde 2 acusados o abreviado conocido: B6, 60 min.','RPA: ultimo miercoles no feriado; liberacion por administracion autorizada.','B6 protegido; sin liberacion automatica.','N inferior a 20: referencia de muestra reducida.','Fechas RPA liberadas: '+Object.keys(cfg.rpaLiberadas||{}).join(', ')],14,18);doc.save('Matriz_PAT_vigente.pdf');}
+
     function obtenerCriteriosPredictivosDefault() {
       return {
         versionMatriz: "PAT_2027_ANEXO_3_v1",
@@ -6838,6 +6855,7 @@
         }
       }
 
+      raw=raw||{};
       let reglasNorm = def.reglas;
       if (Array.isArray(raw.reglas) && raw.reglas.length > 0) {
         reglasNorm = raw.reglas.filter(Boolean).map(r => ({
@@ -6883,7 +6901,7 @@
         bloquesPat: bloquesPatNorm,
         excepcionesAdmin: Array.isArray(raw.excepcionesAdmin) ? raw.excepcionesAdmin.filter(Boolean) : [],
         reglas: reglasNorm,
-        historicoCarga: raw.historicoCarga || {}
+        historicoCarga: raw.historicoCarga || {}, pat2: !!raw.pat2, rpaLiberadas: raw.rpaLiberadas || {}
       };
     }
 
@@ -6961,8 +6979,8 @@
       const rawP90 = Math.max(rawP75, (Number(regla.duracionP90) || rawP75) + extraMin);
 
       return {
-        p75: ajustarABloqueMatriz(rawP75, cfg.bloquesPermitidos),
-        p90: ajustarABloqueMatriz(rawP90, cfg.bloquesPermitidos),
+        p75: cfg.pat2?Math.ceil(rawP75):ajustarABloqueMatriz(rawP75, cfg.bloquesPermitidos),
+        p90: cfg.pat2?Math.ceil(rawP90):ajustarABloqueMatriz(rawP90, cfg.bloquesPermitidos),
         tieneFormulaExtra: extraMin > 0,
         extraMin
       };
@@ -7037,6 +7055,13 @@
       }
     }
     function evaluarDisponibilidadDiaMemoria(isoDate, regla, duracionesReq, opts = {}) {
+      if(!pat2Activo()||esReglaJos(regla))return evaluarBloquePAT(isoDate,regla,duracionesReq,opts);
+      const c=pat2Complejidad(regla),f=patFamilia(regla);let bs=c.forzar?['B6']:[regla.bloquePat,...(regla.alternativos||[])];
+      if(!c.forzar&&c.compleja&&bs.includes('B5'))bs=['B5',...bs.filter(b=>b!=='B5')];
+      if(!c.forzar&&f==='PJO'&&!c.compleja)bs=bs.filter(b=>b!=='B6');
+      const res=[...new Set(bs)].map(b=>evaluarBloquePAT(isoDate,{...regla,bloquePat:b},duracionesReq,opts));return res.find(x=>x.disponible&&!x.exceso)||res.find(x=>x.disponible)||res[0]||{disponible:false};
+    }
+    function evaluarBloquePAT(isoDate, regla, duracionesReq, opts = {}) {
       const cfg = obtenerCriteriosActivos();
       const [y, m, d] = isoDate.split("-").map(Number);
       const fechaObj = new Date(y, m - 1, d);
@@ -7071,6 +7096,7 @@
       }
 
       const esRpaDia = esDiaReservadoRPA(isoDate);
+      if(cfg.pat2 && esRpaDia && !pat2Liberada(isoDate) && !patRpa(regla.nombre))return {disponible:false,motivo:"Jornada RPA protegida"};
       if (regla.bloqueoTematico === "solo_rpa" && !esRpaDia) {
         return { disponible: false, motivo: "Reservado solo para último miércoles del mes (Día RPA)" };
       }
@@ -7234,8 +7260,11 @@
       // Determinar duración P75 o P90 y horario exacto dentro del bloque PAT 2027
       const maxTotalDia = maxOrdinario + maxB6;
       const cargaTotalRatio = maxTotalDia > 0 ? (audienciasDia.length / maxTotalDia) : 0;
-      const usoP90 = Boolean(cfg.autoConversionP90 && cargaTotalRatio >= 0.65 && duracionesReq.p90 > duracionesReq.p75);
-      const duracionAplicada = usoP90 ? duracionesReq.p90 : duracionesReq.p75;
+      const usoP90 = cfg.pat2 ? pat2Complejidad(regla).compleja : Boolean(cfg.autoConversionP90 && cargaTotalRatio >= 0.65 && duracionesReq.p90 > duracionesReq.p75);
+      const duracionAplicada = cfg.pat2 && pat2Complejidad(regla).forzar ? 60 : usoP90 ? duracionesReq.p90 : duracionesReq.p75;
+      const cargaBloque=audienciasDia.filter(e=>aMinutos(e.inicio)>=targetBlq.bIniM&&aMinutos(e.inicio)<targetBlq.bFinM).reduce((a,e)=>a+pat2Min(e),0);
+      const exceso=cfg.pat2?Math.max(0,cargaBloque+duracionAplicada-(targetBlq.bFinM-targetBlq.bIniM)):0;
+      if(cfg.pat2&&!pat2Reserva(isoDate,regla,opts.eventos||eventosCache,targetBlq.id,duracionAplicada))return {disponible:false,motivo:"Capacidad PS/PJO protegida"};
 
       // Regla Operativa N.° 4: Juicios efectivos (JOS) en Bloque 6 se calculan retrospectivamente desde las 13:15 hrs
       const esJosRetrospectivo = regla.id === "pat_b6_jos_efectivo" || normTxt(regla.nombre).includes("retrospectivo");
@@ -7286,13 +7315,14 @@
         esRpaDia,
         esUrgencia,
         esJosRetrospectivo,
-        notasBloque: targetBlq.notas
+        exceso, notasBloque: targetBlq.notas
       };
     }
 
     function rangoPredictivo(regla,override) {
       const min=Number(regla.diasMin ?? 1), max=Number(regla.diasMax ?? 120);
       const dMin=Math.max(0,min), dMax=Math.min(120,max);
+      if(pat2Activo()&&patFamilia(regla))return {tienePlazo:true,dMin:patFamilia(regla)==="PS"?20:25,dMax:patFamilia(regla)==="PS"?40:35};
       if(override?.modo==='SI') return {tienePlazo:true,dMin:Math.max(dMin,override.min),dMax:Math.min(dMax,override.max)};
       return {tienePlazo:override?.modo==='NO'?false:Boolean(regla.tienePlazoLegal),dMin,dMax};
     }
@@ -7336,6 +7366,7 @@
           if (resultados.length >= maxResultados) break;
         }
       }
+      if(cfg.pat2)resultados.sort((a,b)=>Number(!!a.exceso)-Number(!!b.exceso)||a.offsetDias-b.offsetDias);
       return { duraciones, resultados, tienePlazo, dMin, dMax };
     }
 
@@ -7428,6 +7459,8 @@
       const selId = document.getElementById('pred-tipo-select').value;
       const regla = cfg.reglas.find(r => r.id === selId);
       const contManual=document.getElementById('pred-resultados-container');
+      document.getElementById('pat2-controls').style.display=cfg.pat2&&regla&&!esReglaJos(regla)?'block':'none';document.getElementById('pat2-pjo').style.display=patFamilia(regla)==='PJO'?'inline':'none';
+      for(const id of ['pred-tiene-plazo','pred-dias-min','pred-dias-plazo'])document.getElementById(id).disabled=!!(cfg.pat2&&patFamilia(regla));
       if(selId.startsWith('manual:')||!regla||esControlDetencion(regla.nombre)||!/^B[1-6]$/.test(regla.bloquePat)){
         const tipo=selId.startsWith('manual:')?selId.slice(7):regla?.nombre||'', h=histCarga({tipo},cfg);
         document.getElementById('pred-regla-resumen').textContent='Sin bloque predictivo predefinido. Utilice el registro manual.';
@@ -7445,6 +7478,7 @@
       const esUrgencia = false;
 
       renderReferencia();
+      if(cfg.pat2&&regla.n!=null)document.getElementById("pred-referencia").textContent=`N=${regla.n} | P75 ${regla.duracionP75} / P90 ${regla.duracionP90} min${regla.n<20?" | Muestra reducida":""}`;
       const jos = esReglaJos(regla);
       document.getElementById('pred-extra-label').textContent = jos ? 'N.º testigos' : 'Testigos/Imp. (+)';
       document.getElementById('pred-duracion-override').readOnly = jos;
@@ -7481,10 +7515,11 @@
           <strong>ALERTA: SIN DISPONIBILIDAD.</strong><br>
           No se encontraron cupos en los bloques PAT B1-B6, de lunes a jueves, entre 08:45 y 13:15 (con receso 10:45–11:00), dentro del rango consultado (+${dMin} a +${dMax} días).
         </div>`;
+        const btn=document.createElement("button");btn.className="btn btn-outline";btn.textContent="Ir a agendamiento manual";btn.onclick=()=>derivarManualPredictivo(regla.nombre);cont.append(btn);
         return;
       }
 
-      cont.innerHTML = resultados.slice(0,limiteResultadosPredictivos).map((slot,idx)=>`<div class="predict-slot-card"><div class="pred-compact"><strong>${formatearFechaCL(slot.fecha)} · ${slot.inicio}–${slot.fin}</strong><br>${slot.esJosEspecial?'Reserva JOS · '+slot.duracion+' min efectivos':slot.bloqueId+' · '+slot.cuposBloqueDisp+'/'+slot.cuposBloqueMax+' cupos libres'} · ${textoCantidadAudiencias(ocupacionPAT(slot.fecha))}${slot.usoP90?' · P90':''}${alertasJornadaHtml(slot.fecha)}</div><div class="pred-acciones"><button type="button" class="btn btn-outline" data-ir-dia="${idx}">Ir al día</button><button type="button" class="btn btn-success" data-agendar="${idx}">Agendar en 1 clic</button></div></div>`).join('');
+      cont.innerHTML = resultados.slice(0,limiteResultadosPredictivos).map((slot,idx)=>`<div class="predict-slot-card"><div class="pred-compact"><strong>${formatearFechaCL(slot.fecha)} · ${slot.inicio}–${slot.fin}</strong><br>${slot.esJosEspecial?'Reserva JOS · '+slot.duracion+' min efectivos':slot.bloqueId+' · '+slot.cuposBloqueDisp+'/'+slot.cuposBloqueMax+' cupos libres'} · ${textoCantidadAudiencias(ocupacionPAT(slot.fecha))}${slot.usoP90?' · P90':''}${slot.exceso?' · EXCESO ESTIMADO +'+slot.exceso+' min':''}${alertasJornadaHtml(slot.fecha)}</div><div class="pred-acciones"><button type="button" class="btn btn-outline" data-ir-dia="${idx}">Ir al día</button><button type="button" class="btn btn-success" data-agendar="${idx}">Agendar en 1 clic</button></div></div>`).join('');
       if(resultados.length>limiteResultadosPredictivos){const mas=document.createElement('button');mas.className='btn btn-outline';mas.textContent='Ver más fechas';mas.onclick=()=>{limiteResultadosPredictivos+=5;ejecutarBusquedaPredictiva();};cont.append(mas);}
       cont.querySelectorAll("[data-ir-dia]").forEach(btn=>btn.onclick=()=>previsualizarDiaPredictivo(resultados[Number(btn.dataset.irDia)]));
       cont.querySelectorAll("[data-agendar]").forEach(btn => {
@@ -7565,7 +7600,7 @@
       }
 
       const bloquesOficiales = bloquesVigentes();
-      const bloque = bloquesOficiales.find(b => b.id === regla.bloquePat);
+      const bloque = bloquesOficiales.find(b => pat2Activo()?aMinutos(inicio)>=aMinutos(b.inicio)&&aMinutos(fin)<=aMinutos(b.fin):b.id === regla.bloquePat);
       const inicioMin = aMinutos(inicio);
       const finMin = aMinutos(fin);
       if (jos ? (!Number.isInteger(minutosJos) || inicioMin < 525 || finMin !== 795 || finMin <= inicioMin) : (!bloque || inicioMin < aMinutos(bloque.inicio) || finMin > aMinutos(bloque.fin) || finMin <= inicioMin)) {
@@ -7594,6 +7629,7 @@
         return;
       }
 
+      if(disponibilidadActual.exceso&&!confirm(`Exceso estimado de ${disponibilidadActual.exceso} minutos. ¿Confirmar excepción?`))return;
       if(!confirm(`Confirmar ${tipoAudiencia} para ${formatearFechaCL(fecha)}, ${inicio}–${fin}?`))return;
       const ritFormateado = formatearRitVisual(ritRaw).replace(/^RIT\s*/i, "");
       const color = inferirColorAudiencia(tipoAudiencia);
@@ -7603,6 +7639,7 @@
         inicio,
         fin,
         tipo: tipoAudiencia,
+        ...(pat2Activo()?{patMinEstimados:disponibilidadActual.duracion,codigoTipoAudiencia:regla.codigo||0,patExceso:disponibilidadActual.exceso||0}:{}),
         sala: salaRaw,
         color,
         tipoRegistro: 'audiencia',
@@ -7623,7 +7660,7 @@
           if(firmaOperativa(obtenerCriteriosActivos())!==firmaActual)return;
           if(Object.values(datos).some(e=>e&&e.fecha===fecha&&e.inicio===inicio&&claveCanonRit(e.rit)===claveCanonRit(ritFormateado)&&normTxt(e.tipo)===normTxt(tipoAudiencia)))return;
           const actual = evaluarDisponibilidadDiaMemoria(fecha, regla, duraciones, { ...opcionesJos, eventos: datos });
-          if (!actual.disponible || actual.inicio !== inicio || actual.fin !== fin) return;
+          if (!actual.disponible || actual.inicio !== inicio || actual.fin !== fin || (actual.exceso||0)!==(disponibilidadActual.exceso||0)) return;
           return { ...datos, [nuevoId]: payload };
         }, undefined, false);
         if (!resultado.committed) {
@@ -7834,13 +7871,14 @@
       const tienePlazoLegal = document.getElementById('cfg-rule-tiene-plazo').value === "si";
 
       const nuevaRegla = {
+        ...(cfg.reglas.find(r=>r.id===idExist)||{}),
         id: idExist || `rule_${Date.now()}`,
         nombre,
         keywords: keywords.length ? keywords : [normTxt(nombre)],
         bloquePat: document.getElementById('cfg-rule-bloque-pat').value || "B4",
         tienePlazoLegal,
-        duracionP75: Math.max(5, Number(document.getElementById('cfg-rule-p75').value) || 15),
-        duracionP90: Math.max(5, Number(document.getElementById('cfg-rule-p90').value) || 20),
+        duracionP75: Math.max(1, Number(document.getElementById('cfg-rule-p75').value) || 15),
+        duracionP90: Math.max(1, Number(document.getElementById('cfg-rule-p90').value) || 20),
         extraMinPorInterviniente: Math.max(0, Number(document.getElementById('cfg-rule-extra-min').value) || 0),
         topeBloque: Math.max(0,Math.floor(Number(document.getElementById("cfg-rule-tope-bloque").value)||0)),
         topeDiario: Math.max(0, Number(document.getElementById('cfg-rule-tope-diario').value) || 0),
@@ -7851,6 +7889,7 @@
       };
 
       if(nuevaRegla.diasMin>nuevaRegla.diasMax || nuevaRegla.duracionP90<nuevaRegla.duracionP75){alert("Revise los plazos y duraciones: máximo no puede ser inferior al mínimo.");return;}
+      if(cfg.pat2){const alt=prompt("Bloques alternativos separados por coma (B1 a B6)",(nuevaRegla.alternativos||[]).join(","));if(alt===null)return;nuevaRegla.alternativos=alt.split(",").map(x=>x.trim().toUpperCase()).filter(x=>/^B[1-6]$/.test(x)&&x!==nuevaRegla.bloquePat);}
       const idx = cfg.reglas.findIndex(r => r.id === nuevaRegla.id);
       if (idx >= 0) cfg.reglas[idx] = nuevaRegla;
       else cfg.reglas.push(nuevaRegla);
@@ -7933,7 +7972,7 @@
         maxAudienciasAlerta: 17,
         bloquesPat: bloquesPatActualizados,
         excepcionesAdmin: cfg.excepcionesAdmin || [],
-        reglas: cfg.reglas,
+        reglas: cfg.reglas, pat2: !!cfg.pat2, rpaLiberadas: cfg.rpaLiberadas || {},
         actualizadoPor: currentUser.email,
         actualizadoEn: new Date().toISOString()
       };
