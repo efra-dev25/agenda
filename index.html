@@ -1712,6 +1712,7 @@
 .jef-quick {font-size:.7rem;border:1px solid #94a3b8;border-radius:4px;background:var(--gcal-surface);color:var(--gcal-text);padding:2px 5px;cursor:pointer;}
 .fc-bg-event.jef-reserva-bg {opacity:.65;background:repeating-linear-gradient(135deg,#94a3b8 0 7px,#64748b 7px 10px)!important;}
 #jef-lista > div {padding:10px;border-bottom:1px solid var(--gcal-border);display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.pred-days{display:inline-block;margin-left:.25rem;padding:.12rem .4rem;border-radius:5px;background:var(--gcal-surface-active);color:var(--gcal-accent-text);font-weight:600;white-space:nowrap;font-size:.76rem}
 </style>
 <style>
 #account-status{font-size:.75rem;max-width:220px;overflow-wrap:anywhere}
@@ -1738,7 +1739,7 @@
           <input type="password" id="login-password" required placeholder="••••••••" autocomplete="current-password" />
         </div>
         <button type="button" id="login-btn" class="btn btn-primary" style="width:100%; justify-content:center;" onclick="iniciarSesion(event)">Ingresar</button>
-        <button type="button" id="reset-password-btn" class="btn" style="width:100%;justify-content:center;margin-top:0.6rem" onclick="recuperarClaveAgenda()">¿Olvidó su contraseña?</button>
+        <button type="button" id="reset-password-btn" class="btn" style="width:100%;justify-content:center;margin-top:0.6rem;background:transparent;border:0;box-shadow:none;color:var(--gcal-accent-text);text-decoration:underline;cursor:pointer" onclick="recuperarClaveAgenda()">¿Olvidó su contraseña?</button>
         <div id="reset-password-status" role="status" aria-live="polite" style="font-size:0.84rem;margin-top:0.5rem"></div>
         <div id="login-status">Validando credenciales...</div>
         <div id="login-error"></div>
@@ -1819,7 +1820,7 @@
 
         <button type="button" class="gcal-pill-btn jm-print" onclick="abrirModalPdf()" title="Imprimir agenda PDF (Oficio)" aria-label="Imprimir agenda PDF"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6zM18 12h.01"/></svg></button>
         <select id="theme-select" class="gcal-pill-btn theme-select" aria-label="Apariencia" title="Configuración de apariencia"><option value="institutional">Judicial Modern UI</option><option value="system">Sistema</option><option value="dark">Oscuro</option><option value="light">Claro</option></select>
-        <div class="user-pill" id="user-display"></div><button type="button" class="gcal-pill-btn" id="account-reset" onclick="restablecerClaveCuenta()">Mi cuenta · Restablecer clave</button><span id="account-status" role="status" aria-live="polite"></span>
+        <div class="user-pill" id="user-display"></div>
         <button type="button" class="btn btn-danger" style="padding:0.42rem 0.72rem;" onclick="cerrarSesion()">Salir</button>
       </div>
     </header>
@@ -1848,24 +1849,6 @@
             </div>
           </div>
           <div class="mini-cal-grid" id="mini-cal-grid"></div>
-        </div>
-
-        <!-- Carga y Conciliación Excel Unijud -->
-        <div class="sidebar-section">
-          <div class="sidebar-section-title">
-            <span>Sincronización Unijud</span>
-          </div>
-
-          <label class="sidebar-action-btn" title="Agrega audiencias nuevas desde Excel sin borrar las existentes">
-            <span>📥 Importar Excel (Agregar)</span>
-            <input type="file" id="excel-input-append" accept=".xlsx,.xls" style="display:none;" />
-          </label>
-          <div class="last-import-tag" id="last-import-info">Última carga: sin registros</div>
-
-          <label class="sidebar-action-btn" title="Compara con el sistema, muestra diferencias y repuebla los días incluidos en el Excel">
-            <span>🔄 Repoblar / Conciliar Excel</span>
-            <input type="file" id="excel-input-repopulate" accept=".xlsx,.xls" style="display:none;" />
-          </label>
         </div>
 
         <!-- Clasificación Visual -->
@@ -2202,8 +2185,28 @@
         <button type="button" class="admin-tab" data-tab="tab-historical" onclick="cambiarTabAdmin('tab-historical')">6. Estadísticas históricas UNIJUD</button>
         <button class="admin-tab" data-tab="tab-diagnostico" onclick="cambiarTabAdmin('tab-diagnostico')">7. Diagnóstico Firebase</button>
 <button class="admin-tab" data-tab="tab-jef-reservas" onclick="cambiarTabAdmin('tab-jef-reservas')">8. Reservas de Jefatura</button>
+<button type="button" class="admin-tab" data-tab="tab-unijud-import" onclick="cambiarTabAdmin('tab-unijud-import')">9. Importación y conciliación UNIJUD</button>
       </div>
 
+      <div id="tab-unijud-import" class="admin-panel"><h3>Importación y conciliación UNIJUD</h3><p>Operaciones reservadas a usuarios autorizados de Auditoría.</p>        <!-- Carga y Conciliación Excel Unijud -->
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">
+            <span>Sincronización Unijud</span>
+          </div>
+
+          <label class="sidebar-action-btn" title="Agrega audiencias nuevas desde Excel sin borrar las existentes">
+            <span>📥 Importar Excel (Agregar)</span>
+            <input type="file" id="excel-input-append" accept=".xlsx,.xls" style="display:none;" />
+          </label>
+          <div class="last-import-tag" id="last-import-info">Última carga: sin registros</div>
+
+          <label class="sidebar-action-btn" title="Compara con el sistema, muestra diferencias y repuebla los días incluidos en el Excel">
+            <span>🔄 Repoblar / Conciliar Excel</span>
+            <input type="file" id="excel-input-repopulate" accept=".xlsx,.xls" style="display:none;" />
+          </label>
+        </div>
+
+</div>
       <div id="tab-jef-reservas" class="admin-panel">
 <h3>Reservas y restricciones de Jefatura</h3><p>Las reservas excluyen la programación predictiva afectada. El registro manual requiere confirmación excepcional.</p>
 <div class="row-2"><div class="form-group"><label>Fecha</label><input type="date" id="jef-fecha"></div><div class="form-group"><label>Motivo</label><select id="jef-motivo"><option>Audiencias complejas</option><option>Permiso compensatorio</option><option>Bloqueo administrativo</option><option>Reserva RPA</option><option>Otro motivo</option></select></div></div>
@@ -2951,6 +2954,7 @@
           userBadge.textContent = currentUser.email;
           detenerAuditoria();
           cerrarModalAuditoria();
+          cerrarModalConciliacion();
         }
 
         const adminUploadBox = document.getElementById('matriz-admin-upload');
@@ -3004,6 +3008,7 @@
     }
 
     function cambiarTabAdmin(tabId) {
+      if (!esUsuarioAdmin || !currentUser) return;
       document.querySelectorAll('.admin-tab').forEach(btn => {
         btn.classList.toggle('active', btn.getAttribute('data-tab') === tabId);
       });
@@ -3446,14 +3451,6 @@
     // =========================================================================
     // 5. AUTENTICACIÓN
     // =========================================================================
-    async function restablecerClaveCuenta() {
-      const user=auth?.currentUser, btn=document.getElementById('account-reset'), status=document.getElementById('account-status');
-      if(!user?.email || btn.disabled || !confirm('¿Enviar un enlace de restablecimiento a su correo de acceso?'))return;
-      btn.disabled=true; status.textContent='Enviando…';
-      try { await auth.sendPasswordResetEmail(user.email); status.textContent='Solicitud enviada. Revise su correo.'; }
-      catch(e){status.textContent='No fue posible enviar el enlace. Intente más tarde.';}
-      finally{btn.disabled=false;}
-    }
     async function recuperarClaveAgenda() {
       const emailEl=document.getElementById('login-email'), btn=document.getElementById('reset-password-btn'), status=document.getElementById('reset-password-status');
       if(btn.disabled)return;
@@ -3579,6 +3576,7 @@
           } else {
             histReset();
             cerrarModalAuditoria();
+            cerrarModalConciliacion();
             document.getElementById("tiempos-modal").style.display="none";
             eventosCache={}; criteriosPredictivosCache=null; auditLogsCache=[];
             currentUser = null;
@@ -5182,12 +5180,15 @@
     }
 
     async function ejecutarUpdatesEnLotes(updatesObj, onProgress, tamanoLote = 150) {
+      if (!esUsuarioAdmin || !currentUser) throw Error("Acceso a importación no autorizado.");
+      const importUid=currentUser.uid;
       const entries = Object.entries(updatesObj);
       const total = entries.length;
       if (total === 0) return;
 
       let procesados = 0;
       for (let i = 0; i < total; i += tamanoLote) {
+        if (!esUsuarioAdmin || currentUser?.uid !== importUid) throw Error("Privilegios o sesión modificados durante la carga.");
         const lote = Object.fromEntries(entries.slice(i, i + tamanoLote));
         await agendaRef.update(lote);
         procesados += Object.keys(lote).length;
@@ -5202,9 +5203,12 @@
     // 11. FLUJO A: IMPORTAR EXCEL (AGREGAR SOLO NUEVAS SIN BORRAR)
     // =========================================================================
     document.getElementById('excel-input-append').addEventListener('change', function(e) {
+      if (!esUsuarioAdmin || !currentUser || operacionMasivaEnCurso) { e.target.value=''; return; }
+      const importUid=currentUser.uid;
       const file = e.target.files[0];
       if (!file) return;
       cerrarSidebarMovil();
+      cerrarModalAuditoria();
 
       const modalImp = document.getElementById('import-progress-modal');
       const actionsImp = document.getElementById('import-progress-actions');
@@ -5215,6 +5219,7 @@
       setTimeout(() => {
         leerArchivoExcel(file, async (res, nombreArchivo) => {
           e.target.value = '';
+          if (!esUsuarioAdmin || currentUser?.uid !== importUid) { modalImp.style.display='none'; return; }
           if (res.error) {
             actualizarBarraProgreso('import', 100, 'Error al leer planilla', res.error, true);
             actionsImp.style.display = 'flex';
@@ -5320,12 +5325,16 @@
     // 12. FLUJO B: CONCILIACIÓN Y REPOBLACIÓN EXCEL UNIJUD
     // =========================================================================
     document.getElementById('excel-input-repopulate').addEventListener('change', function(e) {
+      if (!esUsuarioAdmin || !currentUser || operacionMasivaEnCurso) { e.target.value=''; return; }
+      const importUid=currentUser.uid;
       const file = e.target.files[0];
       if (!file) return;
       cerrarSidebarMovil();
+      cerrarModalAuditoria();
 
       leerArchivoExcel(file, (res, nombreArchivo) => {
         e.target.value = '';
+        if (!esUsuarioAdmin || currentUser?.uid !== importUid) return;
         if (res.error) {
           alert(res.error);
           return;
@@ -5335,6 +5344,7 @@
     });
 
     function mostrarModalConciliacion(res, nombreArchivo = "") {
+      if (!esUsuarioAdmin || !currentUser) return;
       const fechasSet = new Set(res.fechasDetectadas);
       const excelMap = new Map(res.audiencias.map(a => [a.clave, a]));
 
@@ -5474,7 +5484,7 @@
     }
 
     async function ejecutarRepoblacion(modo) {
-      if (!planConciliacionPendiente || operacionMasivaEnCurso) return;
+      if (!esUsuarioAdmin || !currentUser || !planConciliacionPendiente || operacionMasivaEnCurso) return;
       const { res, nombreArchivo, nuevasEnExcel, conDiferencias, sistemaEnFechas } = planConciliacionPendiente;
       const fDesde = res.fechasDetectadas[0] || "-";
       const fHasta = res.fechasDetectadas[res.fechasDetectadas.length - 1] || "-";
@@ -6940,7 +6950,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
         return;
       }
 
-      cont.innerHTML = resultados.slice(0,limiteResultadosPredictivos).map((slot,idx)=>`<div class="predict-slot-card"><div class="pred-compact"><strong>${formatearFechaCL(slot.fecha)} · ${slot.inicio}–${slot.fin}</strong><br>${slot.esJosEspecial?'Reserva JOS · '+slot.duracion+' min efectivos':slot.bloqueId+' · '+slot.cuposBloqueDisp+'/'+slot.cuposBloqueMax+' cupos libres'} · ${textoCantidadAudiencias(ocupacionPAT(slot.fecha))}${slot.usoP90?' · P90':''}${slot.exceso?' · EXCESO ESTIMADO +'+slot.exceso+' min':''}${alertasJornadaHtml(slot.fecha)}</div><div class="pred-acciones"><button type="button" class="btn btn-outline" data-ir-dia="${idx}">Ir al día</button><button type="button" class="btn btn-success" data-agendar="${idx}">Agendar en 1 clic</button></div></div>`).join('');
+      cont.innerHTML = resultados.slice(0,limiteResultadosPredictivos).map((slot,idx)=>`<div class="predict-slot-card"><div class="pred-compact"><strong>${formatearFechaCL(slot.fecha)} · ${slot.inicio}–${slot.fin}</strong> <span class="pred-days">En ${Math.round((Date.parse(slot.fecha)-Date.parse(fechaBase))/86400000)} días</span><br>${slot.esJosEspecial?'Reserva JOS · '+slot.duracion+' min efectivos':slot.bloqueId+' · '+slot.cuposBloqueDisp+'/'+slot.cuposBloqueMax+' cupos libres'} · ${textoCantidadAudiencias(ocupacionPAT(slot.fecha))}${slot.usoP90?' · P90':''}${slot.exceso?' · EXCESO ESTIMADO +'+slot.exceso+' min':''}${alertasJornadaHtml(slot.fecha)}</div><div class="pred-acciones"><button type="button" class="btn btn-outline" data-ir-dia="${idx}">Ir al día</button><button type="button" class="btn btn-success" data-agendar="${idx}">Agendar en 1 clic</button></div></div>`).join('');
       if(resultados.length>limiteResultadosPredictivos){const mas=document.createElement('button');mas.className='btn btn-outline';mas.textContent='Ver más fechas';mas.onclick=()=>{limiteResultadosPredictivos+=5;ejecutarBusquedaPredictiva();};cont.append(mas);}
       cont.querySelectorAll("[data-ir-dia]").forEach(btn=>btn.onclick=()=>previsualizarDiaPredictivo(resultados[Number(btn.dataset.irDia)]));
       cont.querySelectorAll("[data-agendar]").forEach(btn => {
