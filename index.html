@@ -602,14 +602,6 @@
       transition: background 0.15s;
     }
     .sidebar-action-btn:hover { background: var(--gcal-surface-hover); }
-    .sidebar-action-btn.gcal-sync-btn {
-      border-color: rgba(138, 180, 248, 0.45);
-      background: rgba(26, 115, 232, 0.14);
-      color: var(--theme-a8c7fa);
-    }
-    .sidebar-action-btn.gcal-sync-btn:hover {
-      background: rgba(26, 115, 232, 0.25);
-    }
     .last-import-tag {
       font-size: 0.7rem;
       color: var(--gcal-text-muted);
@@ -1721,6 +1713,11 @@
 .fc-bg-event.jef-reserva-bg {opacity:.65;background:repeating-linear-gradient(135deg,#94a3b8 0 7px,#64748b 7px 10px)!important;}
 #jef-lista > div {padding:10px;border-bottom:1px solid var(--gcal-border);display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
 </style>
+<style>
+#account-status{font-size:.75rem;max-width:220px;overflow-wrap:anywhere}
+@media(max-width:680px){.gcal-top-right{flex-wrap:wrap;min-width:0}.user-pill{max-width:100%;overflow-wrap:anywhere}#account-reset{min-height:44px;white-space:normal}#account-status{max-width:100%}.modal-content{max-width:calc(100vw - 16px);max-height:90dvh;overflow:auto}input,select,textarea{max-width:100%}}
+</style>
+<meta name="application-name" content="Agenda Judicial PAT 2027 v2.0" />
 </head>
 <body>
 
@@ -1741,6 +1738,8 @@
           <input type="password" id="login-password" required placeholder="••••••••" autocomplete="current-password" />
         </div>
         <button type="button" id="login-btn" class="btn btn-primary" style="width:100%; justify-content:center;" onclick="iniciarSesion(event)">Ingresar</button>
+        <button type="button" id="reset-password-btn" class="btn" style="width:100%;justify-content:center;margin-top:0.6rem" onclick="recuperarClaveAgenda()">¿Olvidó su contraseña?</button>
+        <div id="reset-password-status" role="status" aria-live="polite" style="font-size:0.84rem;margin-top:0.5rem"></div>
         <div id="login-status">Validando credenciales...</div>
         <div id="login-error"></div>
       </form>
@@ -1787,7 +1786,7 @@
 
 
 
-        <button type="button" class="btn btn-purple" id="btn-auditoria-admin" style="display:none;" onclick="abrirModalAuditoria()" title="Panel de Auditoría, Depuración, Privilegios e Integración Google">
+        <button type="button" class="btn btn-purple" id="btn-auditoria-admin" style="display:none;" onclick="abrirModalAuditoria()" title="Panel de Auditoría, Depuración y Privilegios">
           <span>🛡️</span><span class="btn-text-hide-mobile">Auditoría</span>
         </button>
 
@@ -1820,7 +1819,7 @@
 
         <button type="button" class="gcal-pill-btn jm-print" onclick="abrirModalPdf()" title="Imprimir agenda PDF (Oficio)" aria-label="Imprimir agenda PDF"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6zM18 12h.01"/></svg></button>
         <select id="theme-select" class="gcal-pill-btn theme-select" aria-label="Apariencia" title="Configuración de apariencia"><option value="institutional">Judicial Modern UI</option><option value="system">Sistema</option><option value="dark">Oscuro</option><option value="light">Claro</option></select>
-        <div class="user-pill" id="user-display"></div>
+        <div class="user-pill" id="user-display"></div><button type="button" class="gcal-pill-btn" id="account-reset" onclick="restablecerClaveCuenta()">Mi cuenta · Restablecer clave</button><span id="account-status" role="status" aria-live="polite"></span>
         <button type="button" class="btn btn-danger" style="padding:0.42rem 0.72rem;" onclick="cerrarSesion()">Salir</button>
       </div>
     </header>
@@ -1832,11 +1831,11 @@
         <!-- Botón Crear (+ Nueva Audiencia) -->
         <button type="button" class="gcal-create-btn" onclick="cerrarSidebarMovil(); abrirModalNuevo();">
           <span class="gcal-plus-icon">+</span>
-          <span>Crear audiencia</span>
+          <span>Agenda Manual</span>
         </button>
 
         <button type="button" class="sidebar-action-btn predict-btn" onclick="cerrarSidebarMovil(); abrirModalPredictivo();" title="Buscar primeras fechas y bloques libres según Matriz Base">
-          <span>⚡ Sugerir Disponibilidad</span>
+          <span>⚡ Agenda Predictiva</span>
         </button>
 
         <!-- Mini Calendario Mensual Interactivo -->
@@ -1869,17 +1868,6 @@
           </label>
         </div>
 
-        <!-- Sincronización Unidireccional de Lectura desde Google Calendar -->
-        <div class="sidebar-section">
-          <div class="sidebar-section-title">
-            <span>Google Calendar (Solo lectura)</span>
-          </div>
-          <button type="button" class="sidebar-action-btn gcal-sync-btn" onclick="cerrarSidebarMovil(); abrirConciliacionGoogle();" title="Importar y cotejar bloques horarios desde Google Calendar hacia esta Agenda Web">
-            <span>📅 Importar desde Google Calendar</span>
-          </button>
-          <div class="last-import-tag" id="last-gcal-sync-info">Solo lectura: Calendario Compartido JG Illapel</div>
-        </div>
-
         <!-- Clasificación Visual -->
         <div class="sidebar-section">
           <div class="sidebar-section-title">
@@ -1892,7 +1880,7 @@
             <div class="legend-item"><span class="legend-dot" style="background:#6d28d9;"></span> Cautela / Ley 21.675 / Sup.</div>
             <div class="legend-item"><span class="legend-dot" style="background:#1d4ed8;"></span> Formalización / Otras</div>
             <div class="legend-item"><span class="legend-dot" style="background:#eab308;"></span> Receso Institucional (Lun–Jue 10:45–11:00)</div>
-            <div class="legend-item"><span class="legend-dot dashed"></span> Bloqueo Jefatura (Google — Flexible)</div>
+            <div class="legend-item"><span class="legend-dot dashed"></span> Bloqueo / Reserva de Jefatura</div>
             <div class="legend-item"><span class="legend-dot" style="background:#14b8a6;"></span> Día Reservado causas RPA (Últ. Mié.)</div>
             <div class="legend-item"><span class="legend-dot" style="background:var(--theme-f28b82);"></span> Día Feriado Legal</div>
           </div>
@@ -1904,7 +1892,7 @@
       </main>
 
       <!-- Botón flotante (+) para móvil/tablet -->
-      <button type="button" class="mobile-fab-create" onclick="abrirModalNuevo()" title="Crear audiencia">
+      <button type="button" class="mobile-fab-create" onclick="abrirModalNuevo()" title="Agenda Manual">
         <span class="gcal-plus-icon">+</span>
       </button>
     </div>
@@ -1993,8 +1981,7 @@
       <div class="pj-form-section">Información complementaria</div>
       <div class="row-2">
         <div class="form-group">
-          <label>Sala / Intervinientes / Obs.</label>
-          <input type="text" id="ev-sala" placeholder="Ej: PRIMERA SALA | Imp: ..." />
+          <input type="hidden" id="ev-sala" /><small>Consulte antecedentes personales únicamente en UNIJUD.</small>
         </div>
         <div class="form-group">
           <label>Color identificador</label>
@@ -2040,7 +2027,7 @@
         <label>Formato de contenido en PDF</label>
         <select id="pdf-mode">
           <option value="grid">Grilla horaria visual (con bloques extendidos por duración)</option>
-          <option value="list">Nómina tabular detallada por día (incluye horarios y sala)</option>
+          <option value="list">Nómina tabular detallada por día (horarios y tipologías)</option>
         </select>
       </div>
 
@@ -2094,20 +2081,6 @@
       </div>
       <div class="modal-actions" id="import-progress-actions" style="display:none;">
         <button type="button" class="btn btn-primary" onclick="document.getElementById('import-progress-modal').style.display='none'">Cerrar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 7. MODAL DE IMPORTACIÓN Y COTEJO UNIDIRECCIONAL DESDE GOOGLE CALENDAR -->
-  <div class="modal-backdrop" id="gcal-sync-modal">
-    <div class="modal modal-xl">
-      <h3>Importar desde Google Calendar (Solo lectura → Agenda Web)</h3>
-      <div id="gcal-sync-body"></div>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-outline" onclick="cerrarModalGoogleSync()">Cancelar</button>
-        <button type="button" class="btn btn-primary" id="btn-apply-gcal-sync" style="display:none;" onclick="aplicarConciliacionGoogle()">
-          Incorporar Seleccionados a Agenda Web
-        </button>
       </div>
     </div>
   </div>
@@ -2192,8 +2165,7 @@
           <input type="text" id="pred-rit-input" placeholder="Ej: O-145-2026" />
         </div>
         <div class="form-group" style="margin-bottom:0;">
-          <label>Sala / Intervinientes / Obs. (opcional)</label>
-          <input type="text" id="pred-sala-input" placeholder="Ej: PRIMERA SALA | Imp: ..." />
+          <input type="hidden" id="pred-sala-input" /><small>Ingrese solo el RIT y los parámetros operativos.</small>
         </div>
       </div>
 
@@ -2208,7 +2180,7 @@
     </div>
   </div>
 
-  <!-- 8. MODAL ADMINISTRATIVO: AUDITORÍA, DEPURACIÓN, PRIVILEGIOS E INTEGRACIÓN GOOGLE -->
+  <!-- 8. MODAL ADMINISTRATIVO: AUDITORÍA, DEPURACIÓN, PRIVILEGIOS -->
   <div class="modal-backdrop" id="audit-modal">
     <div class="modal modal-xl">
       <h3>Panel de Auditoría y Administración — JG Illapel</h3>
@@ -2223,16 +2195,13 @@
         <button type="button" class="admin-tab" data-tab="tab-roles" onclick="cambiarTabAdmin('tab-roles')">
           3. Control de Privilegios
         </button>
-        <button type="button" class="admin-tab" data-tab="tab-gcal-cfg" onclick="cambiarTabAdmin('tab-gcal-cfg')">
-          4. Integración Google Calendar
-        </button>
         <button type="button" class="admin-tab" data-tab="tab-predict-cfg" onclick="cambiarTabAdmin('tab-predict-cfg')">
-          5. Criterios de agendamiento
+          4. Criterios de agendamiento
         </button>
-        <button type="button" class="admin-tab" data-tab="tab-overload" onclick="cambiarTabAdmin('tab-overload')">6. Control de Sobrecarga PAT 2027</button>
-        <button type="button" class="admin-tab" data-tab="tab-historical" onclick="cambiarTabAdmin('tab-historical')">7. Estadísticas históricas UNIJUD</button>
-        <button class="admin-tab" data-tab="tab-diagnostico" onclick="cambiarTabAdmin('tab-diagnostico')">8. Diagnóstico Firebase</button>
-<button class="admin-tab" data-tab="tab-jef-reservas" onclick="cambiarTabAdmin('tab-jef-reservas')">9. Reservas de Jefatura</button>
+        <button type="button" class="admin-tab" data-tab="tab-overload" onclick="cambiarTabAdmin('tab-overload')">5. Control de Sobrecarga PAT 2027</button>
+        <button type="button" class="admin-tab" data-tab="tab-historical" onclick="cambiarTabAdmin('tab-historical')">6. Estadísticas históricas UNIJUD</button>
+        <button class="admin-tab" data-tab="tab-diagnostico" onclick="cambiarTabAdmin('tab-diagnostico')">7. Diagnóstico Firebase</button>
+<button class="admin-tab" data-tab="tab-jef-reservas" onclick="cambiarTabAdmin('tab-jef-reservas')">8. Reservas de Jefatura</button>
       </div>
 
       <div id="tab-jef-reservas" class="admin-panel">
@@ -2277,7 +2246,7 @@
               <option value="ELIMINACION">Eliminación</option>
               <option value="IMPORTACION_EXCEL">Importación Excel</option>
               <option value="CONCILIACION_EXCEL">Conciliación Excel</option>
-              <option value="SYNC_GOOGLE">Importación Google Calendar</option>
+              <option value="DEPURACION_PRIVACIDAD">Depuración de datos personales</option>
               <option value="DEPURACION_BD">Depuración de BD</option>
             </select>
           </div>
@@ -2331,12 +2300,19 @@
             Ejecutar Depuración Definitiva
           </button>
         </div>
+        <div class="purge-box" style="margin-top:1rem">
+          <h4>Depuración de datos personales</h4>
+          <p>Elimina campos identificativos antiguos y detalles de sala de audiencias ordinarias, sin borrar registros ni cambiar horarios. Excluye reservas y recesos. No modifica la bitácora histórica.</p>
+          <div id="privacy-preview" role="status" aria-live="polite" style="margin:0.8rem 0">Seleccione Analizar registros.</div>
+          <button type="button" class="btn btn-primary" id="privacy-analyze" onclick="analizarPrivacidadAgenda()">Analizar registros</button>
+          <button type="button" class="btn btn-danger" id="privacy-run" disabled onclick="depurarPrivacidadAgenda()">Confirmar depuración de datos personales</button>
+        </div>
       </div>
 
       <!-- SUBPANEL 3: CONTROL DE PRIVILEGIOS -->
       <div id="tab-roles" class="admin-panel">
         <p style="font-size:0.84rem; color:var(--theme-e3e3e3); margin-top:0;">
-          Solo los correos electrónicos autorizados en esta lista pueden visualizar el botón <strong>Auditoría</strong>, consultar la bitácora, ejecutar depuraciones de base de datos y configurar el puente con Google Calendar.
+          Solo los correos electrónicos autorizados en esta lista pueden visualizar el botón <strong>Auditoría</strong>, consultar la bitácora, ejecutar depuraciones de base de datos.
         </p>
 
         <div class="filter-bar">
@@ -2348,35 +2324,6 @@
         </div>
 
         <div id="admin-users-list"></div>
-      </div>
-
-      <!-- SUBPANEL 4: CONFIGURACIÓN DEL PUENTE GOOGLE APPS SCRIPT -->
-      <div id="tab-gcal-cfg" class="admin-panel">
-        <p style="font-size:0.84rem; color:var(--theme-e3e3e3); margin-top:0;">
-          Configure aquí la URL de implementación de <strong>Google Apps Script</strong> y el token opcional para habilitar la lectura unidireccional desde el calendario compartido de Jefatura (<strong>Google Calendar → Agenda Web</strong>, sin escribir en Google Calendar).
-        </p>
-
-        <div class="form-group">
-          <label>URL de Aplicación Web de Google Apps Script (termina en <code>/exec</code>) *</label>
-          <input type="url" id="cfg-gcal-url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" />
-        </div>
-
-        <div class="row-2">
-          <div class="form-group">
-            <label>Token de Seguridad (Opcional, si lo exige el script)</label>
-            <input type="text" id="cfg-gcal-token" placeholder="Opcional" />
-          </div>
-          <div class="form-group">
-            <label>Etiqueta descriptiva del calendario vinculado</label>
-            <input type="text" id="cfg-gcal-label" placeholder="Calendario Compartido JG Illapel" />
-          </div>
-        </div>
-
-        <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap; margin-top:0.5rem;">
-          <button type="button" class="btn btn-primary" onclick="guardarConfigGoogle()">Guardar Configuración</button>
-          <button type="button" class="btn btn-info" onclick="probarConexionGoogle()">Probar Conexión</button>
-          <span id="cfg-gcal-status" style="font-size:0.82rem; color:var(--theme-9aa0a6);"></span>
-        </div>
       </div>
 
       <!-- SUBPANEL 5: ADMINISTRADOR DE REGLAS DINÁMICAS (MATRIZ OPERATIVA PAT 2027 - ANEXO N.° 3) -->
@@ -2640,7 +2587,7 @@
 
   <script>
     // =========================================================================
-    // 1. CONFIGURACIÓN DE FIREBASE Y PUENTE GOOGLE APPS SCRIPT
+    // 1. CONFIGURACIÓN DE FIREBASE
     // =========================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyDwQXdaMIM28DPtZf5zvo3d7naO214zS1M",
@@ -2653,7 +2600,6 @@
       measurementId: "G-FPE9GYYLDN"
     };
 
-    const DEFAULT_GCAL_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyM4ZU5dWX_uulLxHu7Phe02Cl9EJlluTWPKA5VAaQnfHhf3vDTA4m-gq7_pZxqOlQM/exec";
 
     let histPreview = null;
     let histBusy = false;
@@ -2663,7 +2609,6 @@
     let metaCargaRef = null;
     let auditLogsRef = null;
     let adminRolesRef = null;
-    let gcalConfigRef = null;
     let matrizRef = null;
     let criteriosPredictivosRef = null;
 
@@ -2679,8 +2624,6 @@
     let p75PorFecha = {}, sinMatrizPorFecha = {};
     const CAPACIDAD_MINUTOS_DIARIA = 255;
     let planConciliacionPendiente = null;
-    let gcalConfigCache = { url: DEFAULT_GCAL_SCRIPT_URL, token: "", label: "Calendario Compartido JG Illapel" };
-    let planGoogleSyncPendiente = null;
     let matrizCache = null;
     let matrizBlobUrlActual = null;
     let criteriosPredictivosCache = null;
@@ -2723,13 +2666,12 @@
       metaCargaRef = db.ref('agenda_metadata/ultima_carga');
       auditLogsRef = db.ref('agenda_auditoria');
       adminRolesRef = db.ref('agenda_config/administradores');
-      gcalConfigRef = db.ref('agenda_config/google_calendar');
       matrizRef = db.ref('agenda_config/matriz_programacion');
       criteriosPredictivosRef = db.ref('agenda_config/criterios_predictivos');
     }
 
     // =========================================================================
-    // 2. NAVEGACIÓN GOOGLE CALENDAR, DRAWER RESPONSIVO Y MINI CALENDARIO
+    // 2. NAVEGACIÓN, DRAWER RESPONSIVO Y MINI CALENDARIO
     // =========================================================================
     const NOMBRES_VISTA = {
       listDay: "Agenda (Día)",
@@ -2963,7 +2905,7 @@
     }
 
     // =========================================================================
-    // 3. SISTEMA DE AUDITORÍA, PRIVILEGIOS Y CONFIGURACIÓN GOOGLE
+    // 3. SISTEMA DE AUDITORÍA, PRIVILEGIOS
     // =========================================================================
     function registrarLogAuditoria(accion, rit, fechaAud, horaAud, detalle) {
       if (!auditLogsRef || !currentUser) return;
@@ -3019,20 +2961,6 @@
         renderizarListaAdministradores();
       });
 
-      if (gcalConfigRef) {
-        gcalConfigRef.on('value', (snap) => {
-          const val = snap.val() || {};
-          gcalConfigCache = {
-            url: val.url || DEFAULT_GCAL_SCRIPT_URL,
-            token: val.token || "",
-            label: val.label || "Calendario Compartido JG Illapel"
-          };
-          const tag = document.getElementById('last-gcal-sync-info');
-          if (tag) {
-            tag.textContent = `Solo lectura: ${gcalConfigCache.label}`;
-          }
-        });
-      }
     }
 
     function escucharLogsAuditoria() {
@@ -3065,10 +2993,6 @@
       previsualizarDepuracion();
       renderizarListaAdministradores();
 
-      document.getElementById('cfg-gcal-url').value = gcalConfigCache.url || DEFAULT_GCAL_SCRIPT_URL;
-      document.getElementById('cfg-gcal-token').value = gcalConfigCache.token || "";
-      document.getElementById('cfg-gcal-label').value = gcalConfigCache.label || "Calendario Compartido JG Illapel";
-      document.getElementById('cfg-gcal-status').textContent = "";
       renderizarPanelCriteriosAdmin();
 
       document.getElementById('audit-modal').style.display = 'flex'; escucharLogsAuditoria();
@@ -3091,125 +3015,6 @@
       if (tabId === 'tab-overload') { if (!document.getElementById('over-from').value) periodoSobrecarga('month'); else renderSobrecarga(); }
       if (tabId === 'tab-purge') previsualizarDepuracion();
       if (tabId === 'tab-roles') renderizarListaAdministradores();
-    }
-
-    // Helper para consultar Apps Script (soporta doPost con action y fallback a doGet)
-    async function consultarBridgeGoogle(url, payload) {
-      let data = null;
-
-      try {
-        const respPost = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(payload)
-        });
-        const textPost = await respPost.text();
-        data = JSON.parse(textPost);
-      } catch (e) {
-        data = null;
-      }
-
-      if (!data || (!data.ok && data.status !== "ok" && payload.action === "list")) {
-        const qs = new URLSearchParams();
-        if (payload.start) qs.set("start", `${payload.start}T00:00:00`);
-        if (payload.end) qs.set("end", `${payload.end}T23:59:59`);
-        if (payload.token) qs.set("token", payload.token);
-
-        const sep = url.includes("?") ? "&" : "?";
-        const respGet = await fetch(`${url}${sep}${qs.toString()}`);
-        data = await respGet.json();
-      }
-
-      return data;
-    }
-
-    function normalizarEventosGoogleBridge(rawEvents) {
-      return (rawEvents || []).map((ev, idx) => {
-        if (ev.fecha && ev.inicio) {
-          return {
-            googleEventId: ev.googleEventId || ev.id || `gcal_${idx}_${ev.fecha}_${ev.inicio}`,
-            title: ev.title || "(Sin título)",
-            fecha: ev.fecha,
-            inicio: normalizarHoraExcel(ev.inicio) || ev.inicio,
-            fin: normalizarHoraExcel(ev.fin) || deMinutos(aMinutos(ev.inicio) + 60),
-            description: ev.description || "",
-            location: ev.location || "",
-            color: ev.color || "#475569"
-          };
-        }
-
-        const sDate = new Date(ev.start);
-        const eDate = ev.end ? new Date(ev.end) : new Date(sDate.getTime() + 60 * 60000);
-        const pad = (n) => String(n).padStart(2, "0");
-
-        const fecha = !isNaN(sDate) ? fechaLocalISO(sDate) : "";
-        const inicio = !isNaN(sDate) ? `${pad(sDate.getHours())}:${pad(sDate.getMinutes())}` : "09:00";
-        let fin = !isNaN(eDate) ? `${pad(eDate.getHours())}:${pad(eDate.getMinutes())}` : "10:00";
-        if (aMinutos(fin) <= aMinutos(inicio)) fin = deMinutos(aMinutos(inicio) + 60);
-
-        return {
-          googleEventId: ev.googleEventId || ev.id || `gcal_${idx}_${fecha}_${inicio}`,
-          title: ev.title || "(Sin título)",
-          fecha,
-          inicio,
-          fin,
-          description: ev.description || "",
-          location: ev.location || "",
-          color: (ev.color && String(ev.color).startsWith("#")) ? ev.color : "#475569"
-        };
-      }).filter(ev => ev.fecha);
-    }
-
-    function guardarConfigGoogle() {
-      if (!esUsuarioAdmin) return;
-      const url = document.getElementById('cfg-gcal-url').value.trim() || DEFAULT_GCAL_SCRIPT_URL;
-      const token = document.getElementById('cfg-gcal-token').value.trim();
-      const label = document.getElementById('cfg-gcal-label').value.trim() || "Calendario Compartido JG Illapel";
-
-      if (!url) {
-        alert("Ingrese la URL del Web App de Google Apps Script.");
-        return;
-      }
-
-      gcalConfigRef.set({
-        url,
-        token,
-        label,
-        actualizadoPor: currentUser.email,
-        actualizadoEn: new Date().toISOString()
-      });
-
-      const st = document.getElementById('cfg-gcal-status');
-      st.style.color = "#81c995";
-      st.textContent = "✔ Configuración guardada en Firebase.";
-    }
-
-    async function probarConexionGoogle() {
-      const url = document.getElementById('cfg-gcal-url').value.trim() || DEFAULT_GCAL_SCRIPT_URL;
-      const token = document.getElementById('cfg-gcal-token').value.trim();
-      const st = document.getElementById('cfg-gcal-status');
-
-      st.style.color = "#8ab4f8";
-      st.textContent = "Probando enlace de lectura con Google Calendar...";
-
-      try {
-        const hoyISO = fechaLocalISO(new Date());
-        const data = await consultarBridgeGoogle(url, { action: "ping", token, start: hoyISO, end: hoyISO });
-
-        if (data && data.ok) {
-          st.style.color = "#81c995";
-          st.textContent = `✔ Conectado (solo lectura) a: "${data.calendarName || 'Google Calendar'}" (${data.timeZone || 'America/Santiago'})`;
-        } else if (data && data.status === "ok") {
-          st.style.color = "#81c995";
-          st.textContent = `✔ Conectado vía GET (solo lectura). Eventos detectados hoy: ${data.count ?? (data.events || []).length}`;
-        } else {
-          st.style.color = "#f28b82";
-          st.textContent = `✖ Error: ${(data && (data.error || data.message)) || "Respuesta inválida"}`;
-        }
-      } catch (err) {
-        st.style.color = "#f28b82";
-        st.textContent = `✖ Fallo de red/CORS: ${err.message}`;
-      }
     }
 
     function aplicarPresetAuditoria() {
@@ -3270,7 +3075,7 @@
         ELIMINACION: `<span class="badge-del">ELIMINACIÓN</span>`,
         IMPORTACION_EXCEL: `<span class="badge-imp">IMPORT. EXCEL</span>`,
         CONCILIACION_EXCEL: `<span class="badge-imp">CONCILIACIÓN</span>`,
-        SYNC_GOOGLE: `<span class="badge-imp">IMPORT. GOOGLE</span>`,
+        SYNC_GOOGLE: `<span class="badge-imp">IMPORTACIÓN HISTÓRICA</span>`,
         DEPURACION_BD: `<span class="badge-del">DEPURACIÓN BD</span>`
       };
       return map[accion] || `<span class="badge-imp">${accion || "-"}</span>`;
@@ -3641,6 +3446,72 @@
     // =========================================================================
     // 5. AUTENTICACIÓN
     // =========================================================================
+    async function restablecerClaveCuenta() {
+      const user=auth?.currentUser, btn=document.getElementById('account-reset'), status=document.getElementById('account-status');
+      if(!user?.email || btn.disabled || !confirm('¿Enviar un enlace de restablecimiento a su correo de acceso?'))return;
+      btn.disabled=true; status.textContent='Enviando…';
+      try { await auth.sendPasswordResetEmail(user.email); status.textContent='Solicitud enviada. Revise su correo.'; }
+      catch(e){status.textContent='No fue posible enviar el enlace. Intente más tarde.';}
+      finally{btn.disabled=false;}
+    }
+    async function recuperarClaveAgenda() {
+      const emailEl=document.getElementById('login-email'), btn=document.getElementById('reset-password-btn'), status=document.getElementById('reset-password-status');
+      if(btn.disabled)return;
+      const email=emailEl.value.trim();
+      if(!email || !emailEl.checkValidity()){status.textContent='Ingrese un correo electrónico válido en el campo superior.';emailEl.focus();return;}
+      btn.disabled=true;status.textContent='Procesando solicitud...';
+      try {if(!auth)inicializarFirebase();await auth.sendPasswordResetEmail(email);status.textContent='Si la cuenta está habilitada, recibirá un correo para restablecer su contraseña. Revise también correo no deseado.';}
+      catch(e){status.textContent=e.code==='auth/user-not-found'?'Si la cuenta está habilitada, recibirá un correo para restablecer su contraseña.':'No fue posible procesar la solicitud. Intente más tarde o contacte al administrador.';}
+      finally {btn.disabled=false;}
+    }
+
+    const camposPrivacidadAgenda=['ruc','rut','imputados','intervinientes','delitos','juez','nombreJuez','nombreImputado','sala'];
+    let planPrivacidadAgenda=null;
+    function calcularPlanPrivacidadAgenda(datos){
+      const plan=[];let analizados=0,excluidos=0;
+      for(const [id,e] of Object.entries(datos||{})){
+        if(!e||typeof e!=='object'||!e.fecha||!e.rit||esBloqueoJefatura(e)||esRecesoPredefinido(e)||(e.tipoRegistro&&e.tipoRegistro!=='audiencia')){excluidos++;continue;}
+        analizados++;
+        const campos=camposPrivacidadAgenda.filter(k=>Object.prototype.hasOwnProperty.call(e,k));
+        if(campos.length)plan.push({id,campos,fin:calcularFinEfectivo(e),inicio:e.inicio,fecha:e.fecha});
+      }
+      return {plan,analizados,excluidos};
+    }
+    function analizarPrivacidadAgenda(){
+      if(!esUsuarioAdmin||!currentUser||!agendaRef)return;
+      planPrivacidadAgenda=calcularPlanPrivacidadAgenda(eventosCache);
+      const p=planPrivacidadAgenda;
+      document.getElementById('privacy-preview').textContent=`Audiencias analizadas: ${p.analizados}. Registros por depurar: ${p.plan.length}. Registros excluidos: ${p.excluidos}. Audiencias a eliminar: 0. Campos a retirar: ${p.plan.reduce((n,e)=>n+e.campos.length,0)}.`;
+      document.getElementById('privacy-run').disabled=!p.plan.length;
+    }
+    async function depurarPrivacidadAgenda(){
+      if(!esUsuarioAdmin||!currentUser||!agendaRef||!planPrivacidadAgenda)return;
+      const btn=document.getElementById('privacy-run'), analizar=document.getElementById('privacy-analyze'), status=document.getElementById('privacy-preview');
+      if(btn.disabled)return;
+      const plan=planPrivacidadAgenda.plan, firma=JSON.stringify(plan);
+      if(!confirm(`Eliminar campos personales de ${plan.length} audiencias sin borrar registros ni horarios. Operación irreversible. ¿Confirma?`))return;
+      btn.disabled=true;analizar.disabled=true;
+      const uid=currentUser.uid;
+      try{
+        const snap=await agendaRef.once('value');
+        if(!esUsuarioAdmin||currentUser?.uid!==uid)throw Error('Sesión o privilegios cambiaron');
+        if(JSON.stringify(calcularPlanPrivacidadAgenda(snap.val()).plan)!==firma){status.textContent='La agenda cambió. Analice nuevamente antes de confirmar.';return;}
+        const resultado=await agendaRef.transaction(datos=>{
+          if(!esUsuarioAdmin||currentUser?.uid!==uid||JSON.stringify(calcularPlanPrivacidadAgenda(datos).plan)!==firma)return;
+          const copia={...datos};for(const e of plan){
+            if(!e.fin||aMinutos(e.fin)<=aMinutos(e.inicio))return;
+            const registro={...copia[e.id],fin:e.fin};for(const k of e.campos)delete registro[k];copia[e.id]=registro;
+          }return copia;
+        },undefined,false);
+        if(!resultado.committed)throw Error('Agenda cambió o horario no verificable');
+        diagnostico.escrituras++;
+        try{await auditLogsRef.push({timestamp:new Date().toISOString(),usuario:currentUser.email,accion:'DEPURACION_PRIVACIDAD',rit:'MASIVO',fechaAudiencia:'-',horaAudiencia:'-',detalle:`Campos retirados de ${plan.length} audiencias.`});}
+        catch(e){status.textContent='Depuración realizada; no se pudo registrar la bitácora. Informe al administrador.';return;}
+        status.textContent=`Depuración completada: ${plan.length} audiencias. No se eliminaron registros completos.`;
+      }catch(e){status.textContent='No se pudo confirmar la depuración. Revise permisos y conexión; analice nuevamente.';}
+      finally{planPrivacidadAgenda=null;analizar.disabled=false;btn.disabled=true;}
+    }
+
     async function iniciarSesion(e) {
       if (e && e.preventDefault) e.preventDefault();
 
@@ -3755,17 +3626,6 @@
       return dow >= 1 && dow <= 4;
     }
 
-    function esEventoRecesoGoogle(gev) {
-      if (!gev) return false;
-      const tituloNorm = normTxt(gev.title).replace(/\*/g, "").trim();
-      if (!tituloNorm.includes("receso")) return false;
-      const esLunJue = esDiaLunesAJueves(gev.fecha);
-      const iniM = aMinutos(gev.inicio);
-      const finM = aMinutos(gev.fin);
-      const coincideFranja = (iniM === 10 * 60 + 45 && finM === 11 * 60) || (iniM >= 10 * 60 + 40 && finM <= 11 * 60 + 5);
-      return esLunJue && coincideFranja;
-    }
-
     function generarEventosRecesoParaVista() {
       if (!calendar || !calendar.view) return [];
       const start = new Date(calendar.view.activeStart.getTime());
@@ -3834,7 +3694,7 @@
             inicioHora: inicioNorm,
             finHora: finEv,
             duracionMin: durMin,
-            salaDetalle: item.sala || '',
+            salaDetalle: esBloqueoJefatura(item) ? (item.sala || '') : '',
             esBloqueo: esBloqueoJefatura(item),
             esJosReserva: esAudienciaJos(item),
             esReceso: false
@@ -4536,7 +4396,7 @@
         ["Horario:", "10:45 a 11:00 hrs (15 min)"],
         ["Días vigentes:", "Lunes a Jueves (excluye días feriados)"],
         ["Fecha seleccionada:", formatearFechaCL(iso || fechaSeleccionadaISO)],
-        ["Comportamiento:", "Inherente a la programación base; omitido automáticamente como propuesta de bloqueo durante la sincronización con Google Calendar."]
+        ["Comportamiento:", "Inherente a la programación base."]
       ];
       document.getElementById('det-content').innerHTML = filas
         .map(([lbl, val]) => `<div class="detail-lbl">${lbl}</div><div class="detail-val">${val}</div>`)
@@ -4546,22 +4406,6 @@
     }
 
     function textoDetalleSeguro(v) { return String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-    function esParteImputada(v) { return /^(denunciad[oa]|querellad[oa]|imputad[oa]|requerid[oa]|acusad[oa])s?$/.test(normTxt(v)); }
-    function partesDetalle(item) {
-      if (Array.isArray(item.imputados) && item.imputados.length) return item.imputados.filter(p=>p && p.nombre);
-      const m=new Map();
-      for(const t of String(item.intervinientes||'').split(' ; ')) {
-        const i=t.indexOf(':'); if(i<0||!esParteImputada(t.slice(0,i)))continue;
-        const nombre=t.slice(i+1).trim(); if(nombre)m.set(normTxt(nombre),{nombre,delitos:[]});
-      }
-      return [...m.values()];
-    }
-    function combinarPartesExcel(aud, anterior) {
-      if(!aud.imputados?.length)return anterior?.imputados || [];
-      const prev=partesDetalle(anterior||{});
-      return aud.imputados.map(p=>({nombre:p.nombre,delitos:p.delitos?.length?p.delitos:(prev.find(x=>normTxt(x.nombre)===normTxt(p.nombre))?.delitos||[])}));
-    }
-    function firmaPartes(a) { return JSON.stringify((a||[]).map(p=>[normTxt(p.nombre),[...new Set((p.delitos||[]).map(normTxt))].sort()]).sort((a,b)=>a[0].localeCompare(b[0]))); }
     function abrirModalDetalle(id) {
       const item = eventosCache[id];
       if (!item) return;
@@ -4582,7 +4426,7 @@
         document.getElementById('det-title').textContent = `📌 ${item.tipo || item.rit || "Reserva / Bloqueo Jefatura"}`;
         document.getElementById('btn-agendar-encima').style.display = 'inline-flex';
         const filasBloq = [
-          ["Categoría:", "Bloqueo / Reserva Jefatura (Google Calendar — Flexible)"],
+          ["Categoría:", "Bloqueo / Reserva de Jefatura"],
           ["Título:", item.tipo || item.rit || "-"],
           ["Fecha:", `${formatearFechaCL(item.fecha)}${feriadoDia ? ` (Feriado: ${feriadoDia})` : ''}`],
           ["Franja horaria:", `${inicioNorm || "-"} a ${finEfectivo} hrs (${durMin} min)`],
@@ -4601,13 +4445,9 @@
           ["Fecha:", `${formatearFechaCL(item.fecha)}${feriadoDia ? ` (Feriado: ${feriadoDia})` : ''}`],
           ["Horario:", `${inicioNorm || "-"} a ${finEfectivo} hrs (${durMin} min)`]
         ];
-        if (item.ruc) filas.push(["RUC:", item.ruc]);
-        const partes=partesDetalle(item);
-        const tarjetas=partes.map(p=>`<div style="border:1px solid var(--gcal-border);border-radius:8px;padding:10px;margin-top:8px;background:var(--gcal-surface-hover)"><strong>${textoDetalleSeguro(p.nombre)}</strong><div style="margin-top:6px;font-weight:600;color:var(--gcal-accent)">Delitos asociados</div>${(p.delitos||[]).length?`<ul style="margin:4px 0;padding-left:20px">${p.delitos.map(d=>`<li>${textoDetalleSeguro(d)}</li>`).join('')}</ul>`:'<div>Sin información registrada</div>'}</div>`).join('');
-
         document.getElementById('det-content').innerHTML = filas
           .map(([lbl, val]) => `<div class="detail-lbl">${lbl}</div><div class="detail-val">${textoDetalleSeguro(val)}</div>`)
-          .join("") + `<section style="grid-column:1/-1;margin-top:12px"><strong>Imputados (${partes.length})</strong>${tarjetas||"<div>Sin información registrada</div>"}</section>`;
+          .join("");
       }
 
       const infoAudit = item.modificadoPor
@@ -4656,7 +4496,7 @@
             refAud,
             item.fecha,
             item.inicio,
-            `Eliminado registro "${item.tipo}" (${item.sala || 'Sin detalle'}).`
+            `Eliminado registro de agenda.`
           );
         }
         cerrarModalDetalle();
@@ -4711,7 +4551,7 @@
       document.getElementById('ev-inicio').value = inicioNorm || '';
       document.getElementById('ev-fin').value = calcularFinEfectivo({ ...item, inicio: inicioNorm });
       document.getElementById('ev-tipo').value = item.tipo || '';
-      document.getElementById('ev-sala').value = item.sala || '';
+      document.getElementById('ev-sala').value = '';
       document.getElementById('ev-color').value = resolverColorEvento(item);
 
       const infoAudit = item.modificadoPor
@@ -4752,7 +4592,7 @@
         datos=datos||{};
         if (alertaCupos(datos,payload,key)!==aviso) return;
         if ((!nuevo && !datos[key]) || firmaCrucesJos(crucesReservaJos(datos,payload,key))!==firma) return;
-        return {...datos,[key]:{...(datos[key]||{}),...payload}};
+        const registro={...(datos[key]||{}),...payload}; if(!esBloqueoJefatura(registro)) for(const campo of camposPrivacidadAgenda)delete registro[campo]; return {...datos,[key]:registro};
       },undefined,false);
       if (!res.committed) { alert("La agenda cambió. Revise el horario y vuelva a intentar."); return null; }
       if (alGuardar) alGuardar(key, res.snapshot.val() || {});
@@ -4766,7 +4606,7 @@
       const inicio = document.getElementById('ev-inicio').value;
       const fin = document.getElementById('ev-fin').value;
       const tipo = document.getElementById('ev-tipo').value.trim();
-      const sala = document.getElementById('ev-sala').value.trim();
+      if (!currentUser || !agendaRef || !navigator.onLine) { alert('Se requiere sesión y conexión.'); return; }
       const color = document.getElementById('ev-color').value;
 
       if (!ritInput || !fecha || !inicio || !fin || !tipo) {
@@ -4779,9 +4619,10 @@
       }
 
       const ritFormateado = esBloq ? ritInput : formatearRitVisual(ritInput).replace(/^RIT\s*/i, "");
+      if (!esBloq && !/^[A-Z]-\d+-\d{4}$/.test(ritFormateado)) { alert("Ingrese un RIT válido, por ejemplo O-123-2027."); return; }
       const payload = {
         rit: ritFormateado,
-        fecha, inicio, fin, tipo, sala, color,
+        fecha, inicio, fin, tipo, color,
         tipoRegistro: esBloq ? 'bloqueo_jefatura' : 'audiencia',
         modificadoPor: currentUser.email,
         modificadoEn: new Date().toISOString()
@@ -4802,7 +4643,7 @@
           refAud,
           fecha,
           `${inicio}-${fin}`,
-          `Actualizado registro "${tipo}" | Detalle: ${sala || 'Sin detalle'}.${excepcion}`
+          `Actualizado registro. ${excepcion ? "Excepción confirmada." : ""}`
         );
       } else {
         payload.creadoPor = currentUser.email;
@@ -4813,7 +4654,7 @@
           refAud,
           fecha,
           `${inicio}-${fin}`,
-          `Programado manualmente "${tipo}" | Detalle: ${sala || 'Sin detalle'}.${excepcion}`
+          `Programado manualmente. ${excepcion ? "Excepción confirmada." : ""}`
         );
       }
       cerrarModal();
@@ -4838,7 +4679,7 @@
             refAud,
             item.fecha,
             item.inicio,
-            `Eliminado "${item.tipo}" desde formulario de edición.`
+            `Eliminado desde formulario de edición.`
           );
         }
         cerrarModal();
@@ -4936,7 +4777,7 @@
             `${ev.inicio} - ${finEf}`,
             colRef,
             ev.tipo,
-            ev.sala || "-"
+            esBloqueoJefatura(ev) ? (ev.sala || "-") : "-"
           ];
         });
 
@@ -5189,19 +5030,12 @@
       const colHorario   = colOf(["horario", "hora inicio", "inicio"], ["horario", "hora inicio"]);
       const colTermino   = colOf(["hora termino", "hora_termino", "termino", "fin", "hora fin"], ["termino", "hora fin"]);
       const colDuracion  = colOf(["duracion", "minutos", "tiempo"], ["duracion"]);
-      const colRuc       = colOf(["idf_rolunico", "ruc"]);
       const colTipoCausa = colOf(["tipo_causa", "tipo causa"]);
       const colRit       = colOf(["rit", "rit/ano", "rit-ano"], ["rit"]);
       const colAnio      = colOf(["ano", "anio"]);
       const colFecha     = colOf(["fecha_audiencia", "dia", "fecha"], ["fecha_audiencia", "fecha"]);
       const colAud       = colOf(["audiencia", "tipo audiencia", "tipo_audiencia"], ["audiencia"]);
       const colEstado    = colOf(["estado"]);
-      const colTipoInt   = colOf(["tipo"]);
-      const colDelitos = colOf(["relacion_delitos", "relacion delitos"]);
-      const colNomInt    = colOf(["nombre_interviniente", "interviniente"]);
-      const colSala      = colOf(["sala"], ["sala"]);
-      const colJuez      = colOf(["juez"]);
-
       if (colRit === -1 || colFecha === -1 || colHorario === -1 || colAud === -1) {
         return { error: "Faltan columnas obligatorias en el encabezado (HORARIO, RIT, FECHA_AUDIENCIA o AUDIENCIA)." };
       }
@@ -5257,29 +5091,16 @@
         const fin = calcularFinEfectivo({ inicio, fin: finRaw, tipo });
 
         fechasDetectadas.add(fecha);
-        const rucVal  = colRuc !== -1 ? String(row[colRuc] ?? "").trim() : "";
-        const salaVal = colSala !== -1 ? String(row[colSala] ?? "").trim() : "";
-        const juezVal = colJuez !== -1 ? String(row[colJuez] ?? "").trim() : "";
-        const tipoIntRaw = colTipoInt !== -1 ? String(row[colTipoInt] ?? "").trim() : "";
-        const tipoInt = normTxt(tipoIntRaw);
-        const nomInt  = colNomInt !== -1 ? String(row[colNomInt] ?? "").trim() : "";
-
         const clave = `${ritConLetra.toUpperCase()}|${fecha}|${inicio}`;
         if (!audienciasMap.has(clave)) {
           audienciasMap.set(clave, {
             clave,
             rit: ritConLetra,
-            ruc: rucVal,
             tipoCausa: tipoCausaVal,
             fecha,
             inicio,
             fin,
             tipo,
-            salaBase: salaVal,
-            juezBase: juezVal,
-            imputadosMap: new Map(),
-            denunciados: new Set(),
-            todosIntervinientes: new Set()
           });
         } else {
           const regExist = audienciasMap.get(clave);
@@ -5288,38 +5109,22 @@
           }
         }
 
-        const reg = audienciasMap.get(clave);
-        if (nomInt) {
-          reg.todosIntervinientes.add(tipoIntRaw ? `${tipoIntRaw}: ${nomInt}` : nomInt);
-          if(esParteImputada(tipoIntRaw)) {
-            const k=normTxt(nomInt); if(!reg.imputadosMap.has(k))reg.imputadosMap.set(k,{nombre:nomInt,delitos:new Set()});
-            const delito=colDelitos>=0?String(row[colDelitos]??'').trim():'';
-            if(delito)reg.imputadosMap.get(k).delitos.add(delito);
-          }
-          if (tipoInt.includes("denunciado") || tipoInt.includes("imputado") || tipoInt.includes("requerido")) {
-            reg.denunciados.add(nomInt);
-          }
-        }
       }
 
       const listaFinal = [];
       audienciasMap.forEach((aud) => {
-        const detalles = [];
-        if (aud.salaBase) detalles.push(aud.salaBase);
-        if (aud.juezBase) detalles.push(`Juez: ${aud.juezBase}`);
-        if (aud.denunciados.size > 0) detalles.push(`Imp: ${Array.from(aud.denunciados).join(", ")}`);
         listaFinal.push({
           clave: aud.clave,
           rit: aud.rit,
-          ruc: aud.ruc,
+
           tipoCausa: aud.tipoCausa,
           fecha: aud.fecha,
           inicio: aud.inicio,
           fin: aud.fin,
           tipo: aud.tipo,
-          sala: detalles.join(" | "),
-          intervinientes: Array.from(aud.todosIntervinientes).join(" ; "),
-          imputados: [...aud.imputadosMap.values()].map(p=>({nombre:p.nombre,delitos:[...p.delitos]})),
+
+
+
           color: inferirColorAudiencia(aud.tipo)
         });
       });
@@ -5440,15 +5245,15 @@
               const newKey = agendaRef.push().key;
               updates[newKey] = {
                 rit: aud.rit,
-                ruc: aud.ruc || "",
+
                 tipoCausa: aud.tipoCausa || "",
                 fecha: aud.fecha,
                 inicio: aud.inicio,
                 fin: aud.fin,
                 tipo: aud.tipo,
-                sala: aud.sala,
-                intervinientes: aud.intervinientes || "",
-              imputados: aud.imputados || [],
+
+
+
                 color: aud.color,
                 tipoRegistro: 'audiencia',
                 creadoPor: currentUser.email,
@@ -5474,7 +5279,7 @@
               `${cargadas} causas`,
               fDesde,
               "-",
-              `Archivo "${nombreArchivo}" (${formatearFechaCL(fDesde)} al ${formatearFechaCL(fHasta)}): ${cargadas} nuevas cargadas, ${duplicadas} duplicadas omitidas.`
+              `Archivo Excel (${formatearFechaCL(fDesde)} al ${formatearFechaCL(fHasta)}): ${cargadas} nuevas cargadas, ${duplicadas} duplicadas omitidas.`
             );
 
             operacionMasivaEnCurso = false;
@@ -5551,10 +5356,9 @@
           const audSis = sistemaMap.get(clave);
           const finSisEf = calcularFinEfectivo(audSis);
           const diffTipo = normTxt(audExcel.tipo) !== normTxt(audSis.tipo);
-          const diffSala = normTxt(audExcel.sala) !== normTxt(audSis.sala);
+          const diffSala = false;
           const diffFin  = audExcel.fin !== finSisEf;
-          const diffPartes = firmaPartes(combinarPartesExcel(audExcel,audSis)) !== firmaPartes(audSis.imputados);
-          if (diffTipo || diffSala || diffFin || diffPartes) {
+          if (diffTipo || diffFin) {
             conDiferencias.push({ excel: audExcel, sistema: audSis, diffTipo, diffSala, diffFin });
           } else {
             coincidentes.push({ excel: audExcel, sistema: audSis });
@@ -5607,9 +5411,9 @@
           html += `<div class="diff-section">
             <h4>1. En Excel pero NO en Sistema (${nuevasEnExcel.length}) <span class="badge-new">NUEVAS</span></h4>
             <table class="diff-table">
-              <thead><tr><th>Fecha</th><th>Horario</th><th>RIT</th><th>Audiencia</th><th>Detalle / Sala</th></tr></thead>
+              <thead><tr><th>Fecha</th><th>Horario</th><th>RIT</th><th>Audiencia</th></tr></thead>
               <tbody>
-                ${nuevasEnExcel.map(a => `<tr><td>${formatearFechaCL(a.fecha)}</td><td>${a.inicio} - ${a.fin}</td><td>${formatearRitVisual(a.rit, a.tipoCausa)}</td><td>${a.tipo}</td><td>${a.sala || '-'}</td></tr>`).join('')}
+                ${nuevasEnExcel.map(a => `<tr><td>${formatearFechaCL(a.fecha)}</td><td>${a.inicio} - ${a.fin}</td><td>${formatearRitVisual(a.rit, a.tipoCausa)}</td><td>${a.tipo}</td></tr>`).join('')}
               </tbody>
             </table>
           </div>`;
@@ -5625,8 +5429,8 @@
                   <tr>
                     <td>${formatearFechaCL(d.excel.fecha)} ${d.excel.inicio}</td>
                     <td>${formatearRitVisual(d.excel.rit, d.excel.tipoCausa)}</td>
-                    <td>${d.sistema.tipo} (${d.sistema.inicio}-${calcularFinEfectivo(d.sistema)})<br><small style="color:var(--theme-9aa0a6);">${d.sistema.sala || '-'}</small></td>
-                    <td>${d.excel.tipo} (${d.excel.inicio}-${d.excel.fin})<br><small style="color:var(--theme-9aa0a6);">${d.excel.sala || '-'}</small></td>
+                    <td>${d.sistema.tipo} (${d.sistema.inicio}-${calcularFinEfectivo(d.sistema)})</td>
+                    <td>${d.excel.tipo} (${d.excel.inicio}-${d.excel.fin})</td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -5638,9 +5442,9 @@
           html += `<div class="diff-section">
             <h4>3. En Sistema pero NO en Excel Programada (${sobrantesEnSistema.length}) <span class="badge-del">PENDIENTE EN UNIJUD / REPROGRAMADA</span></h4>
             <table class="diff-table">
-              <thead><tr><th>Fecha</th><th>Horario</th><th>RIT</th><th>Audiencia en Sistema</th><th>Detalle / Sala</th></tr></thead>
+              <thead><tr><th>Fecha</th><th>Horario</th><th>RIT</th><th>Audiencia en Sistema</th></tr></thead>
               <tbody>
-                ${sobrantesEnSistema.map(s => `<tr><td>${formatearFechaCL(s.fecha)}</td><td>${s.inicio} - ${calcularFinEfectivo(s)}</td><td>${formatearRitVisual(s.rit, s.tipoCausa)}</td><td>${s.tipo}</td><td>${s.sala || '-'}</td></tr>`).join('')}
+                ${sobrantesEnSistema.map(s => `<tr><td>${formatearFechaCL(s.fecha)}</td><td>${s.inicio} - ${calcularFinEfectivo(s)}</td><td>${formatearRitVisual(s.rit, s.tipoCausa)}</td><td>${s.tipo}</td></tr>`).join('')}
               </tbody>
             </table>
           </div>`;
@@ -5709,18 +5513,17 @@
           const insertUpdates = {};
           res.audiencias.forEach(aud => {
             const newKey = agendaRef.push().key;
-            const anterior = sistemaEnFechas.find(e=>e.clave===aud.clave);
             insertUpdates[newKey] = {
               rit: aud.rit,
-              ruc: aud.ruc || "",
+
               tipoCausa: aud.tipoCausa || "",
               fecha: aud.fecha,
               inicio: aud.inicio,
               fin: aud.fin,
               tipo: aud.tipo,
-              sala: aud.sala,
-              intervinientes: aud.intervinientes || "",
-              imputados: combinarPartesExcel(aud,anterior),
+
+
+
               color: aud.color,
               tipoRegistro: 'audiencia',
               creadoPor: currentUser.email,
@@ -5743,7 +5546,7 @@
             `${res.audiencias.length} causas`,
             fDesde,
             "-",
-            `Repoblación total (${formatearFechaCL(fDesde)} al ${formatearFechaCL(fHasta)}) desde "${nombreArchivo}": reemplazados ${sistemaEnFechas.length} registros por ${res.audiencias.length}.`
+            `Repoblación total (${formatearFechaCL(fDesde)} al ${formatearFechaCL(fHasta)}) desde Excel: reemplazados ${sistemaEnFechas.length} registros por ${res.audiencias.length}.`
           );
 
           operacionMasivaEnCurso = false;
@@ -5791,15 +5594,15 @@
             const newKey = agendaRef.push().key;
             syncUpdates[newKey] = {
               rit: aud.rit,
-              ruc: aud.ruc || "",
+
               tipoCausa: aud.tipoCausa || "",
               fecha: aud.fecha,
               inicio: aud.inicio,
               fin: aud.fin,
               tipo: aud.tipo,
-              sala: aud.sala,
-              intervinientes: aud.intervinientes || "",
-              imputados: aud.imputados || [],
+
+
+
               color: aud.color,
               tipoRegistro: 'audiencia',
               creadoPor: currentUser.email,
@@ -5809,13 +5612,9 @@
 
           conDiferencias.forEach(d => {
             syncUpdates[`${d.sistema.id}/rit`] = d.excel.rit;
-            syncUpdates[`${d.sistema.id}/ruc`] = d.excel.ruc || d.sistema.ruc || "";
             syncUpdates[`${d.sistema.id}/tipoCausa`] = d.excel.tipoCausa || d.sistema.tipoCausa || "";
             syncUpdates[`${d.sistema.id}/fin`] = d.excel.fin;
             syncUpdates[`${d.sistema.id}/tipo`] = d.excel.tipo;
-            syncUpdates[`${d.sistema.id}/sala`] = d.excel.sala;
-            syncUpdates[`${d.sistema.id}/intervinientes`] = d.excel.intervinientes || d.sistema.intervinientes || "";
-            if(d.excel.imputados?.length) syncUpdates[`${d.sistema.id}/imputados`] = combinarPartesExcel(d.excel,d.sistema);
             syncUpdates[`${d.sistema.id}/color`] = d.excel.color;
             syncUpdates[`${d.sistema.id}/modificadoPor`] = currentUser.email;
             syncUpdates[`${d.sistema.id}/modificadoEn`] = new Date().toISOString();
@@ -5836,7 +5635,7 @@
             `${totalOps} causas`,
             fDesde,
             "-",
-            `Sincronización parcial (${formatearFechaCL(fDesde)} al ${formatearFechaCL(fHasta)}) desde "${nombreArchivo}": ${nuevasEnExcel.length} nuevas y ${conDiferencias.length} actualizadas.`
+            `Sincronización parcial (${formatearFechaCL(fDesde)} al ${formatearFechaCL(fHasta)}) desde Excel: ${nuevasEnExcel.length} nuevas y ${conDiferencias.length} actualizadas.`
           );
 
           operacionMasivaEnCurso = false;
@@ -5875,384 +5674,6 @@
     }
 
     // =========================================================================
-    // 13. IMPORTACIÓN Y COTEJO UNIDIRECCIONAL (GOOGLE CALENDAR -> AGENDA WEB)
-    // =========================================================================
-    function extraerRitYTipoDesdeTituloGoogle(tituloRaw) {
-      const original = String(tituloRaw || "").trim();
-      // Detecta patrón opcional "RIT", letra opcional (O/S/R/E/P) y número XXXX-AAAA
-      const regexCausa = /\b(?:RIT\s*[:\-]?\s*)?([OSREP]\s*-\s*)?(\d{1,6}\s*-\s*\d{4})\b/i;
-      const match = original.match(regexCausa);
-
-      if (!match) {
-        return {
-          tieneCausa: false,
-          ritSinPrefijo: null,
-          ritVisual: null,
-          claveRit: null,
-          tipoExtraido: original || "Reserva Jefatura"
-        };
-      }
-
-      const letraRaw = match[1] ? match[1].replace(/[^A-Z]/gi, "").toUpperCase() : "O";
-      const numAnio = match[2].replace(/\s+/g, "");
-      const ritSinPrefijo = `${letraRaw}-${numAnio}`;
-      const ritVisual = `RIT ${ritSinPrefijo}`;
-
-      // Extrae el resto del título eliminando el RIT y conectores sobrantes (comas, guiones, "audiencia de")
-      let resto = original
-        .replace(match[0], " ")
-        .replace(/^[\s,;\-–—:|]+|[\s,;\-–—:|]+$/g, "")
-        .replace(/\s{2,}/g, " ")
-        .trim();
-
-      resto = resto.replace(/^audiencia\s+(?:de\s+)?/i, "").trim();
-      if (resto.length > 0) {
-        resto = resto.charAt(0).toUpperCase() + resto.slice(1);
-      } else {
-        resto = "Audiencia Programada";
-      }
-
-      return {
-        tieneCausa: true,
-        ritSinPrefijo,
-        ritVisual,
-        claveRit: claveCanonRit(numAnio),
-        tipoExtraido: resto
-      };
-    }
-
-    async function abrirConciliacionGoogle() {
-      const scriptUrl = (gcalConfigCache && gcalConfigCache.url) ? gcalConfigCache.url : DEFAULT_GCAL_SCRIPT_URL;
-      const scriptToken = (gcalConfigCache && gcalConfigCache.token) ? gcalConfigCache.token : "";
-
-      if (!calendar) return;
-
-      const view = calendar.view;
-      const startISO = fechaLocalISO(view.activeStart);
-      const endDateInc = new Date(view.activeEnd.getTime() - 86400000);
-      const endISO = fechaLocalISO(endDateInc);
-
-      const bodyDiv = document.getElementById('gcal-sync-body');
-      const btnApply = document.getElementById('btn-apply-gcal-sync');
-      btnApply.style.display = 'none';
-      bodyDiv.innerHTML = `<p style="color:var(--theme-8ab4f8); font-size:0.9rem;">Leyendo eventos desde Google Calendar (${formatearFechaCL(startISO)} al ${formatearFechaCL(endISO)}) y cotejando contra la Agenda Web...</p>`;
-      document.getElementById('gcal-sync-modal').style.display = 'flex';
-
-      try {
-        const data = await consultarBridgeGoogle(scriptUrl, {
-          action: "list",
-          token: scriptToken,
-          start: startISO,
-          end: endISO
-        });
-
-        const esExito = data && (data.ok === true || data.status === "ok");
-        if (!esExito) {
-          bodyDiv.innerHTML = `<p style="color:var(--theme-f28b82);">Error al consultar Google Calendar: ${(data && (data.error || data.message)) || "Respuesta inválida"}</p>`;
-          return;
-        }
-
-        const eventosNormalizados = normalizarEventosGoogleBridge(data.events || []);
-        construirPlanLecturaGoogle(startISO, endISO, eventosNormalizados);
-      } catch (err) {
-        bodyDiv.innerHTML = `<p style="color:var(--theme-f28b82);">No se pudo conectar con Google Apps Script: ${err.message}</p>`;
-      }
-    }
-
-    function construirPlanLecturaGoogle(startISO, endISO, googleEvents) {
-      // Índice global de toda la Agenda Web para cotejar RIT + Fecha + Hora o RIT en otro horario
-      const todasEntradasWeb = Object.entries(eventosCache).map(([id, ev]) => ({ id, ...ev }));
-
-      const clavesExactasWeb = new Set();
-      const audienciasPorRitWeb = new Map();
-      const bloqueosPorGoogleId = new Map();
-
-      todasEntradasWeb.forEach(ev => {
-        if (esBloqueoJefatura(ev)) {
-          if (ev.googleEventId) bloqueosPorGoogleId.set(ev.googleEventId, ev);
-          return;
-        }
-        const inicioNorm = normalizarHoraExcel(ev.inicio) || ev.inicio;
-        const cRit = claveCanonRit(ev.rit);
-        if (cRit && ev.fecha && inicioNorm) {
-          clavesExactasWeb.add(`${cRit}|${ev.fecha}|${inicioNorm}`);
-          if (!audienciasPorRitWeb.has(cRit)) {
-            audienciasPorRitWeb.set(cRit, []);
-          }
-          audienciasPorRitWeb.get(cRit).push(ev);
-        }
-      });
-
-      const entrantesDesdeGoogle = [];
-      let descartadosSilenciosos = 0;
-
-      googleEvents.forEach(gev => {
-        // Omitir silenciosamente el evento institucional "Receso" (Lunes a Jueves 10:45-11:00)
-        if (esEventoRecesoGoogle(gev)) {
-          descartadosSilenciosos++;
-          return;
-        }
-
-        const parsed = extraerRitYTipoDesdeTituloGoogle(gev.title);
-
-        if (parsed.tieneCausa) {
-          const claveExacta = `${parsed.claveRit}|${gev.fecha}|${gev.inicio}`;
-
-          // REGLA 1: Coincide RIT + Fecha + Hora de inicio en la Agenda Web -> Descartar silenciosamente
-          if (clavesExactasWeb.has(claveExacta)) {
-            descartadosSilenciosos++;
-            return;
-          }
-
-          // REGLA 2: Existe el RIT en otra fecha/hora o no existe en la Agenda Web -> Proponer como audiencia
-          const previasMismoRit = audienciasPorRitWeb.get(parsed.claveRit) || [];
-          const existeEnOtroHorario = previasMismoRit.length > 0;
-          const colorAud = inferirColorAudiencia(parsed.tipoExtraido);
-
-          entrantesDesdeGoogle.push({
-            categoria: "audiencia",
-            modo: existeEnOtroHorario ? "reprogramada_o_nueva_hora" : "audiencia_nueva",
-            firebaseId: null,
-            previasMismoRit,
-            gev,
-            ritSinPrefijo: parsed.ritSinPrefijo,
-            ritVisual: parsed.ritVisual,
-            tipoAudiencia: parsed.tipoExtraido,
-            colorFinal: colorAud,
-            checked: true
-          });
-        } else {
-          // REGLA 3: Sin número de causa (XXXX-AAAA) -> Bloqueo Jefatura flexible
-          const bloqueoExistente = bloqueosPorGoogleId.get(gev.googleEventId);
-          if (bloqueoExistente) {
-            const finEx = calcularFinEfectivo(bloqueoExistente);
-            const sinCambios =
-              bloqueoExistente.fecha === gev.fecha &&
-              bloqueoExistente.inicio === gev.inicio &&
-              finEx === gev.fin &&
-              normTxt(bloqueoExistente.tipo) === normTxt(gev.title) &&
-              (bloqueoExistente.color || "").toLowerCase() === (gev.color || "").toLowerCase();
-
-            if (sinCambios) {
-              descartadosSilenciosos++;
-              return;
-            }
-
-            entrantesDesdeGoogle.push({
-              categoria: "bloqueo_jefatura",
-              modo: "actualizar_bloqueo",
-              firebaseId: bloqueoExistente.id,
-              previasMismoRit: [],
-              gev,
-              ritSinPrefijo: "JEFATURA",
-              ritVisual: "Bloqueo Jefatura",
-              tipoAudiencia: gev.title,
-              colorFinal: gev.color || "#475569",
-              anterior: bloqueoExistente,
-              checked: true
-            });
-          } else {
-            entrantesDesdeGoogle.push({
-              categoria: "bloqueo_jefatura",
-              modo: "nuevo_bloqueo",
-              firebaseId: null,
-              previasMismoRit: [],
-              gev,
-              ritSinPrefijo: "JEFATURA",
-              ritVisual: "Bloqueo Jefatura",
-              tipoAudiencia: gev.title,
-              colorFinal: gev.color || "#475569",
-              checked: true
-            });
-          }
-        }
-      });
-
-      planGoogleSyncPendiente = {
-        startISO,
-        endISO,
-        entrantesDesdeGoogle
-      };
-
-      const totalAudPropuestas = entrantesDesdeGoogle.filter(x => x.categoria === "audiencia").length;
-      const totalBloqPropuestos = entrantesDesdeGoogle.filter(x => x.categoria === "bloqueo_jefatura").length;
-
-      let html = `
-        <p style="font-size:0.84rem; color:var(--theme-9aa0a6); margin-top:0;">
-          <strong style="color:var(--theme-e3e3e3);">Ventana consultada:</strong> ${formatearFechaCL(startISO)} al ${formatearFechaCL(endISO)}
-          | <span style="color:var(--theme-8ab4f8);">Lectura unidireccional (Google Calendar → Agenda Web).</span>
-        </p>
-        <div class="kpi-grid">
-          <div class="kpi-card"><div class="num">${googleEvents.length}</div><div class="lbl">Leídos en Google</div></div>
-          <div class="kpi-card"><div class="num" style="color:var(--theme-9aa0a6);">${descartadosSilenciosos}</div><div class="lbl">Ya registrados (omitidos)</div></div>
-          <div class="kpi-card"><div class="num" style="color:var(--theme-81c995);">${totalAudPropuestas}</div><div class="lbl">Audiencias propuestas</div></div>
-          <div class="kpi-card"><div class="num" style="color:var(--theme-fdd663);">${totalBloqPropuestos}</div><div class="lbl">Bloqueos Jefatura</div></div>
-        </div>
-      `;
-
-      if (entrantesDesdeGoogle.length === 0) {
-        html += `<p style="background:rgba(129,201,149,0.16); color:var(--theme-81c995); padding:0.75rem; border-radius:8px; font-weight:500;">
-          ✔ Todo al día: No hay audiencias nuevas ni bloqueos pendientes de incorporar en este período (${descartadosSilenciosos} ya estaban registrados exactamente en la Agenda Web).
-        </p>`;
-      } else {
-        html += `<div class="diff-section">
-          <h4>Elementos filtrados para incorporar a la Agenda Web</h4>
-          <table class="diff-table">
-            <thead>
-              <tr>
-                <th style="width:34px;"><input type="checkbox" checked onchange="toggleTodosCheckboxes('.chk-gcal-in', this.checked)" /></th>
-                <th style="width:125px;">Clasificación</th>
-                <th style="width:140px;">Fecha y Horario</th>
-                <th>Registro Propuesto en Agenda Web</th>
-                <th>Cotejo con Agenda Web</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${entrantesDesdeGoogle.map((item, idx) => {
-                const g = item.gev;
-                let badge = "";
-                let tituloPropuesto = "";
-                let detalleCotejo = "";
-
-                if (item.categoria === "audiencia") {
-                  badge = item.modo === "reprogramada_o_nueva_hora"
-                    ? `<span class="badge-mod">RIT EN OTRO HORARIO</span>`
-                    : `<span class="badge-new">AUDIENCIA NUEVA</span>`;
-                  tituloPropuesto = `<span class="color-swatch-pill" style="background:${item.colorFinal};"></span><strong>${item.ritVisual}</strong>, ${item.tipoAudiencia}`;
-
-                  if (item.modo === "reprogramada_o_nueva_hora") {
-                    const prevTxt = item.previasMismoRit
-                      .map(p => `${formatearFechaCL(p.fecha)} (${p.inicio}–${calcularFinEfectivo(p)})`)
-                      .join(", ");
-                    detalleCotejo = `El RIT ya figura en Agenda Web el ${prevTxt}. Se incorporará este nuevo bloque horario.`;
-                  } else {
-                    detalleCotejo = `Causa no registrada aún en Agenda Web (Título original: "${g.title}").`;
-                  }
-                } else {
-                  badge = item.modo === "actualizar_bloqueo"
-                    ? `<span class="badge-mod">BLOQUEO MODIFICADO</span>`
-                    : `<span class="badge-imp">BLOQUEO JEFATURA</span>`;
-                  tituloPropuesto = `<span class="color-swatch-pill" style="background:${item.colorFinal};"></span><strong>📌 ${item.tipoAudiencia}</strong>`;
-                  detalleCotejo = item.modo === "actualizar_bloqueo"
-                    ? `Antes: ${formatearFechaCL(item.anterior.fecha)} (${item.anterior.inicio}–${calcularFinEfectivo(item.anterior)}).`
-                    : (g.description || g.location || "Franja flexible de Jefatura (permite agendar audiencias encima).");
-                }
-
-                return `
-                  <tr>
-                    <td><input type="checkbox" class="chk-gcal-in" data-idx="${idx}" ${item.checked ? 'checked' : ''} /></td>
-                    <td>${badge}</td>
-                    <td>${formatearFechaCL(g.fecha)}<br><small style="color:var(--theme-9aa0a6);">${g.inicio} – ${g.fin}</small></td>
-                    <td>${tituloPropuesto}</td>
-                    <td style="font-size:0.76rem; color:var(--theme-cbd5e1);">${detalleCotejo}</td>
-                  </tr>
-                `;
-              }).join("")}
-            </tbody>
-          </table>
-        </div>`;
-
-        document.getElementById('btn-apply-gcal-sync').style.display = 'inline-flex';
-      }
-
-      document.getElementById('gcal-sync-body').innerHTML = html;
-    }
-
-    function toggleTodosCheckboxes(selector, checked) {
-      document.querySelectorAll(selector).forEach(cb => { cb.checked = checked; });
-    }
-
-    function cerrarModalGoogleSync() {
-      document.getElementById('gcal-sync-modal').style.display = 'none';
-      planGoogleSyncPendiente = null;
-    }
-
-    function aplicarConciliacionGoogle() {
-      if (!planGoogleSyncPendiente) return;
-      const { startISO, endISO, entrantesDesdeGoogle } = planGoogleSyncPendiente;
-
-      const selIn = Array.from(document.querySelectorAll('.chk-gcal-in:checked'))
-        .map(cb => entrantesDesdeGoogle[Number(cb.getAttribute('data-idx'))])
-        .filter(Boolean);
-
-      if (selIn.length === 0) {
-        alert("No hay elementos seleccionados para incorporar a la Agenda Web.");
-        return;
-      }
-
-      let audIncorporadas = 0;
-      let bloqIncorporados = 0;
-      let bloqActualizados = 0;
-
-      selIn.forEach(item => {
-        const g = item.gev;
-        const detalleObs = [g.location, g.description].filter(Boolean).join(" | ");
-
-        if (item.categoria === "audiencia") {
-          agendaRef.push({
-            rit: item.ritSinPrefijo,
-            fecha: g.fecha,
-            inicio: g.inicio,
-            fin: g.fin,
-            tipo: item.tipoAudiencia,
-            sala: detalleObs,
-            color: item.colorFinal,
-            tipoRegistro: 'audiencia',
-            googleEventId: g.googleEventId,
-            creadoPor: currentUser.email,
-            creadoEn: new Date().toISOString()
-          });
-          audIncorporadas++;
-        } else if (item.modo === "actualizar_bloqueo" && item.firebaseId) {
-          agendaRef.child(item.firebaseId).update({
-            fecha: g.fecha,
-            inicio: g.inicio,
-            fin: g.fin,
-            tipo: g.title,
-            sala: detalleObs,
-            color: g.color || "#475569",
-            modificadoPor: currentUser.email,
-            modificadoEn: new Date().toISOString()
-          });
-          bloqActualizados++;
-        } else {
-          agendaRef.push({
-            rit: "JEFATURA",
-            fecha: g.fecha,
-            inicio: g.inicio,
-            fin: g.fin,
-            tipo: g.title,
-            sala: detalleObs,
-            color: g.color || "#475569",
-            tipoRegistro: 'bloqueo_jefatura',
-            googleEventId: g.googleEventId,
-            creadoPor: currentUser.email,
-            creadoEn: new Date().toISOString()
-          });
-          bloqIncorporados++;
-        }
-      });
-
-      registrarLogAuditoria(
-        "SYNC_GOOGLE",
-        `${audIncorporadas + bloqIncorporados + bloqActualizados} reg.`,
-        startISO,
-        "-",
-        `Importación Google Calendar → Web (${formatearFechaCL(startISO)} al ${formatearFechaCL(endISO)}): ${audIncorporadas} audiencias, ${bloqIncorporados} bloqueos nuevos, ${bloqActualizados} bloqueos actualizados.`
-      );
-
-      cerrarModalGoogleSync();
-      alert(
-        `Incorporación desde Google Calendar completada:
-` +
-        `• Audiencias incorporadas: ${audIncorporadas}
-` +
-        `• Bloqueos Jefatura nuevos: ${bloqIncorporados}
-` +
-        `• Bloqueos Jefatura actualizados: ${bloqActualizados}`
-      );
-    }
-
     // =========================================================================
     // 14. CALCULADORA Y CALENDARIO DE PLAZOS PROCESALES
     // =========================================================================
@@ -7152,7 +6573,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
         // El receso no reduce cupos: la matriz ya separa B3 (cierra 10:45)
         // de B4 (abre 11:00), dejando 15 minutos sin programación.
 
-        // B. Descuento por Bloqueos de Jefatura / Google Calendar
+        // B. Descuento por Bloqueos de Jefatura
         let minBloqJef = 0;
         bloqueosJefDia.forEach(bl => {
           const jIni = aMinutos(normalizarHoraExcel(bl.inicio) || bl.inicio);
@@ -7163,7 +6584,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
             notas.push(`Bloqueo Jefatura: ${bl.tipo || bl.rit} (${bl.inicio}-${bl.fin})`);
           }
         });
-        // Los bloqueos de Jefatura/Google son informativos y no reducen cupos PAT.
+        // Los bloqueos de Jefatura son informativos y no reducen cupos PAT.
 
         // C. Excepciones manuales de Administración
         (cfg.excepcionesAdmin || []).forEach(r => {
@@ -7582,7 +7003,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
         return;
       }
 
-      if (!agendaRef || !currentUser) {
+      if (!agendaRef || !currentUser || !navigator.onLine) {
         alert("No hay conexión activa con Firebase o sesión iniciada. Verifica tu conexión antes de agendar.");
         return;
       }
@@ -7632,6 +7053,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
       if(disponibilidadActual.exceso&&!confirm(`Exceso estimado de ${disponibilidadActual.exceso} minutos. ¿Confirmar excepción?`))return;
       if(!confirm(`Confirmar ${tipoAudiencia} para ${formatearFechaCL(fecha)}, ${inicio}–${fin}?`))return;
       const ritFormateado = formatearRitVisual(ritRaw).replace(/^RIT\s*/i, "");
+      if (!/^[A-Z]-\d+-\d{4}$/.test(ritFormateado)) { alert("Ingrese un RIT válido, por ejemplo O-123-2027."); return; }
       const color = inferirColorAudiencia(tipoAudiencia);
       const payload = {
         rit: ritFormateado,
@@ -7640,7 +7062,6 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
         fin,
         tipo: tipoAudiencia,
         ...(pat2Activo()?{patMinEstimados:disponibilidadActual.duracion,codigoTipoAudiencia:regla.codigo||0,patExceso:disponibilidadActual.exceso||0}:{}),
-        sala: salaRaw,
         color,
         tipoRegistro: 'audiencia',
         creadoPor: currentUser.email,
@@ -7674,7 +7095,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
           `RIT ${ritFormateado}`,
           fecha,
           `${inicio}-${fin}`,
-          `Agendamiento predictivo PAT 2027 en 1 clic "${tipoAudiencia}" | Detalle: ${salaRaw || 'Sin detalle'}.`
+          `Agendamiento predictivo PAT 2027 en 1 clic "${tipoAudiencia}".`
         );
 
         if (ritEl) ritEl.value = "";
@@ -8208,7 +7629,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
     function firmaOperativa(cfg){const {historicoCarga,...rest}=cfg;return JSON.stringify(rest);}
     const diagnostico={agenda:0,criterios:0,meta:0,audit:0,escrituras:0};
     function detenerAuditoria(){if(consultaAuditoria){consultaAuditoria.off();consultaAuditoria=null;}auditLogsCache=[];}
-    function desconectarDatos(){limpiarVistaPreviaPredictiva();detenerAuditoria();for(const r of [agendaRef,metaCargaRef,criteriosPredictivosRef,adminRolesRef,gcalConfigRef])if(r)r.off();ultimaMetaCarga=null;for(const k of Object.keys(diagnostico))diagnostico[k]=0;}
+    function desconectarDatos(){limpiarVistaPreviaPredictiva();detenerAuditoria();for(const r of [agendaRef,metaCargaRef,criteriosPredictivosRef,adminRolesRef])if(r)r.off();ultimaMetaCarga=null;for(const k of Object.keys(diagnostico))diagnostico[k]=0;}
     function limpiarTipoVisual(t){return String(t||'').trim().replace(/^(?:audiencia\s+(?:de\s+)?)+/i,'').trim()||String(t||'');}
     function estadisticasExtra(a){const round=n=>Math.round(n*100)/100;return {mean:round(a.reduce((x,y)=>x+y,0)/a.length),p50:histPercentile(a,.5),min:round(a.reduce((x,y)=>Math.min(x,y),Infinity)),max:round(a.reduce((x,y)=>Math.max(x,y),-Infinity))};}
     function formatoEst(v){return typeof v==='number'&&Number.isFinite(v)?v.toLocaleString('es-CL',{maximumFractionDigits:2}):'—';}
