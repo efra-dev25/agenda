@@ -2419,7 +2419,10 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
           <div class="row-2" style="margin-bottom:0.5rem;">
             <div class="form-group" style="margin-bottom:0;">
               <label>Nombre Tipología de Audiencia *</label>
-              <input type="text" id="cfg-rule-nombre" placeholder="Ej: Formalización de la investigación" />
+              <input type="search" id="cfg-rule-buscar" placeholder="Buscar tipología histórica" oninput="renderCatalogoPendientePAT()" />
+              <select id="cfg-rule-catalogo" onchange="seleccionarCatalogoPAT()"></select>
+              <input type="text" id="cfg-rule-nombre" readonly placeholder="Seleccione una tipología del catálogo" />
+              <div id="cfg-rule-hist-info" style="font-size:.75rem;margin-top:.4rem;white-space:pre-line;"></div>
             </div>
             <div class="form-group" style="margin-bottom:0;">
               <label>Palabras clave de coincidencia (sep. por coma)</label>
@@ -2433,7 +2436,8 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
                 <option value="B1">Bloque 1 (08:45–09:15 • Citación 08:45 • 6 cupos)</option>
                 <option value="B2">Bloque 2 (09:15–10:00 • Citación 09:15 • 4 cupos)</option>
                 <option value="B3">Bloque 3 (10:00–10:45 • Citación 10:00 • 3 cupos)</option>
-                <option value="B4" selected>Bloque 4 (11:00–11:45 • Citación 11:00 • 2 cupos)</option>
+                <option value="SIN_BLOQUE">Sin clasificación — seleccionar bloque</option>
+                <option value="B4">Bloque 4 (11:00–11:45 • Citación 11:00 • 2 cupos)</option>
                 <option value="B5">Bloque 5 (11:45–12:15 • Citación 11:45 • 1 cupo)</option>
                 <option value="B6">Bloque 6 Exclusivo (12:15–13:15 • Citación 12:15 • 1 cupo)</option>
                 <option value="URGENCIA">Urgencia / Turno (Cualquier bloque disponible)</option>
@@ -2450,11 +2454,11 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
           <div class="row-2" style="margin-bottom:0.5rem;">
             <div class="form-group" style="margin-bottom:0;">
               <label>Duración Base P75 (min) *</label>
-              <input type="number" id="cfg-rule-p75" min="5" max="300" step="5" value="15" />
+              <input type="number" id="cfg-rule-p75" min="1" max="300" step="any" value="15" />
             </div>
             <div class="form-group" style="margin-bottom:0;">
               <label>Duración Extendida P90 (min) *</label>
-              <input type="number" id="cfg-rule-p90" min="5" max="300" step="5" value="20" />
+              <input type="number" id="cfg-rule-p90" min="1" max="300" step="any" value="20" />
             </div>
           </div>
           <div class="row-2" style="margin-bottom:0.5rem;">
@@ -7073,6 +7077,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
     // -------------------------------------------------------------------------
     function renderizarPanelCriteriosAdmin() {
       const cfg = criteriosEdicion();
+      renderCatalogoPendientePAT();
       const elB15Ini = document.getElementById('cfg-pred-b15-ini');
       if (!elB15Ini) return;
 
@@ -7184,11 +7189,53 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
       }
     }
 
+
+    function catalogoPendientePAT(cfg) {
+      const pool=new Map();
+      for(const [codigo,nombre,n,p,q] of PAT2_CATALOGO) pool.set(String(codigo),{codigo:String(codigo),nombre,n,p,q});
+      for(const x of Object.values(obtenerCriteriosActivos().historicoCarga?.tipos||{})) {
+        if(!x.name)continue;
+        const codigo=String(x.code||'');
+        const k=codigo||'nombre:'+histKey(x.name);
+        pool.set(k,{codigo,nombre:x.name,n:x.n,p:x.p,q:x.q});
+      }
+      const rows=[...pool.values()];
+      return rows.filter(x=>{
+        if([16,103,7,31,48].includes(+x.codigo)||esControlDetencion(x.nombre)||esAudienciaJos({tipo:x.nombre}))return false;
+        const matches=cfg.reglas.filter(r=> (x.codigo&&String(r.codigo||'')===x.codigo)||histKey(r.nombre)===histKey(x.nombre));
+        return !matches.some(r=>/^B[1-6]$|^URGENCIA$/.test(r.bloquePat));
+      }).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')||a.codigo.localeCompare(b.codigo));
+    }
+    function renderCatalogoPendientePAT(){
+      const sel=document.getElementById('cfg-rule-catalogo');if(!sel)return;
+      const prev=sel.value,q=normTxt(document.getElementById('cfg-rule-buscar').value);
+      const rows=catalogoPendientePAT(criteriosEdicion());sel.replaceChildren(new Option('Seleccione una tipología ('+rows.length+' pendientes)',''));
+      for(const x of rows){if(q&&!normTxt(x.nombre+' '+x.codigo).includes(q))continue;const k=x.codigo||'nombre:'+histKey(x.nombre);sel.add(new Option(x.nombre+' · '+(x.codigo?'Código '+x.codigo+' · ':'')+'N='+ (x.n??'—'),k));}
+      if([...sel.options].some(o=>o.value===prev))sel.value=prev;
+    }
+    function seleccionarCatalogoPAT(){
+      if(!esUsuarioAdmin)return;
+      const cfg=criteriosEdicion(),k=document.getElementById('cfg-rule-catalogo').value;
+      const x=catalogoPendientePAT(cfg).find(x=>(x.codigo||'nombre:'+histKey(x.nombre))===k);
+      if(!x){limpiarFormReglaPredictiva();return;}
+      const matches=cfg.reglas.filter(r=>String(r.codigo||'')===x.codigo&&x.codigo||histKey(r.nombre)===histKey(x.nombre));
+      const exact=matches.find(r=>x.codigo&&String(r.codigo||'')===x.codigo)|| (matches.length===1?matches[0]:null);
+      if(exact)editarReglaPredictiva(cfg.reglas.indexOf(exact));else limpiarFormReglaPredictiva();
+      document.getElementById('cfg-rule-catalogo').value=k;
+      document.getElementById('cfg-rule-nombre').value=x.nombre;
+      document.getElementById('cfg-rule-keywords').value=x.nombre;
+      document.getElementById('cfg-rule-bloque-pat').value='SIN_BLOQUE';
+      if(Number(x.p)>0)document.getElementById('cfg-rule-p75').value=x.p;
+      if(Number(x.q)>0)document.getElementById('cfg-rule-p90').value=x.q;
+      if(patRpa(x.nombre)){document.getElementById('cfg-rule-dias-sem').value='3';document.getElementById('cfg-rule-bloqueo-tematico').value='solo_rpa';}
+      document.getElementById('cfg-rule-hist-info').textContent='Código: '+(x.codigo||'—')+' | N: '+(x.n??'—')+' | P75: '+(x.p??'—')+' | P90: '+(x.q??'—')+(Number(x.n)<15?'\nMuestra reducida: revise las duraciones antes de publicar.':'')+'\nSeleccione expresamente el bloque oficial.';
+    }
     function limpiarFormReglaPredictiva() {
+      document.getElementById("cfg-rule-buscar").value="";document.getElementById("cfg-rule-catalogo").value="";document.getElementById("cfg-rule-hist-info").textContent="";renderCatalogoPendientePAT();
       document.getElementById('cfg-rule-id').value = "";
       document.getElementById('cfg-rule-nombre').value = "";
       document.getElementById('cfg-rule-keywords').value = "";
-      document.getElementById('cfg-rule-bloque-pat').value = "B4";
+      document.getElementById('cfg-rule-bloque-pat').value = "SIN_BLOQUE";
       document.getElementById('cfg-rule-tiene-plazo').value = "no";
       document.getElementById('cfg-rule-p75').value = 15;
       document.getElementById('cfg-rule-p90').value = 20;
@@ -7205,6 +7252,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
       const cfg = criteriosEdicion();
       const r = cfg.reglas[idx];
       if (!r) return;
+      document.getElementById("cfg-rule-catalogo").value="";document.getElementById("cfg-rule-hist-info").textContent="Edición de tipología existente";
       document.getElementById('cfg-rule-id').value = r.id;
       document.getElementById('cfg-rule-nombre').value = r.nombre || "";
       document.getElementById('cfg-rule-keywords').value = Array.isArray(r.keywords) ? r.keywords.join(", ") : (r.keywords || "");
@@ -7231,6 +7279,11 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
         return;
       }
 
+      const elegido=document.getElementById('cfg-rule-catalogo').value;
+      const ficha=catalogoPendientePAT(cfg).find(x=>(x.codigo||'nombre:'+histKey(x.nombre))===elegido);
+      const anterior=cfg.reglas.find(r=>r.id===idExist);
+      if(!anterior&&!ficha){alert('Seleccione una tipología histórica.');return;}
+      if(ficha&&!/^B[1-6]$/.test(document.getElementById('cfg-rule-bloque-pat').value)){alert('Seleccione el bloque oficial.');return;}
       const keywords = document.getElementById('cfg-rule-keywords').value
         .split(",")
         .map(s => s.trim().toLowerCase())
@@ -7245,6 +7298,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
 
       const nuevaRegla = {
         ...(cfg.reglas.find(r=>r.id===idExist)||{}),
+        ...(ficha?{codigo:ficha.codigo,n:ficha.n??0}:{}),
         id: idExist || `rule_${Date.now()}`,
         nombre,
         keywords: keywords.length ? keywords : [normTxt(nombre)],
@@ -7551,9 +7605,9 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
         const results=parsed.groups.map(g=>{const r=histMatch(g.name,rules),n=g.values.length; if(r){if(!pool.has(r.id))pool.set(r.id,[]);pool.get(r.id).push(...g.values);}return {name:g.name,code:g.code,key:g.key,n,...estadisticasExtra(g.values),desde:g.desde,hasta:g.hasta,p:histPercentile(g.values,.75),q:histPercentile(g.values,.90),rule:r?.id||'',ruleName:r?.nombre||'Sin regla PAT inequívoca'};});
         const pooled=[...pool].map(([id,a])=>({id,n:a.length,...estadisticasExtra(a),p:histPercentile(a,.75),q:histPercentile(a,.90)}));
         histPreview={results,pooled,year,min,user,file:file.name,format:parsed.format,signature:JSON.stringify({rules,old})};
-        const body=document.getElementById('hist-body');for(const r of results){const tr=body.insertRow(),prev=Object.values(old.tipos||{}).find(x=>x.code===r.code&&x.key===r.key);for(const v of [r.name+' ['+(r.code||'sin código')+'] — '+r.ruleName,r.n,prev?.p??'—',prev?.q??'—',r.mean,r.p50,r.p,r.q,r.n>=min?'Actualizar':'Conservar'])tr.insertCell().textContent=v;}
+        const body=document.getElementById('hist-body');for(const r of results){const tr=body.insertRow(),prev=Object.values(old.tipos||{}).find(x=>x.code===r.code&&x.key===r.key);for(const v of [r.name+' ['+(r.code||'sin código')+'] — '+r.ruleName,r.n,prev?.p??'—',prev?.q??'—',r.mean,r.p50,r.p,r.q,r.n>=min?'Actualizar':'Referencia de muestra reducida'])tr.insertCell().textContent=v;}
         status.textContent=`${parsed.format} | Hoja ${sheet}, encabezado fila ${parsed.header}. Registros: ${parsed.total}; válidos: ${results.reduce((s,r)=>s+r.n,0)}; excluidos por estado: ${parsed.excluded}; inválidos: ${parsed.invalid}; fuera del año: ${parsed.outside}; duplicados: ${parsed.duplicates}; bloques conflictivos excluidos: ${parsed.conflicts}. Tipologías: ${results.length}; aptas: ${results.filter(r=>r.n>=min).length}. Reglas agrupadas aptas: ${pooled.filter(r=>r.n>=min).length}.`;
-        document.getElementById('hist-publish').disabled=!results.some(r=>r.n>=min)&&!pooled.some(r=>r.n>=min);
+        document.getElementById('hist-publish').disabled=!results.length;
       }catch(e){status.textContent=e.message;}finally{histBusy=false;document.getElementById('hist-analyze').disabled=false;}
     }
     async function histPublish(){
@@ -7566,12 +7620,12 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
           const cfg=normalizarCriteriosPredictivos(raw),old=cfg.historicoCarga||{};if(JSON.stringify({rules:cfg.reglas,old})!==p.signature)return;
           const tipos={...(old.tipos||{})},reglas={...(old.reglas||{})};
           const meta={anio:p.year,metodo:'PERCENTILE.INC',origen:p.format,actualizadoEn:stamp,actualizadoPor:email};
-          for(const x of p.results.filter(r=>r.n>=p.min)){for(const k of Object.keys(tipos))if(tipos[k].code===x.code&&tipos[k].key===x.key)delete tipos[k];const k='t_'+Array.from(x.code+'|'+x.key,c=>c.codePointAt(0).toString(16)).join('_');tipos[k]={...x,...meta};}
+          for(const x of p.results){for(const k of Object.keys(tipos))if(tipos[k].code===x.code&&tipos[k].key===x.key)delete tipos[k];const k='t_'+Array.from(x.code+'|'+x.key,c=>c.codePointAt(0).toString(16)).join('_');tipos[k]={...x,...meta};}
           for(const x of p.pooled.filter(r=>r.n>=p.min))reglas[x.id]={...x,...meta};
           return {...(raw||cfg),historicoCarga:{tipos,reglas,...meta}};
         },undefined,false);
         if(!result.committed)throw Error('La matriz cambió o la sesión no es válida. Analice nuevamente.');
-        registrarLogAuditoria('EDICION','MATRIZ_PAT_HISTORICA',fechaLocalISO(new Date()),'-',`Percentiles históricos ${p.year}; ${p.results.filter(r=>r.n>=p.min).length} tipologías; ${p.format}.`);
+        registrarLogAuditoria('EDICION','MATRIZ_PAT_HISTORICA',fechaLocalISO(new Date()),'-',`Percentiles históricos ${p.year}; ${p.results.length} tipologías; ${p.format}.`);
         histPreview=null;status.textContent='Percentiles publicados. Se actualizarán los indicadores y reportes; las reglas operativas permanecen intactas.';
       }catch(e){status.textContent=e.message;histPreview=null;}finally{histBusy=false;}
     }
