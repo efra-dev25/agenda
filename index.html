@@ -1713,6 +1713,14 @@
 .fc-bg-event.jef-reserva-bg {opacity:.65;background:repeating-linear-gradient(135deg,#94a3b8 0 7px,#64748b 7px 10px)!important;}
 #jef-lista > div {padding:10px;border-bottom:1px solid var(--gcal-border);display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
 .pred-days{display:inline-block;margin-left:.25rem;padding:.12rem .4rem;border-radius:5px;background:var(--gcal-surface-active);color:var(--gcal-accent-text);font-weight:600;white-space:nowrap;font-size:.76rem}
+
+/* PAT 2.2: colors derive from the current matrix, not the scheduled time. */
+html:root .fc .fc-event.pat-visual:is(.fc-timegrid-event,.fc-daygrid-event){background:var(--pat-bg)!important;border:1px solid var(--pat-edge)!important;border-left:4px solid var(--pat-edge)!important;color:var(--pat-fg)!important;}
+html:root .fc .fc-event.pat-visual :is(.fc-event-main,.fc-event-title,.fc-event-time){color:var(--pat-fg)!important;}
+html:root .fc .fc-list-event.pat-visual td{background:var(--pat-bg)!important;color:var(--pat-fg)!important;}
+html:root .fc .fc-list-event.pat-visual td:first-child{border-left:4px solid var(--pat-edge)!important;}
+html:root .fc .fc-list-event.pat-visual :is(.fc-event-title,.agenda-list-submeta,a){color:var(--pat-fg)!important;}
+.pat-warning{font-weight:bold;color:#9a3412;}
 </style>
 <style>
 #account-status{font-size:.75rem;max-width:220px;overflow-wrap:anywhere}
@@ -1779,10 +1787,6 @@
         <button type="button" class="gcal-pill-btn" id="btn-buscar-audiencia" onclick="abrirBusquedaAudiencia()" title="Buscar audiencia por RIT y año">🔍 Buscar audiencia</button>
         <button type="button" class="gcal-pill-btn matriz-btn" id="btn-ver-matriz" onclick="abrirTiempos()" title="Consultar estadísticas históricas">
           <span>📊</span><span class="btn-text-hide-mobile">Tiempos de audiencias</span>
-        </button>
-
-        <button type="button" class="gcal-pill-btn plazos-btn" onclick="abrirModalPlazos()" title="Abrir Calculadora y Calendario de Plazos Procesales">
-          <span>⏳</span><span class="btn-text-hide-mobile">Calendario Plazos</span>
         </button>
 
 
@@ -1854,18 +1858,23 @@
         <!-- Clasificación Visual -->
         <div class="sidebar-section">
           <div class="sidebar-section-title">
-            <span>Clasificación de eventos</span>
+            <span>Clasificación PAT 2027</span>
           </div>
           <div class="legend-list">
-            <div class="legend-item"><span class="legend-dot" style="background:#dc2626;"></span> Control Detención / Cautelares</div>
-            <div class="legend-item"><span class="legend-dot" style="background:#b45309;"></span> Juicio Oral / Preparación</div>
-            <div class="legend-item"><span class="legend-dot" style="background:#15803d;"></span> Salida Alternativa / Abreviado</div>
-            <div class="legend-item"><span class="legend-dot" style="background:#6d28d9;"></span> Cautela / Ley 21.675 / Sup.</div>
-            <div class="legend-item"><span class="legend-dot" style="background:#1d4ed8;"></span> Formalización / Otras</div>
-            <div class="legend-item"><span class="legend-dot" style="background:#eab308;"></span> Receso Institucional (Lun–Jue 10:45–11:00)</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#22A06B;"></span> B1 · Muy baja complejidad</div>
+<div class="legend-item"><span class="legend-dot" style="background:#0D9488;"></span> B2 · Baja complejidad</div>
+<div class="legend-item"><span class="legend-dot" style="background:#3B82F6;"></span> B3 · Complejidad moderada</div>
+<div class="legend-item"><span class="legend-dot" style="background:#D97706;"></span> B4 · Complejidad media-alta</div>
+<div class="legend-item"><span class="legend-dot" style="background:#EA580C;"></span> B5 · Alta complejidad</div>
+<div class="legend-item"><span class="legend-dot" style="background:#E11D48;"></span> B6 · Mayor complejidad</div>
+<div class="legend-item"><span class="legend-dot" style="background:#94A3B8;"></span> Sin clasificación</div>
+<div class="sidebar-section-title">Eventos especiales</div>
+<div class="legend-item"><span class="legend-dot" style="background:#9333EA;"></span> Control de detención y especiales</div>
+<div class="legend-item"><span class="legend-dot" style="background:#eab308;"></span> Receso Institucional (Lun–Jue 10:45–11:00)</div>
             <div class="legend-item"><span class="legend-dot dashed"></span> Bloqueo / Reserva de Jefatura</div>
             <div class="legend-item"><span class="legend-dot" style="background:#14b8a6;"></span> Día Reservado causas RPA (Últ. Mié.)</div>
             <div class="legend-item"><span class="legend-dot" style="background:var(--theme-f28b82);"></span> Día Feriado Legal</div>
+<div class="legend-item">⚠ Fuera de bloque autorizado</div>
           </div>
         </div>
       </aside>
@@ -1967,15 +1976,7 @@
           <input type="hidden" id="ev-sala" /><small>Consulte antecedentes personales únicamente en UNIJUD.</small>
         </div>
         <div class="form-group">
-          <label>Color identificador</label>
-          <select id="ev-color">
-            <option value="#1d4ed8">Azul (Formalización / Estándar)</option>
-            <option value="#dc2626">Rojo (Control Detención / Cautelares)</option>
-            <option value="#15803d">Verde (Salida Alternativa / Abreviado)</option>
-            <option value="#b45309">Ámbar (Juicio Oral / Preparación)</option>
-            <option value="#6d28d9">Púrpura (Cautela / Supervisión)</option>
-            <option value="#475569">Grafito (Bloqueo Jefatura)</option>
-          </select>
+          <label>Color según matriz PAT</label><select id="ev-color" disabled><option value="#22A06B">B1 · Muy baja complejidad</option><option value="#0D9488">B2 · Baja complejidad</option><option value="#3B82F6">B3 · Complejidad moderada</option><option value="#D97706">B4 · Complejidad media-alta</option><option value="#EA580C">B5 · Alta complejidad</option><option value="#E11D48">B6 · Mayor complejidad</option><option value="#94A3B8">SC · Sin clasificación</option><option value="#9333EA">ESP · Control de detención y especiales</option><option value="#475569">Reserva de Jefatura</option></select>
         </div>
       </div>
 
@@ -3695,29 +3696,29 @@
             salaDetalle: esBloqueoJefatura(item) ? (item.sala || '') : '',
             esBloqueo: esBloqueoJefatura(item),
             esJosReserva: esAudienciaJos(item),
+            patVisual: clasificacionVisualPAT(item),
             esReceso: false
           }
         });
       });
     }
 
-    function inferirColorAudiencia(tipo) {
-      const t = normTxt(tipo);
-      if (t.includes("detencion") || t.includes("cautelar") || t.includes("prision")) return "#dc2626";
-      if (t.includes("sobreseimiento") || t.includes("abreviado") || t.includes("suspension") || t.includes("no perseverar") || t.includes("acuerdo reparatorio")) return "#15803d";
-      if (t.includes("juicio") || t.includes("preparacion")) return "#b45309";
-      if (t.includes("21.675") || t.includes("supervision") || t.includes("cautela") || t.includes("revision")) return "#6d28d9";
-      return "#1d4ed8";
+    const PALETA_PAT = {"B1": {"edge": "#22A06B", "bg": "#DCFCE7", "fg": "#166534", "label": "Muy baja complejidad"}, "B2": {"edge": "#0D9488", "bg": "#CCFBF1", "fg": "#115E59", "label": "Baja complejidad"}, "B3": {"edge": "#3B82F6", "bg": "#DBEAFE", "fg": "#1E40AF", "label": "Complejidad moderada"}, "B4": {"edge": "#D97706", "bg": "#FEF3C7", "fg": "#92400E", "label": "Complejidad media-alta"}, "B5": {"edge": "#EA580C", "bg": "#FFEDD5", "fg": "#9A3412", "label": "Alta complejidad"}, "B6": {"edge": "#E11D48", "bg": "#FFE4E6", "fg": "#9F1239", "label": "Mayor complejidad"}, "SC": {"edge": "#94A3B8", "bg": "#F1F5F9", "fg": "#475569", "label": "Sin clasificación"}, "ESP": {"edge": "#9333EA", "bg": "#F3E8FF", "fg": "#6B21A8", "label": "Control de detención y especiales"}};
+    function clasificacionVisualPAT(item) {
+      if (!item || esBloqueoJefatura(item) || esRecesoPredefinido(item)) return null;
+      const cfg=obtenerCriteriosActivos();
+      const regla=histMatch(item.tipo,cfg.reglas);
+      const especial=esControlDetencion(item.tipo)||esAudienciaJos(item)||regla?.bloquePat==='URGENCIA'||/ampliacion de detencion|contra orden de detencion|presentacion.*orden detencion/.test(normTxt(item.tipo));
+      const bloque=especial?'ESP':(/^B[1-6]$/.test(regla?.bloquePat||'')?regla.bloquePat:'SC');
+      const permitido=[bloque,...(cfg.pat2&&Array.isArray(regla?.alternativos)?regla.alternativos:[])];
+      const actual=(cfg.bloquesPat||[]).find(b=>item.inicio>=b.inicio&&item.inicio<b.fin);
+      const fuera=/^B[1-6]$/.test(bloque)&&!!item.inicio&&!permitido.includes(actual?.id);
+      return {bloque,fuera,actual:actual?.id||'Fuera de jornada',permitido,...PALETA_PAT[bloque]};
     }
-
+    function inferirColorAudiencia(tipo) { return clasificacionVisualPAT({tipo})?.edge || PALETA_PAT.SC.edge; }
     function resolverColorEvento(item) {
-      if (esBloqueoJefatura(item)) {
-        return item.color || "#475569";
-      }
-      if (item && item.color && item.color !== "#1d4ed8") {
-        return item.color;
-      }
-      return inferirColorAudiencia(item ? item.tipo : "");
+      if(esBloqueoJefatura(item)) return item.color||'#475569';
+      return clasificacionVisualPAT(item)?.edge || PALETA_PAT.SC.edge;
     }
 
     function formatearRitVisual(ritRaw, tipoCausa = "") {
@@ -4029,6 +4030,7 @@
           info.el.style.borderColor = bg;
           info.el.style.color = '#ffffff';
 
+          if(props.patVisual){const p=props.patVisual;info.el.classList.add('pat-visual');info.el.style.setProperty('--pat-bg',p.bg);info.el.style.setProperty('--pat-fg',p.fg);info.el.style.setProperty('--pat-edge',p.edge);info.el.title=p.bloque+' · '+p.label+(p.fuera?' | Fuera de bloque autorizado: '+p.actual+'; permitidos '+p.permitido.join(', '):'');}
           if (props.esJosReserva) info.el.classList.add('is-jos-reservation');
           if (props.esBloqueo) {
             info.el.classList.add('is-jefatura-block');
@@ -4050,18 +4052,18 @@
               ? `<div class="agenda-list-submeta">${props.salaDetalle} (${props.inicioHora} – ${props.finHora})</div>`
               : `<div class="agenda-list-submeta">${props.inicioHora} – ${props.finHora} (${props.duracionMin || 15} min)</div>`;
             return {
-              html: `<div class="fc-event-title">${arg.event.title}</div>${subDetalle}`
+              html: `<div class="fc-event-title">${props.patVisual?.fuera?'<span class="pat-warning" aria-label="Fuera de bloque autorizado">⚠ </span>':''}${arg.event.title}</div>${subDetalle}`
             };
           }
 
           if (isTimeGrid && props.duracionMin > 15) {
             return {
-              html: `<div class="fc-event-title">${arg.event.title}</div>
+              html: `<div class="fc-event-title">${props.patVisual?.fuera?'<span class="pat-warning" aria-label="Fuera de bloque autorizado">⚠ </span>':''}${arg.event.title}</div>
                      <div class="ev-extended-badge">⏱ ${props.inicioHora} – ${props.finHora} (${props.duracionMin} min)</div>`
             };
           }
           return {
-            html: `<div class="fc-event-title">${arg.event.title}</div>`
+            html: `<div class="fc-event-title">${props.patVisual?.fuera?'<span class="pat-warning" aria-label="Fuera de bloque autorizado">⚠ </span>':''}${arg.event.title}</div>`
           };
         },
 
@@ -4269,6 +4271,7 @@
           diagnostico.criterios++;
           const val = snap.val();
           criteriosPredictivosCache = normalizarCriteriosPredictivos(val);
+          renderizarEventosCalendario();
           recalcularCargaPonderada(); actualizarContadoresVisuales(); renderReferencia(); if(document.getElementById("tiempos-modal").style.display==="flex") renderTiempos();
           if (esUsuarioAdmin && document.getElementById("tab-overload").classList.contains("active")) renderSobrecarga();
           if (document.getElementById('predict-modal').style.display === 'flex') {
@@ -4524,7 +4527,7 @@
       document.getElementById('ev-fin').value = fin;
       document.getElementById('ev-tipo').value = '';
       document.getElementById('ev-sala').value = '';
-      document.getElementById('ev-color').value = '#1d4ed8';
+      document.getElementById('ev-color').value = PALETA_PAT.SC.edge;
       document.getElementById('ev-audit').textContent = '';
       document.getElementById('btn-delete').style.display = 'none';
       verificarCruceBloqueoJefatura();
