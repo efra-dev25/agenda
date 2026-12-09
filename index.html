@@ -3659,7 +3659,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
       if (!item || esBloqueoJefatura(item) || esRecesoPredefinido(item)) return null;
       const cfg=obtenerCriteriosActivos();
       const identidad=identidadPAT(item,cfg);
-      const regla=histMatch(item.tipo,cfg.reglas,codigoTipo(item)||identidad?.codigo||'');
+      const regla=histMatch(identidad?.nombre||item.tipo,cfg.reglas,codigoTipo(item)||identidad?.codigo||'');
       const especial=esControlDetencion(item.tipo)||esAudienciaJos(item)||regla?.bloquePat==='URGENCIA'||/ampliacion de detencion|contra orden de detencion|presentacion.*orden detencion/.test(normTxt(item.tipo));
       const bloque=especial?'ESP':(/^B[1-6]$/.test(regla?.bloquePat||'')?regla.bloquePat:'SC');
       const permitido=[bloque,...(cfg.pat2&&Array.isArray(regla?.alternativos)?regla.alternativos:[])];
@@ -6296,7 +6296,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
         bloquesPat: bloquesPatNorm,
         excepcionesAdmin: Array.isArray(raw.excepcionesAdmin) ? raw.excepcionesAdmin.filter(Boolean) : [],
         reglas: reglasNorm,
-        historicoCarga: raw.historicoCarga || {}, pat2: !!raw.pat2, rpaLiberadas: raw.rpaLiberadas || {}
+        equivalenciasPAT: raw.equivalenciasPAT || {}, historicoCarga: raw.historicoCarga || {}, pat2: !!raw.pat2, rpaLiberadas: raw.rpaLiberadas || {}
       };
     }
 
@@ -7559,11 +7559,38 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
       return Math.round((a[j]+(a[Math.ceil(i)]-a[j])*(i-j))*100)/100;
     }
     // Identidad canonica: conserva VIF, RPA y diferencias sustantivas.
+    function claveAliasPAT(t){return normTxt(t).replace(/\s+/g,' ').trim();}
+    function familiaAliasPAT(t){return /^(rpa|vif)\b/.exec(claveAliasPAT(t))?.[1]||'ordinaria';}
+    function aliasPAT(t,cfg=obtenerCriteriosActivos()){
+      const k=claveAliasPAT(t);
+      const base={'proc. simplificado / mee':'21','proced. simplificado':'21','formalizacion de la investigacion (p75: 20,5\')':'14','formalizacion de la investigacion (mee)':'14','rpa - formalizacion investig':'126','no perseverar en el procedimiento':'28'};
+      const custom=Object.values(cfg.equivalenciasPAT||{}).find(x=>x&&x.alias===k);
+      const code=String(custom?.codigo||base[k]||'');
+      const row=PAT2_CATALOGO.find(x=>String(x[0])===code);
+      const h=Object.values(cfg.historicoCarga?.tipos||{}).find(x=>codigoTipo(x)===code);
+      const nombre=h?.name||row?.[1];
+      return nombre&&familiaAliasPAT(t)===familiaAliasPAT(nombre)?{codigo:code,nombre}:null;
+    }
+    async function guardarAliasPAT(nombre,select){
+      if(!esUsuarioAdmin||!currentUser||!criteriosPredictivosRef)return;
+      const code=select.value, row=PAT2_CATALOGO.find(x=>String(x[0])===code), h=Object.values(obtenerCriteriosActivos().historicoCarga?.tipos||{}).find(x=>codigoTipo(x)===code);
+      const destino=h?.name||row?.[1];
+      if(!destino||familiaAliasPAT(nombre)!==familiaAliasPAT(destino))return alert('Seleccione una tipología de la misma familia jurídica.');
+      if(!confirm('Guardar equivalencia permanente: '+nombre+' → '+destino+'?'))return;
+      const uid=currentUser.uid, alias=claveAliasPAT(nombre), key=Array.from(new TextEncoder().encode(alias),b=>b.toString(16).padStart(2,'0')).join('');
+      if(!key||key.length>700)return alert('Denominación demasiado extensa.');
+      select.disabled=true;
+      try{const res=await criteriosPredictivosRef.transaction(raw=>{if(!esUsuarioAdmin||currentUser?.uid!==uid||!raw)return;return {...raw,equivalenciasPAT:{...raw.equivalenciasPAT,[key]:{alias,codigo:code}}};},undefined,false);
+      if(!res.committed)throw Error('No se confirmó la equivalencia.');
+      criteriosPredictivosCache=normalizarCriteriosPredictivos(res.snapshot.val());renderizarEventosCalendario();analizarNormalizacionPAT();
+      }catch(e){alert(e.message);}finally{select.disabled=false;}
+    }
     function histKey(t) {
       return normTxt(t).replace(/[,.;:]+/g,' ').replace(/^(?:(rpa|vif)\s+)?audiencia\s+/,(_,p)=>p?p+' ':'').replace(/\b(?:de|del|la|el|los|las)\b/g,' ').replace(/\s+/g,' ').trim();
     }
     function codigoTipo(x) { return String(x?.codigo||x?.code||x?.COD_TIPAUDIENCIA||x?.codigoTipoAudiencia||'').trim(); }
     function histMatch(t, rules, codigo='') {
+      const alias=aliasPAT(t); if(alias&&(!codigo||String(codigo)===alias.codigo)){t=alias.nombre;codigo=alias.codigo;}
       const key=histKey(t); if(!key)return null;
       const byCode=codigo?rules.filter(r=>codigoTipo(r)===String(codigo)):[];
       if(byCode.length){const activos=byCode.filter(r=>/^B[1-6]$|^URGENCIA$/.test(r.bloquePat));return activos.length===1?activos[0]:byCode.length===1?byCode[0]:null;}
@@ -7578,6 +7605,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
     function identidadPAT(item,cfg=obtenerCriteriosActivos()) {
       const nombre=String(item?.tipo||item?.nombre||'').trim(), key=histKey(nombre), code=codigoTipo(item);
       if(!key)return null;
+      const alias=aliasPAT(nombre,cfg);if(alias&&(!code||code===alias.codigo))return alias;
       const pool=new Map();
       for(const [c,n] of PAT2_CATALOGO)pool.set(String(c),{codigo:String(c),nombre:n});
       for(const x of Object.values(cfg.historicoCarga?.tipos||{}))if(x.name&&codigoTipo(x))pool.set(codigoTipo(x),{codigo:codigoTipo(x),nombre:x.name});
@@ -7615,7 +7643,13 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
       const box=document.getElementById('norm-pat-preview');box.replaceChildren();
       const grupos=new Map();for(const e of p.plan){const k=e.antes+' → '+e.tipo+' (código '+e.codigoTipoAudiencia+')';grupos.set(k,(grupos.get(k)||0)+1);}
       for(const [k,n] of grupos){const div=document.createElement('div');div.textContent=n+' × '+k;box.append(div);}
-      for(const k of new Set(p.omitidos)){const div=document.createElement('div');div.textContent='Sin cambio: '+k;box.append(div);}
+      for(const k of new Set(p.omitidos)){
+        const div=document.createElement('div');div.style.margin='0.6rem 0';div.textContent='Pendiente: '+k+' ';
+        const sel=document.createElement('select');sel.add(new Option('Seleccione equivalencia oficial',''));
+        const pool=new Map(PAT2_CATALOGO.map(x=>[String(x[0]),x[1]]));for(const x of Object.values(cfg.historicoCarga?.tipos||{}))if(codigoTipo(x)&&x.name)pool.set(codigoTipo(x),x.name);
+        for(const [c,n] of [...pool].sort((a,b)=>a[1].localeCompare(b[1],'es')))if(familiaAliasPAT(k)===familiaAliasPAT(n))sel.add(new Option(c+' · '+n,c));
+        const b=document.createElement('button');b.className='btn btn-primary';b.textContent='Guardar equivalencia';b.onclick=()=>guardarAliasPAT(k,sel);div.append(sel,b);box.append(div);
+      }
       document.getElementById('norm-pat-run').disabled=!p.plan.length;
     }
     async function aplicarNormalizacionPAT(){
@@ -7639,11 +7673,11 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
     }
     function mismoTipoPAT(a,b) {
       const ca=codigoTipo(a),cb=codigoTipo(b);
-      return ca&&cb?ca===cb:histKey(a.tipo||a.nombre)===histKey(b.tipo||b.nombre);
+      const aa=aliasPAT(a.tipo||a.nombre),bb=aliasPAT(b.tipo||b.nombre);const ac=ca||aa?.codigo,bc=cb||bb?.codigo;return ac&&bc?ac===bc:histKey(aa?.nombre||a.tipo||a.nombre)===histKey(bb?.nombre||b.tipo||b.nombre);
     }
     function catalogoVisualPAT(cfg, extras=[]) {
       const rows=new Map();
-      const add=n=>{if(n&&!rows.has(histKey(n)))rows.set(histKey(n),n);};
+      const add=n=>{if(!n)return;const x=identidadPAT({tipo:n},cfg);n=x?.nombre||n;if(!rows.has(histKey(n)))rows.set(histKey(n),n);};
       cfg.reglas.filter(r=>/^B[1-6]$/.test(r.bloquePat)).forEach(r=>add(r.nombre));
       cfg.reglas.forEach(r=>add(r.nombre));
       PAT2_CATALOGO.forEach(x=>add(x[1]));
