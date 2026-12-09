@@ -2250,6 +2250,14 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
           <button type="button" class="btn btn-primary" id="privacy-analyze" onclick="analizarPrivacidadAgenda()">Analizar registros</button>
           <button type="button" class="btn btn-danger" id="privacy-run" disabled onclick="depurarPrivacidadAgenda()">Confirmar depuración de datos personales</button>
         </div>
+        <div class="purge-box" style="margin-top:1rem">
+          <h4>Normalización de tipologías UNIJUD</h4>
+          <p>Unifica nombres y códigos inequívocos sin eliminar audiencias ni modificar horarios. Las coincidencias ambiguas se omiten.</p>
+          <div id="norm-pat-status" role="status" aria-live="polite"></div>
+          <div id="norm-pat-preview" style="max-height:240px;overflow:auto;margin:0.8rem 0"></div>
+          <button class="btn btn-primary" id="norm-pat-analyze" onclick="analizarNormalizacionPAT()">Analizar tipologías</button>
+          <button class="btn btn-primary" id="norm-pat-run" disabled onclick="aplicarNormalizacionPAT()">Aplicar normalización</button>
+        </div>
       </div>
 
       <!-- SUBPANEL 3: CONTROL DE PRIVILEGIOS -->
@@ -3650,7 +3658,8 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
     function clasificacionVisualPAT(item) {
       if (!item || esBloqueoJefatura(item) || esRecesoPredefinido(item)) return null;
       const cfg=obtenerCriteriosActivos();
-      const regla=histMatch(item.tipo,cfg.reglas,codigoTipo(item));
+      const identidad=identidadPAT(item,cfg);
+      const regla=histMatch(item.tipo,cfg.reglas,codigoTipo(item)||identidad?.codigo||'');
       const especial=esControlDetencion(item.tipo)||esAudienciaJos(item)||regla?.bloquePat==='URGENCIA'||/ampliacion de detencion|contra orden de detencion|presentacion.*orden detencion/.test(normTxt(item.tipo));
       const bloque=especial?'ESP':(/^B[1-6]$/.test(regla?.bloquePat||'')?regla.bloquePat:'SC');
       const permitido=[bloque,...(cfg.pat2&&Array.isArray(regla?.alternativos)?regla.alternativos:[])];
@@ -4538,7 +4547,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
         datos=datos||{};
         if (alertaCupos(datos,payload,key)!==aviso) return;
         if ((!nuevo && !datos[key]) || firmaCrucesJos(crucesReservaJos(datos,payload,key))!==firma) return;
-        const registro={...(datos[key]||{}),...payload}; if(!esBloqueoJefatura(registro)) for(const campo of camposPrivacidadAgenda)delete registro[campo]; return {...datos,[key]:registro};
+        const registro={...(datos[key]||{}),...payload}; if(!payload.codigoTipoAudiencia&&!esBloqueoJefatura(registro))delete registro.codigoTipoAudiencia; if(!esBloqueoJefatura(registro)) for(const campo of camposPrivacidadAgenda)delete registro[campo]; return {...datos,[key]:registro};
       },undefined,false);
       if (!res.committed) { alert("La agenda cambió. Revise el horario y vuelva a intentar."); return null; }
       if (alGuardar) alGuardar(key, res.snapshot.val() || {});
@@ -4568,7 +4577,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
       if (!esBloq && !/^[A-Z]-\d+-\d{4}$/.test(ritFormateado)) { alert("Ingrese un RIT válido, por ejemplo O-123-2027."); return; }
       const payload = {
         rit: ritFormateado,
-        fecha, inicio, fin, tipo, color,
+        fecha, inicio, fin, ...(esBloq?{tipo}:datosTipoPAT({tipo})), color,
         tipoRegistro: esBloq ? 'bloqueo_jefatura' : 'audiencia',
         modificadoPor: currentUser.email,
         modificadoEn: new Date().toISOString()
@@ -5027,7 +5036,9 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
           }
         }
 
-        const tipo = String(row[colAud] ?? "").trim();
+        const tipoOriginal = String(row[colAud] ?? "").trim();
+        const identidad = datosTipoPAT({tipo:tipoOriginal});
+        const tipo = identidad.tipo;
 
         if (!ritConLetra || !fecha || !inicio || !tipo) {
           filasInvalidas++;
@@ -5046,7 +5057,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
             fecha,
             inicio,
             fin,
-            tipo,
+            ...identidad,
           });
         } else {
           const regExist = audienciasMap.get(clave);
@@ -5068,6 +5079,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
           inicio: aud.inicio,
           fin: aud.fin,
           tipo: aud.tipo,
+              ...(aud.codigoTipoAudiencia?{codigoTipoAudiencia:aud.codigoTipoAudiencia}:{}),
 
 
 
@@ -5204,6 +5216,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
                 inicio: aud.inicio,
                 fin: aud.fin,
                 tipo: aud.tipo,
+              ...(aud.codigoTipoAudiencia?{codigoTipoAudiencia:aud.codigoTipoAudiencia}:{}),
 
 
 
@@ -5313,7 +5326,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
         } else {
           const audSis = sistemaMap.get(clave);
           const finSisEf = calcularFinEfectivo(audSis);
-          const diffTipo = !mismoTipoPAT(audExcel,audSis);
+          const diffTipo = !mismoTipoPAT(audExcel,audSis) || audExcel.tipo!==audSis.tipo || (!!codigoTipo(audExcel)&&codigoTipo(audExcel)!==codigoTipo(audSis));
           const diffSala = false;
           const diffFin  = audExcel.fin !== finSisEf;
           if (diffTipo || diffFin) {
@@ -5479,6 +5492,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
               inicio: aud.inicio,
               fin: aud.fin,
               tipo: aud.tipo,
+              ...(aud.codigoTipoAudiencia?{codigoTipoAudiencia:aud.codigoTipoAudiencia}:{}),
 
 
 
@@ -5558,6 +5572,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
               inicio: aud.inicio,
               fin: aud.fin,
               tipo: aud.tipo,
+              ...(aud.codigoTipoAudiencia?{codigoTipoAudiencia:aud.codigoTipoAudiencia}:{}),
 
 
 
@@ -5573,6 +5588,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
             syncUpdates[`${d.sistema.id}/tipoCausa`] = d.excel.tipoCausa || d.sistema.tipoCausa || "";
             syncUpdates[`${d.sistema.id}/fin`] = d.excel.fin;
             syncUpdates[`${d.sistema.id}/tipo`] = d.excel.tipo;
+            syncUpdates[`${d.sistema.id}/codigoTipoAudiencia`] = d.excel.codigoTipoAudiencia || null;
             syncUpdates[`${d.sistema.id}/color`] = d.excel.color;
             syncUpdates[`${d.sistema.id}/modificadoPor`] = currentUser.email;
             syncUpdates[`${d.sistema.id}/modificadoEn`] = new Date().toISOString();
@@ -7010,7 +7026,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
         fecha,
         inicio,
         fin,
-        tipo: tipoAudiencia,
+        ...datosTipoPAT({tipo:tipoAudiencia,codigoTipoAudiencia:regla.codigo}),
         ...(pat2Activo()?{patMinEstimados:disponibilidadActual.duracion,codigoTipoAudiencia:regla.codigo||0,patExceso:disponibilidadActual.exceso||0}:{}),
         color,
         tipoRegistro: 'audiencia',
@@ -7550,13 +7566,76 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
     function histMatch(t, rules, codigo='') {
       const key=histKey(t); if(!key)return null;
       const byCode=codigo?rules.filter(r=>codigoTipo(r)===String(codigo)):[];
-      if(byCode.length)return byCode.length===1?byCode[0]:null;
+      if(byCode.length){const activos=byCode.filter(r=>/^B[1-6]$|^URGENCIA$/.test(r.bloquePat));return activos.length===1?activos[0]:byCode.length===1?byCode[0]:null;}
       const exact=rules.filter(r=>(!codigo||!codigoTipo(r)||codigoTipo(r)===String(codigo))&&(histKey(r.nombre)===key||normTxt(r.id)===normTxt(t)));
       if(exact.length===1)return exact[0];
       if(exact.length>1)return null;
       // Solo alias completos; nunca coincidencias parciales que mezclen materias.
       const aliases=rules.filter(r=>(!codigo||!codigoTipo(r)||codigoTipo(r)===String(codigo))&&(Array.isArray(r.keywords)?r.keywords:String(r.keywords||'').split(',')).some(k=>histKey(k)===key));
       return aliases.length===1?aliases[0]:null;
+    }
+    // Catalogo oficial por codigo; no fusionar codigos distintos con igual nombre.
+    function identidadPAT(item,cfg=obtenerCriteriosActivos()) {
+      const nombre=String(item?.tipo||item?.nombre||'').trim(), key=histKey(nombre), code=codigoTipo(item);
+      if(!key)return null;
+      const pool=new Map();
+      for(const [c,n] of PAT2_CATALOGO)pool.set(String(c),{codigo:String(c),nombre:n});
+      for(const x of Object.values(cfg.historicoCarga?.tipos||{}))if(x.name&&codigoTipo(x))pool.set(codigoTipo(x),{codigo:codigoTipo(x),nombre:x.name});
+      for(const r of cfg.reglas||[])if(codigoTipo(r)&&r.nombre&&!pool.has(codigoTipo(r)))pool.set(codigoTipo(r),{codigo:codigoTipo(r),nombre:r.nombre});
+      const rows=[...pool.values()];
+      if(code){const x=pool.get(code);return x&&histKey(x.nombre)===key?x:null;}
+      const matches=rows.filter(x=>histKey(x.nombre)===key);
+      if(matches.length===1)return matches[0];
+      if(matches.length>1)return null;
+      const r=histMatch(nombre,cfg.reglas||[]);
+      const x=r&&pool.get(codigoTipo(r));
+      return x&&histKey(x.nombre)===histKey(r.nombre)?x:null;
+    }
+    function datosTipoPAT(item,cfg=obtenerCriteriosActivos()){
+      const x=identidadPAT(item,cfg);
+      return x?{tipo:x.nombre,codigoTipoAudiencia:Number(x.codigo)||x.codigo}:{tipo:item.tipo};
+    }
+    let planNormalizacionPAT=null;
+    function calcularNormalizacionPAT(datos,cfg){
+      const plan=[],omitidos=[];let analizados=0;
+      for(const [id,e] of Object.entries(datos||{})){
+        if(!e||esBloqueoJefatura(e)||esRecesoPredefinido(e))continue;
+        analizados++;
+        const x=identidadPAT(e,cfg);
+        if(!x){omitidos.push(String(e.tipo||'(sin tipo)'));continue;}
+        if(e.tipo!==x.nombre||codigoTipo(e)!==x.codigo)plan.push({id,antes:e.tipo,code:codigoTipo(e),tipo:x.nombre,codigoTipoAudiencia:Number(x.codigo)||x.codigo});
+      }
+      plan.sort((a,b)=>a.id.localeCompare(b.id));return {plan,omitidos,analizados};
+    }
+    function analizarNormalizacionPAT(){
+      if(!esUsuarioAdmin||!currentUser||!agendaRef)return;
+      const cfg=obtenerCriteriosActivos(),p=calcularNormalizacionPAT(eventosCache,cfg);
+      planNormalizacionPAT={...p,uid:currentUser.uid,firma:JSON.stringify(cfg)};
+      document.getElementById('norm-pat-status').textContent=`Analizadas: ${p.analizados}. Por normalizar: ${p.plan.length}. Sin coincidencia inequívoca: ${p.omitidos.length}.`;
+      const box=document.getElementById('norm-pat-preview');box.replaceChildren();
+      const grupos=new Map();for(const e of p.plan){const k=e.antes+' → '+e.tipo+' (código '+e.codigoTipoAudiencia+')';grupos.set(k,(grupos.get(k)||0)+1);}
+      for(const [k,n] of grupos){const div=document.createElement('div');div.textContent=n+' × '+k;box.append(div);}
+      for(const k of new Set(p.omitidos)){const div=document.createElement('div');div.textContent='Sin cambio: '+k;box.append(div);}
+      document.getElementById('norm-pat-run').disabled=!p.plan.length;
+    }
+    async function aplicarNormalizacionPAT(){
+      const p=planNormalizacionPAT,btn=document.getElementById('norm-pat-run'),an=document.getElementById('norm-pat-analyze'),status=document.getElementById('norm-pat-status');
+      if(!p||btn.disabled||!esUsuarioAdmin||currentUser?.uid!==p.uid||!agendaRef)return;
+      if(!confirm(`Normalizar ${p.plan.length} audiencias sin modificar horarios ni eliminar registros. ¿Confirma?`))return;
+      btn.disabled=true;an.disabled=true;
+      try{
+        await agendaRef.once('value');
+        const cfg=obtenerCriteriosActivos();
+        const result=await agendaRef.transaction(datos=>{
+          if(!esUsuarioAdmin||currentUser?.uid!==p.uid||JSON.stringify(obtenerCriteriosActivos())!==p.firma)return;
+          if(JSON.stringify(calcularNormalizacionPAT(datos,cfg).plan)!==JSON.stringify(p.plan))return;
+          const copia={...datos};for(const e of p.plan)copia[e.id]={...copia[e.id],tipo:e.tipo,codigoTipoAudiencia:e.codigoTipoAudiencia};return copia;
+        },undefined,false);
+        if(!result.committed)throw Error('La agenda o matriz cambió. Analice nuevamente.');
+        status.textContent=`Normalización completada: ${p.plan.length} audiencias.`;
+        try{await auditLogsRef.push({timestamp:new Date().toISOString(),usuario:currentUser.email,accion:'NORMALIZACION_TIPOLOGIAS',rit:'MASIVO',fechaAudiencia:'-',horaAudiencia:'-',detalle:`Normalizadas ${p.plan.length} audiencias; omitidas ${p.omitidos.length}.`});}catch(e){status.textContent+=' No se pudo registrar la bitácora.';}
+      }catch(e){status.textContent='No se confirmó la operación. '+e.message;}
+      finally{planNormalizacionPAT=null;an.disabled=false;btn.disabled=true;}
     }
     function mismoTipoPAT(a,b) {
       const ca=codigoTipo(a),cb=codigoTipo(b);
