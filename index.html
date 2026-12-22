@@ -1694,6 +1694,16 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
 #pub211[hidden]{display:none!important}
 #detail211{scroll-margin:8px}
 #rows211 tr.picked{box-shadow:inset 3px 0 var(--gcal-accent)}
+</style><style>
+#depurar213 details{border:1px solid var(--gcal-border);border-radius:10px;margin:9px 0;padding:12px;font-size:.85rem}
+#depurar213 summary{font-weight:700;cursor:pointer}
+.acciones213{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:9px 0}
+.tabla213{max-height:265px;overflow:auto}
+.tabla213 input{width:19px;height:19px;accent-color:#ac371b;cursor:pointer}
+.tabla213 tr:has(input:checked){background:#df702426}
+#reconcile-modal .modal-actions{flex-wrap:wrap;position:sticky;bottom:0;background:var(--theme-1e1f20);padding:8px 0;z-index:3}
+#reconcile-modal .modal-actions button{font-size:.82rem;white-space:normal}
+#btn-depurar213[hidden],#depurar213[hidden]{display:none!important}
 </style></head>
 <body>
 
@@ -1993,7 +2003,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
   <div class="modal-backdrop" id="reconcile-modal">
     <div class="modal modal-lg">
       <h3>Conciliación de Agenda (Excel Unijud vs. Sistema)</h3>
-      <div id="reconcile-body"></div>
+      <section id="depurar213" hidden></section><div id="reconcile-body"></div>
       <div class="sync-progress-box" id="reconcile-progress-box">
         <div class="sync-progress-header">
           <span id="reconcile-progress-stage">Preparando operación...</span>
@@ -2007,10 +2017,11 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
       <div class="modal-actions">
         <button type="button" class="btn btn-outline" id="btn-cancel-reconcile" onclick="cerrarModalConciliacion()">Cancelar</button>
         <button type="button" class="btn btn-primary" id="btn-confirm-sync" onclick="ejecutarRepoblacion('merge')">
-          Sincronizar (Agregar Nuevas + Actualizar Cambios)
+          Sincronizar sin eliminar
         </button>
+        <button type="button" class="btn btn-danger" id="btn-depurar213" onclick="depurar213()" hidden disabled>Conciliar y depurar</button>
         <button type="button" class="btn btn-warning" id="btn-confirm-replace" onclick="ejecutarRepoblacion('replace')">
-          Repoblar Todo el Período del Excel (Reemplazar)
+          Repoblar período (reemplazar)
         </button>
       </div>
     </div>
@@ -2383,7 +2394,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
           </div>
         </div>
 
-<button class="btn btn-outline" onclick="pat2Preparar()">Preparar matriz revisión 2</button></div></details></div><section class="admin-panel" id="data211"><details class="adm-fold" open><summary>Importar o conciliar agenda</summary><div>      <div id="tab-unijud-import" class="admin-sub"><h3>Importación y conciliación UNIJUD</h3><p>Operaciones reservadas a usuarios autorizados de Administración.</p>        <!-- Carga y Conciliación Excel Unijud -->
+<button class="btn btn-outline" onclick="pat2Preparar()">Preparar matriz revisión 2</button></div></details></div><section class="admin-panel" id="data211"><details class="adm-fold" open><summary>Importar o conciliar agenda</summary><div>      <div id="tab-unijud-import" class="admin-sub"><h3>Importación y conciliación UNIJUD</h3><p>Se admite el reporte habitual y Audiencias Programadas x causa. En este último se incluyen solo filas en estado Programada (columna P).</p>        <!-- Carga y Conciliación Excel Unijud -->
         <div class="sidebar-section">
           <div class="sidebar-section-title">
             <span>Sincronización Unijud</span>
@@ -4308,7 +4319,7 @@ function informe211(){
       const ordenadas = [...fechasDetectadas].sort();
       const desde = ordenadas[0];
       const hasta = ordenadas[ordenadas.length - 1];
-      metaCargaRef.set({
+      return metaCargaRef.set({
         desde,
         hasta,
         origen,
@@ -5088,7 +5099,198 @@ function informe211(){
       return { inicio: normalizarHoraExcel(str), fin: null };
     }
 
+    function horaValidaJOS(h){return typeof h==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(h)}
+    function claveHorarioExcel(e){
+      const rit=formatearRitVisual(e.rit,e.tipoCausa).replace(/^RIT\s*/i,"").toUpperCase();
+      return [rit,e.fecha,normalizarHoraExcel(e.inicio)||e.inicio].join('|');
+    }
+    // Reporte por causa. Solo se proyectan los campos operativos de cada fila.
+    function columnasCausa(fila){
+      const h=(fila||[]).map(x=>normTxt(x).replace(/\s+/g,'_'));
+      if(!h.includes('hora_ini_programada')&&!h.includes('fecha_audiencia_programada')&&!h.includes('hora_term_programada'))return null;
+      const campos=['rit','tipo_audiencia','fecha_audiencia_programada','hora_ini_programada','hora_term_programada','estado_audiencia'];
+      const faltan=campos.filter(k=>h.filter(v=>v===k).length!==1);
+      return faltan.length?{error:'Revise encabezados ausentes o duplicados del reporte por causa: '+faltan.join(', ')}:{cols:campos.map(k=>h.indexOf(k))};
+    }
+    // v2.13. Las bajas solo se obtienen de estados explícitos del reporte por causa.
+    const estadosBaja213=new Map([['invalidado','Invalidado'],['invalidada','Invalidada'],['reprogramada','Reprogramada'],['deja sin efecto','Deja sin efecto'],['dejada sin efecto','Dejada sin efecto']]);
+    function tipo213(e){
+      return e?.tipo?histKey(datosTipoPAT({tipo:e.tipo}).tipo):'';
+    }
+    function coincide213(a,b){
+      return !!tipo213(a)&&tipo213(a)===tipo213(b)&&(!codigoTipo(a)||!codigoTipo(b)||codigoTipo(a)===codigoTipo(b));
+    }
+    function revisar213(res,datos){
+      const propuestas=[],omitidas=[],estados=res.estados213||[];
+      const vigentes=[...res.audiencias,...(res.pendientesJOS||[])];
+      const existentes=Object.entries(datos||{}).filter(([,e])=>e&&!esBloqueoJefatura(e)&&!e.reservaJefatura&&!esRecesoPredefinido(e)&&(!e.tipoRegistro||e.tipoRegistro==='audiencia'));
+      for(const a of estados.filter(x=>estadosBaja213.has(x.estado))){
+        const k=claveHorarioExcel(a),mismo=e=>claveHorarioExcel(e)===k&&tipo213(a)===tipo213(e);
+        const candidatos=existentes.filter(([,e])=>mismo(e));
+        let motivo='';
+        if(!a.valida)motivo='Faltan datos válidos';
+        else if(vigentes.some(mismo))motivo='También figura Programada';
+        else if(estados.some(x=>x!==a&&mismo(x)))motivo='Estado duplicado o contradictorio';
+        else if(!candidatos.length)motivo='Sin coincidencia exacta en agenda';
+        else if(candidatos.length!==1)motivo='Más de una coincidencia en agenda';
+        else if(!/^[A-Z]-\d+-\d{4}$/i.test(String(candidatos[0][1].rit||'').trim().replace(/^RIT\s*/i,''))||!coincide213(a,candidatos[0][1]))motivo='RIT o código ambiguo';
+        if(motivo)omitidas.push({...a,motivo});
+        else propuestas.push({...a,id:candidatos[0][0]});
+      }
+      return {propuestas,omitidas};
+    }
+    function firmaAgenda213(datos,claves){
+      return JSON.stringify(Object.entries(datos||{}).filter(([,e])=>e&&claves.has(claveHorarioExcel(e))).sort(([a],[b])=>a.localeCompare(b)).map(([id,e])=>[id,Object.keys(e).sort().map(k=>[k,e[k]])]));
+    }
+    function pintar213(plan){
+      const panel=document.getElementById('depurar213');
+      panel.replaceChildren();
+      panel.hidden=!plan.res.porCausa;
+      if(panel.hidden)return;
+      const {propuestas,omitidas}=plan.revision;
+      const crear=(padre,tag,txt)=>{const elem=document.createElement(tag);if(txt!=null)elem.textContent=txt;padre.append(elem);return elem};
+      const bloque=crear(panel,'details');bloque.open=!!propuestas.length;
+      crear(bloque,'summary','Audiencias propuestas para eliminación · '+propuestas.length);
+      crear(bloque,'p','Se comparan RIT completo, fecha, hora de inicio y tipología. Marque únicamente las bajas verificadas. Las realizadas y las que solo faltan en el Excel se conservan en la conciliación selectiva.');
+      const controles=crear(bloque,'div');controles.className='acciones213';
+      const checks=[];
+      function tabla(padre,lista,activa){
+        const wrap=crear(padre,'div');wrap.className='tabla213';
+        const table=crear(wrap,'table');table.className='diff-table';
+        const head=table.createTHead().insertRow();
+        for(const titulo of [activa?'Eliminar':'Se conserva','Fila','RIT','Fecha','Inicio','Tipología','Estado'])crear(head,'th',titulo);
+        const body=table.createTBody();
+        lista.forEach((a,i)=>{
+          const tr=body.insertRow(),cell=tr.insertCell();
+          if(activa){
+            const check=crear(cell,'input');check.type='checkbox';check.setAttribute('aria-label','Eliminar fila '+a.fila+' '+a.rit);check.onchange=actualizar;
+            checks.push(check);
+          }else cell.textContent=a.motivo;
+          for(const v of [a.fila,a.rit,a.fecha?formatearFechaCL(a.fecha):'—',a.inicio||'—',a.tipo,estadosBaja213.get(a.estado)])tr.insertCell().textContent=v;
+        });
+      }
+      if(propuestas.length){
+        for(const [txt,value] of [['Marcar todas',true],['Desmarcar todas',false]]){
+          const b=crear(controles,'button',txt);b.type='button';b.className='btn btn-outline';
+          b.onclick=()=>{checks.forEach(c=>c.checked=value);actualizar()};
+        }
+        tabla(bloque,propuestas,true);
+      }
+      const contador=crear(controles,'strong');contador.setAttribute('aria-live','polite');
+      if(omitidas.length){
+        const info=crear(panel,'details');crear(info,'summary','Filas de baja sin eliminación · '+omitidas.length);tabla(info,omitidas,false);
+      }
+      function actualizar(){
+        plan.seleccion=propuestas.filter((a,i)=>checks[i].checked);
+        contador.textContent=plan.seleccion.length+' de '+propuestas.length+' seleccionadas';
+        document.getElementById('btn-depurar213').disabled=operacionMasivaEnCurso||!plan.seleccion.length;
+      }
+      actualizar();
+    }
+    async function depurar213(){
+      const plan=planConciliacionPendiente;
+      if(!plan?.res.porCausa||!esUsuarioAdmin||!currentUser||!agendaRef||operacionMasivaEnCurso||!plan.seleccion?.length)return;
+      if(!busquedaAgendaLista||!navigator.onLine)return alert('Espere la carga de la agenda y compruebe la conexión.');
+      if([...document.querySelectorAll('#jos-excel-revision input')].some(x=>x.value||x.validity.badInput))return alert('Aplique primero los horarios JOS y vuelva a revisar las bajas.');
+      const bajas=[...plan.seleccion],{res,nuevasEnExcel:altas,conDiferencias:cambios}=plan;
+      const usuario=currentUser.email;
+      const valido=datos=>esUsuarioAdmin&&currentUser?.email===usuario&&plan.usuario===usuario&&plan===planConciliacionPendiente&&plan.firma===firmaAgenda213(datos,plan.claves)&&plan.matriz===JSON.stringify(obtenerCriteriosActivos());
+      if(!valido(eventosCache))return alert('Los datos cambiaron. Cargue el reporte nuevamente antes de confirmar.');
+      if(!confirm(['¿Conciliar y depurar la agenda?','Agregar: '+altas.length+' · Actualizar: '+cambios.length+' · Eliminar: '+bajas.length,
+        'Filas de Excel que se eliminarán de la agenda: '+bajas.map(x=>x.fila).join(', '),
+        'JOS pendientes que se omiten: '+(res.pendientesJOS||[]).length,
+        'Las eliminaciones son definitivas. Se conservarán las bajas sin marcar.'].join('\n')))return;
+      operacionMasivaEnCurso=true;setBotonesConciliacionHabilitados(false);
+      const panel=document.getElementById('depurar213');panel.inert=true;
+      document.getElementById('jos-excel-revision').inert=true;
+      let confirmado=false;
+      try{
+        actualizarBarraProgreso('reconcile',20,'Validando agenda...','Verificando las coincidencias antes de guardar.',false);
+        const ahora=new Date().toISOString();
+        const campos=a=>({rit:a.rit,tipo:a.tipo,fecha:a.fecha,inicio:a.inicio,fin:a.fin,color:a.color,tipoRegistro:'audiencia',...(a.codigoTipoAudiencia?{codigoTipoAudiencia:a.codigoTipoAudiencia}:{})});
+        const altasConId=altas.map(a=>[agendaRef.push().key,{...campos(a),creadoPor:usuario,creadoEn:ahora}]);
+        const resultado=await agendaRef.transaction(datos=>{
+          if(!datos||!valido(datos))return;
+          const ids=new Set(revisar213(res,datos).propuestas.map(x=>x.id));
+          const copia={...datos};
+          for(const a of bajas){
+            if(!ids.has(a.id)||!copia[a.id]||cambios.some(d=>d.sistema.id===a.id)||plan.coincidentes.some(d=>d.sistema.id===a.id))return;
+            delete copia[a.id];
+          }
+          for(const d of cambios){
+            const id=d.sistema.id;if(!copia[id])return;
+            copia[id]={...copia[id],...campos(d.excel),modificadoPor:usuario,modificadoEn:ahora};
+            if(!d.excel.codigoTipoAudiencia)delete copia[id].codigoTipoAudiencia;
+          }
+          for(const [id,e] of altasConId){if(!id||copia[id])return;copia[id]=e}
+          return copia;
+        },undefined,false);
+        if(!resultado.committed)throw Error('Cambió la agenda o la matriz. Vuelva a cargar el reporte y revise la selección.');
+        confirmado=true;
+        const detalle='Conciliar y depurar · '+altas.length+' altas, '+cambios.length+' cambios, '+bajas.length+' eliminaciones. '+bajas.map(a=>'Fila '+a.fila+' '+a.fecha+' '+a.inicio+' '+estadosBaja213.get(a.estado)).join(' / ');
+        const fechas=[...new Set([...res.audiencias,...bajas].map(x=>x.fecha))].sort();
+        actualizarBarraProgreso('reconcile',95,'Cambios confirmados','Registrando actividad...',false);
+        if(!auditLogsRef)throw Error('Bitácora no disponible.');
+        await auditLogsRef.push({timestamp:ahora,usuario,accion:'CONCILIACION_EXCEL',rit:'Conciliación selectiva',fechaAudiencia:fechas[0],horaAudiencia:'-',detalle});
+        await registrarUltimaCargaExcel(fechas,'Conciliar y depurar');
+        alert('Agenda conciliada. Altas: '+altas.length+' · Cambios: '+cambios.length+' · Eliminaciones: '+bajas.length+'.');
+      }catch(err){
+        alert(confirmado?'La agenda ya se modificó. Verifique la bitácora y los metadatos antes de repetir la operación.':'No se confirmó la conciliación. '+err.message);
+      }finally{
+        operacionMasivaEnCurso=false;panel.inert=false;
+        document.getElementById('jos-excel-revision').inert=false;
+        cerrarModalConciliacion();
+        if(confirmedUser213()&&calendar){renderizarEventosCalendario();actualizarContadoresVisuales();}
+      }
+      function confirmedUser213(){return currentUser?.email===usuario}
+    }
+
+    function distinguirSimultaneas(res,datos){
+      if(!res.porCausa)return claveHorarioExcel;
+      const multiples=new Set((res.estados213||[]).filter(e=>e.valida).map(claveHorarioExcel));
+      for(const conjunto of [res.audiencias,Object.values(datos||{}).filter(e=>e&&!esBloqueoJefatura(e))]){
+        const vistos=new Set();
+        for(const e of conjunto){
+          const k=claveHorarioExcel(e);
+          if(vistos.has(k))multiples.add(k);
+          vistos.add(k);
+        }
+      }
+      return e=>{
+        const k=claveHorarioExcel(e);
+        return multiples.has(k)?k+'|'+normTxt(datosTipoPAT({tipo:e.tipo}).tipo):k;
+      };
+    }
     function parsearPlanillaUnijud(matriz) {
+      const reporte=columnasCausa(matriz[7]);
+      if(reporte?.error)return reporte;
+      const porCausa=!!reporte,estados213=[];
+      if(porCausa){
+        const origen=matriz;
+        matriz=Array.from({length:8},()=>[]);
+        matriz[7]=['RIT','AUDIENCIA','FECHA_AUDIENCIA','HORARIO','FIN','ESTADO'];
+        for(let i=8;i<origen.length;i++){
+          const row=origen[i]||[];
+          if(!row.some(v=>v!=null&&v!=='')){matriz.push([]);continue}
+          const estado=normTxt(row[reporte.cols[5]]);
+          if(estado!=='programada'){
+            const [ritRaw,tipoRaw,diaRaw,iniRaw]=reporte.cols.map(c=>row[c]);
+            const rit=String(ritRaw??'').trim().toUpperCase(),tipo=String(tipoRaw??'').trim();
+            const fecha=normalizarFechaExcel(diaRaw),inicio=normalizarHoraExcel(iniRaw);
+            const valida=!!(/^[A-Z]-\d+-\d{4}$/.test(rit)&&tipo&&fecha&&Number.isFinite(Date.parse(fecha))&&new Date(fecha).toISOString().slice(0,10)===fecha&&horaValidaJOS(inicio)&&
+              (typeof iniRaw==='number'?iniRaw>=0&&iniRaw<1:/^\d{1,2}:\d\d(?::00)?$/.test(String(iniRaw).trim())));
+            estados213.push({rit,tipo,fecha,inicio,estado,fila:i+1,valida});
+            matriz.push(['','','','','',estado||'sin estado']);continue;
+          }
+          const datos=reporte.cols.map(c=>row[c]);
+          const dia=normalizarFechaExcel(datos[2]),ini=normalizarHoraExcel(datos[3]),fin=normalizarHoraExcel(datos[4]);
+          if(!/^[A-Z]-\d+-\d{4}$/i.test(String(datos[0]||'').trim())||!normTxt(datos[1])||!dia||!Number.isFinite(Date.parse(dia))||new Date(dia).toISOString().slice(0,10)!==dia||!horaValidaJOS(ini))
+            return {error:'Fila '+(i+1)+'. Verifique RIT, tipología, fecha e inicio antes de conciliar.'};
+          if((!horaValidaJOS(fin)||fin<=ini)&&!esAudienciaJos({tipo:datos[1]}))
+            return {error:'Fila '+(i+1)+'. Verifique la hora de término programada en la columna O.'};
+          matriz.push(datos);
+        }
+      }
       let headerRowIdx = -1;
       for (let r = 0; r < Math.min(25, matriz.length); r++) {
         const fila = (matriz[r] || []).map(normTxt);
@@ -5115,7 +5317,7 @@ function informe211(){
       };
 
       const colHorario   = colOf(["horario", "hora inicio", "inicio"], ["horario", "hora inicio"]);
-      const colTermino   = colOf(["hora termino", "hora_termino", "termino", "fin", "hora fin"], ["termino", "hora fin"]);
+      const colTermino   = colOf(["hora termino", "hora_termino", "termino", "fin", "hora fin","hora_fin","hora de termino","hora de fin","hora final","hora_final"], ["termino", "hora fin"]);
       const colDuracion  = colOf(["duracion", "minutos", "tiempo"], ["duracion"]);
       const colTipoCausa = colOf(["tipo_causa", "tipo causa"]);
       const colRit       = colOf(["rit", "rit/ano", "rit-ano"], ["rit"]);
@@ -5159,13 +5361,14 @@ function informe211(){
         const horarioParsed = parsearCeldaHorarioExcel(row[colHorario]);
         const inicio = horarioParsed.inicio;
         const finCol = colTermino !== -1 ? normalizarHoraExcel(row[colTermino]) : null;
-        let finRaw = finCol || horarioParsed.fin;
+        const posterior=h=>horaValidaJOS(h)&&aMinutos(h)>aMinutos(inicio);
+        let finRaw = [finCol,horarioParsed.fin].find(posterior);
 
         if (!finRaw && colDuracion !== -1 && inicio) {
           const valorDur=row[colDuracion], textoDur=String(valorDur??'').trim();
           const reloj=textoDur.match(/^(\d{1,2}):([0-5]\d)(?::[0-5]\d)?$/);
-          const durVal=reloj?Number(reloj[1])*60+Number(reloj[2]):typeof valorDur==='number'&&valorDur>0&&valorDur<1?Math.round(valorDur*1440):Math.round(parseFloat(textoDur.replace(',','.')));
-          if (durVal > 0) {
+          const durVal=reloj?Number(reloj[1])*60+Number(reloj[2]):typeof valorDur==='number'&&valorDur>0&&valorDur<1?Math.round(valorDur*1440):Math.round(Number(textoDur.replace(/\s*(?:minutos?|min\.?)$/i,'').replace(',','.')));
+          if (durVal > 0 && aMinutos(inicio)+durVal<1440) {
             finRaw = deMinutos(aMinutos(inicio) + durVal);
           }
         }
@@ -5179,16 +5382,16 @@ function informe211(){
           continue;
         }
 
-        if(esAudienciaJos({tipo})&&(!finRaw||aMinutos(finRaw)<=aMinutos(inicio))){
-          return {error:'Fila '+(r+1)+': falta un término o duración válida para JOS. Revise el Excel antes de continuar.'};
-        }
-        const fin = calcularFinEfectivo({ inicio, fin: finRaw, tipo });
+        const jos=esAudienciaJos({tipo});
+        // Resolver después de agrupar intervinientes. Nunca inferir 60 min para JOS.
+        const fin = jos ? (posterior(finRaw)?finRaw:null) : calcularFinEfectivo({ inicio, fin: finRaw, tipo });
 
         fechasDetectadas.add(fecha);
         const clave = `${ritConLetra.toUpperCase()}|${fecha}|${inicio}`;
-        if (!audienciasMap.has(clave)) {
-          audienciasMap.set(clave, {
-            clave,
+        const claveFila=porCausa?clave+'|'+normTxt(tipoOriginal):clave;
+        if (!audienciasMap.has(claveFila)) {
+          audienciasMap.set(claveFila, {
+            clave, fila:r+1, jos,
             rit: ritConLetra,
             tipoCausa: tipoCausaVal,
             fecha,
@@ -5197,16 +5400,37 @@ function informe211(){
             ...identidad,
           });
         } else {
-          const regExist = audienciasMap.get(clave);
-          if (aMinutos(fin) > aMinutos(regExist.fin)) {
+          const regExist = audienciasMap.get(claveFila);
+          if(jos&&!regExist.jos){
+            Object.assign(regExist,identidad,{jos:true,fin,fila:r+1});
+          }else if(jos===regExist.jos && fin && aMinutos(fin) > aMinutos(regExist.fin)) {
             regExist.fin = fin;
           }
         }
 
       }
 
-      const listaFinal = [];
+      if(porCausa&&!audienciasMap.size&&!estados213.some(e=>estadosBaja213.has(e.estado)))return {error:'No hay audiencias en estado Programada. La agenda se conserva sin cambios.'};
+      const listaFinal = [], pendientesJOS=[], conservadosJOS=[];
+      const porClave=new Map();
+      for(const e of Object.values(eventosCache||{})){
+        if(!e||esBloqueoJefatura(e)||esRecesoPredefinido(e))continue;
+        const k=claveHorarioExcel(e);
+        if(!porClave.has(k))porClave.set(k,[]);
+        porClave.get(k).push(e);
+      }
       audienciasMap.forEach((aud) => {
+        if(aud.jos&&!aud.fin){
+          const matches=porClave.get(aud.clave)||[];
+          const previo=matches.length===1&&esAudienciaJos(matches[0])?matches[0]:null;
+          const fin=previo&&normalizarHoraExcel(previo.fin);
+          if(horaValidaJOS(fin)&&aMinutos(fin)>aMinutos(aud.inicio)){
+            aud.fin=fin;conservadosJOS.push({fila:aud.fila,clave:aud.clave,fin});
+          }else{
+            pendientesJOS.push({...aud,color:inferirColorAudiencia(aud.tipo)});
+            return;
+          }
+        }
         listaFinal.push({
           clave: aud.clave,
           rit: aud.rit,
@@ -5225,12 +5449,12 @@ function informe211(){
       });
 
       return {
-        headerRowNum: headerRowIdx + 1,
+        porCausa, estados213, headerRowNum: headerRowIdx + 1,
         totalFilasDatos,
         filasNoProgramadas,
         filasInvalidas,
         fechasDetectadas: Array.from(fechasDetectadas).sort(),
-        audiencias: listaFinal
+        audiencias: listaFinal, pendientesJOS, conservadosJOS
       };
     }
 
@@ -5239,7 +5463,7 @@ function informe211(){
       reader.onload = function(evt) {
         const data = new Uint8Array(evt.target.result);
         const workbook = XLSX.read(data, { type: 'array' });
-        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const sheet = workbook.Sheets[workbook.SheetNames.find(name=>normTxt(name)==='reporte'&&columnasCausa(XLSX.utils.sheet_to_json(workbook.Sheets[name],{header:1,range:'A8:P8',defval:''})[0]))||workbook.SheetNames[0]];
         const matriz = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
         const resultado = parsearPlanillaUnijud(matriz);
         callback(resultado, file.name);
@@ -5323,15 +5547,28 @@ function informe211(){
             return;
           }
 
+          if(!res.audiencias.length&&!res.pendientesJOS?.length){
+            actualizarBarraProgreso('import',100,'Sin altas','Para revisar bajas, utilice Repoblar / Conciliar Excel.',true);
+            actionsImp.style.display='flex';return;
+          }
+          if(res.pendientesJOS?.length){
+            const filas=res.pendientesJOS.map(a=>a.fila).join(', ');
+            if(!res.audiencias.length||!confirm('JOS sin término en filas '+filas+'. ¿Agregar solo las audiencias válidas? Para completar horarios utilice Repoblar / Conciliar Excel.')){
+              actualizarBarraProgreso('import',100,'Importación cancelada','Use Repoblar / Conciliar Excel para completar los JOS de las filas '+filas+'.',true);
+              actionsImp.style.display='flex';return;
+            }
+            res.fechasDetectadas=[...new Set(res.audiencias.map(a=>a.fecha))].sort();
+          }
           operacionMasivaEnCurso = true;
           try {
             actualizarBarraProgreso('import', 20, 'Cotejando duplicados...', `Evaluando ${res.audiencias.length} audiencias Programadas...`, false);
             await cederHiloUI();
 
+            const claveCarga=distinguirSimultaneas(res,eventosCache);
             const existentes = new Set(
               Object.values(eventosCache)
                 .filter(ev => !esBloqueoJefatura(ev))
-                .map(ev => `${formatearRitVisual(ev.rit,ev.tipoCausa).replace(/^RIT\s*/i, "").toUpperCase()}|${ev.fecha}|${ev.inicio}`)
+                .map(ev => claveCarga(ev))
             );
 
             const updates = {};
@@ -5339,11 +5576,11 @@ function informe211(){
             let duplicadas = 0;
 
             res.audiencias.forEach((aud) => {
-              if (existentes.has(aud.clave)) {
+              if (existentes.has(claveCarga(aud))) {
                 duplicadas++;
                 return;
               }
-              existentes.add(aud.clave);
+              existentes.add(claveCarga(aud));
               const newKey = agendaRef.push().key;
               updates[newKey] = {
                 rit: aud.rit,
@@ -5443,14 +5680,26 @@ function informe211(){
 
     function mostrarModalConciliacion(res, nombreArchivo = "") {
       if (!esUsuarioAdmin || !currentUser) return;
+      const pendientes=res.pendientesJOS||[];
+      const enRevision=new Set(pendientes.map(a=>a.clave));
       const fechasSet = new Set(res.fechasDetectadas);
-      const excelMap = new Map(res.audiencias.map(a => [a.clave, a]));
+      const claveCarga=distinguirSimultaneas(res,eventosCache);
+      const excelMap = new Map(res.audiencias.map(a => [claveCarga(a), a]));
+      if(excelMap.size!==res.audiencias.length){alert('Hay tipologías simultáneas ambiguas. Revise sus equivalencias antes de conciliar.');return;}
 
       const sistemaEnFechas = Object.entries(eventosCache)
         .filter(([id, ev]) => fechasSet.has(ev.fecha) && !esBloqueoJefatura(ev))
-        .map(([id, ev]) => ({ id, clave: `${formatearRitVisual(ev.rit,ev.tipoCausa).replace(/^RIT\s*/i, "").toUpperCase()}|${ev.fecha}|${ev.inicio}`, ...ev }));
+        .map(([id, ev]) => ({ ...ev, id, clave: claveCarga(ev) }));
 
       const sistemaMap = new Map(sistemaEnFechas.map(ev => [ev.clave, ev]));
+      const repetidas=new Set();
+      if(res.porCausa&&sistemaMap.size!==sistemaEnFechas.length){
+        const vistos=new Set();
+        for(const e of sistemaEnFechas){if(vistos.has(e.clave))repetidas.add(e.clave);vistos.add(e.clave)}
+      }
+      const revision=revisar213(res,eventosCache);
+      const propuestos=new Set(revision.propuestas.map(a=>a.id));
+      const claves=new Set([...res.audiencias,...pendientes,...revision.propuestas].map(claveHorarioExcel));
 
       const nuevasEnExcel = [];
       const conDiferencias = [];
@@ -5458,6 +5707,7 @@ function informe211(){
       const sobrantesEnSistema = [];
 
       excelMap.forEach((audExcel, clave) => {
+        if(repetidas.has(clave))return;
         if (!sistemaMap.has(clave)) {
           nuevasEnExcel.push(audExcel);
         } else {
@@ -5465,7 +5715,7 @@ function informe211(){
           const finSisEf = calcularFinEfectivo(audSis);
           const diffTipo = !mismoTipoPAT(audExcel,audSis) || audExcel.tipo!==audSis.tipo || (!!codigoTipo(audExcel)&&codigoTipo(audExcel)!==codigoTipo(audSis));
           const diffSala = false;
-          const diffFin  = audExcel.fin !== finSisEf;
+          const diffFin  = audExcel.fin !== finSisEf || (esAudienciaJos(audExcel)&&!minutosJOS(audSis));
           if (diffTipo || diffFin) {
             conDiferencias.push({ excel: audExcel, sistema: audSis, diffTipo, diffSala, diffFin });
           } else {
@@ -5475,12 +5725,13 @@ function informe211(){
       });
 
       sistemaEnFechas.forEach((audSis) => {
-        if (!excelMap.has(audSis.clave)) {
+        if (!propuestos.has(audSis.id)&&!excelMap.has(audSis.clave)&&!enRevision.has(claveHorarioExcel(audSis))) {
           sobrantesEnSistema.push(audSis);
         }
       });
 
       planConciliacionPendiente = {
+        revision,claves,firma:firmaAgenda213(eventosCache,claves),matriz:JSON.stringify(obtenerCriteriosActivos()),usuario:currentUser.email,
         res,
         nombreArchivo,
         nuevasEnExcel,
@@ -5494,34 +5745,36 @@ function informe211(){
 
       let html = `
         <p style="font-size:0.84rem; color:var(--theme-9aa0a6); margin-top:0;">
-          <strong style="color:var(--theme-e3e3e3);">Período analizado:</strong> ${res.fechasDetectadas.map(formatearFechaCL).join(", ") || "Sin fechas"}
-          (Encabezados en fila ${res.headerRowNum} | Los bloqueos de Jefatura se conservan intactos)
+          <strong style="color:var(--theme-e3e3e3);">Fechas con filas programadas:</strong> ${textoDetalleSeguro(res.fechasDetectadas.map(formatearFechaCL).join(", ") || "Sin fechas")}
+          (Encabezados en fila ${textoDetalleSeguro(res.headerRowNum)} | Los bloqueos de Jefatura se conservan intactos)
         </p>
         <div class="kpi-grid">
-          <div class="kpi-card"><div class="num">${res.audiencias.length}</div><div class="lbl">Programadas en Excel</div></div>
-          <div class="kpi-card"><div class="num">${coincidentes.length}</div><div class="lbl">Coincidentes exactas</div></div>
-          <div class="kpi-card"><div class="num" style="color:var(--theme-81c995);">${nuevasEnExcel.length}</div><div class="lbl">Nuevas en Excel</div></div>
-          <div class="kpi-card"><div class="num" style="color:var(--theme-fdd663);">${conDiferencias.length}</div><div class="lbl">Con cambios (datos de audiencia)</div></div>
-          <div class="kpi-card"><div class="num" style="color:var(--theme-f28b82);">${sobrantesEnSistema.length}</div><div class="lbl">En Sistema pero no en Excel</div></div>
+          <div class="kpi-card"><div class="num">${textoDetalleSeguro(res.audiencias.length)}</div><div class="lbl">Programadas con horario válido</div></div>
+          <div class="kpi-card"><div class="num">${textoDetalleSeguro(coincidentes.length)}</div><div class="lbl">Coincidentes exactas</div></div>
+          <div class="kpi-card"><div class="num" style="color:var(--theme-81c995);">${textoDetalleSeguro(nuevasEnExcel.length)}</div><div class="lbl">Nuevas en Excel</div></div>
+          <div class="kpi-card"><div class="num" style="color:var(--theme-fdd663);">${textoDetalleSeguro(conDiferencias.length)}</div><div class="lbl">Con cambios (datos de audiencia)</div></div>
+          <div class="kpi-card"><div class="num" style="color:var(--theme-f28b82);">${textoDetalleSeguro(sobrantesEnSistema.length)}</div><div class="lbl">En Sistema pero no en Excel</div></div>
         </div>
       `;
 
-      if (totalNoCoincidentes === 0) {
+      if (totalNoCoincidentes === 0 && (repetidas.size||pendientes.length||revision.propuestas.length||!res.audiencias.length)) {
+        html+='<p>Sin otras diferencias entre las audiencias cotejadas.</p>';
+      }else if (totalNoCoincidentes === 0) {
         html += `<p style="background:rgba(129,201,149,0.16); color:var(--theme-81c995); padding:0.75rem; border-radius:8px; font-weight:500;">
           ✔ Conciliación perfecta: Todos los registros del Excel coinciden exactamente con las audiencias pobladas en el sistema.
         </p>`;
       } else {
         html += `<p style="font-size:0.83rem; font-weight:500; color:var(--theme-f28b82);">
-          Se detectaron ${totalNoCoincidentes} registros NO coincidentes entre el Excel y el sistema:
+          Se detectaron ${textoDetalleSeguro(totalNoCoincidentes)} registros NO coincidentes entre el Excel y el sistema:
         </p>`;
 
         if (nuevasEnExcel.length > 0) {
           html += `<div class="diff-section">
-            <h4>1. En Excel pero NO en Sistema (${nuevasEnExcel.length}) <span class="badge-new">NUEVAS</span></h4>
+            <h4>1. En Excel pero NO en Sistema (${textoDetalleSeguro(nuevasEnExcel.length)}) <span class="badge-new">NUEVAS</span></h4>
             <table class="diff-table">
               <thead><tr><th>Fecha</th><th>Horario</th><th>RIT</th><th>Audiencia</th></tr></thead>
               <tbody>
-                ${nuevasEnExcel.map(a => `<tr><td>${formatearFechaCL(a.fecha)}</td><td>${a.inicio} - ${a.fin}</td><td>${formatearRitVisual(a.rit, a.tipoCausa)}</td><td>${a.tipo}</td></tr>`).join('')}
+                ${nuevasEnExcel.map(a => `<tr><td>${textoDetalleSeguro(formatearFechaCL(a.fecha))}</td><td>${textoDetalleSeguro(a.inicio)} - ${textoDetalleSeguro(a.fin)}</td><td>${textoDetalleSeguro(formatearRitVisual(a.rit, a.tipoCausa))}</td><td>${textoDetalleSeguro(a.tipo)}</td></tr>`).join('')}
               </tbody>
             </table>
           </div>`;
@@ -5529,16 +5782,16 @@ function informe211(){
 
         if (conDiferencias.length > 0) {
           html += `<div class="diff-section">
-            <h4>2. Mismo RIT/Fecha/Hora pero con diferencias (${conDiferencias.length}) <span class="badge-mod">DIFERENTE</span></h4>
+            <h4>2. Mismo RIT/Fecha/Hora pero con diferencias (${textoDetalleSeguro(conDiferencias.length)}) <span class="badge-mod">DIFERENTE</span></h4>
             <table class="diff-table">
               <thead><tr><th>Fecha / Hora</th><th>RIT</th><th>En Sistema</th><th>En Excel</th></tr></thead>
               <tbody>
                 ${conDiferencias.map(d => `
                   <tr>
-                    <td>${formatearFechaCL(d.excel.fecha)} ${d.excel.inicio}</td>
-                    <td>${formatearRitVisual(d.excel.rit, d.excel.tipoCausa)}</td>
-                    <td>${d.sistema.tipo} (${d.sistema.inicio}-${calcularFinEfectivo(d.sistema)})</td>
-                    <td>${d.excel.tipo} (${d.excel.inicio}-${d.excel.fin})</td>
+                    <td>${textoDetalleSeguro(formatearFechaCL(d.excel.fecha))} ${textoDetalleSeguro(d.excel.inicio)}</td>
+                    <td>${textoDetalleSeguro(formatearRitVisual(d.excel.rit, d.excel.tipoCausa))}</td>
+                    <td>${textoDetalleSeguro(d.sistema.tipo)} (${textoDetalleSeguro(d.sistema.inicio)}-${textoDetalleSeguro(calcularFinEfectivo(d.sistema))})</td>
+                    <td>${textoDetalleSeguro(d.excel.tipo)} (${textoDetalleSeguro(d.excel.inicio)}-${textoDetalleSeguro(d.excel.fin)})</td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -5548,22 +5801,70 @@ function informe211(){
 
         if (sobrantesEnSistema.length > 0) {
           html += `<div class="diff-section">
-            <h4>3. En Sistema pero NO en Excel Programada (${sobrantesEnSistema.length}) <span class="badge-del">PENDIENTE EN UNIJUD / REPROGRAMADA</span></h4>
+            <h4>3. En Sistema pero NO en Excel Programada (${textoDetalleSeguro(sobrantesEnSistema.length)}) <span class="badge-del">SE CONSERVAN AL SINCRONIZAR O DEPURAR</span></h4>
             <table class="diff-table">
               <thead><tr><th>Fecha</th><th>Horario</th><th>RIT</th><th>Audiencia en Sistema</th></tr></thead>
               <tbody>
-                ${sobrantesEnSistema.map(s => `<tr><td>${formatearFechaCL(s.fecha)}</td><td>${s.inicio} - ${calcularFinEfectivo(s)}</td><td>${formatearRitVisual(s.rit, s.tipoCausa)}</td><td>${s.tipo}</td></tr>`).join('')}
+                ${sobrantesEnSistema.map(s => `<tr><td>${textoDetalleSeguro(formatearFechaCL(s.fecha))}</td><td>${textoDetalleSeguro(s.inicio)} - ${textoDetalleSeguro(calcularFinEfectivo(s))}</td><td>${textoDetalleSeguro(formatearRitVisual(s.rit, s.tipoCausa))}</td><td>${textoDetalleSeguro(s.tipo)}</td></tr>`).join('')}
               </tbody>
             </table>
           </div>`;
         }
       }
 
-      document.getElementById('reconcile-body').innerHTML = html;
+      const body=document.getElementById('reconcile-body');
+      body.innerHTML = html;
+      pintar213(planConciliacionPendiente);
+      const panel=document.createElement('section');
+      panel.className='rule-card';
+      if(res.porCausa){
+        const info=document.createElement('p');
+        info.textContent='Audiencias Programadas x causa · '+res.totalFilasDatos+' filas · '+(res.totalFilasDatos-res.filasNoProgramadas)+' en estado Programada · '+res.filasNoProgramadas+' excluidas por estado. Se utilizan las horas programadas de inicio y término.';
+        panel.append(info);
+        if(repetidas.size){
+          const p=document.createElement('p');p.textContent='Coincidencias múltiples en agenda: '+repetidas.size+'. Se omiten en la sincronización y en la depuración selectiva. Revise los registros duplicados.';panel.append(p);
+        }
+      }
+      if(res.conservadosJOS?.length){
+        const p=document.createElement('p');
+        p.textContent='JOS sin término en Excel que conservan la hora de la agenda por coincidencia de RIT, fecha e inicio: '+res.conservadosJOS.map(x=>'fila '+x.fila+' ('+x.fin+')').join(', ')+'.';
+        panel.append(p);
+      }
+      if(pendientes.length){
+        const aviso=document.createElement('p');
+        aviso.textContent='JOS pendientes de término ('+pendientes.length+'). Ingrese la hora verificada y pulse Aplicar horarios. Si deja campos vacíos, Sincronizar omitirá esos juicios. El reemplazo total queda deshabilitado mientras existan pendientes.';
+        panel.append(aviso);
+        const inputs=pendientes.map(a=>{
+          const label=document.createElement('label'),input=document.createElement('input');
+          label.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0';
+          label.textContent='Fila '+a.fila+' · '+a.rit+' · '+formatearFechaCL(a.fecha)+' · Inicio '+a.inicio+' · Término';
+          input.type='time';input.style.width='135px';input.step='60';label.append(input);panel.append(label);
+          return input;
+        });
+        const aplicar=document.createElement('button');
+        aplicar.type='button';aplicar.className='btn btn-primary';aplicar.textContent='Aplicar horarios y recalcular';
+        aplicar.onclick=()=>{
+          if(!esUsuarioAdmin||!currentUser||operacionMasivaEnCurso)return;
+          const quedan=[],listos=[];
+          for(const [i,a] of pendientes.entries()){
+            const input=inputs[i],fin=input.value;
+            if(!input.validity.valid||(fin&&(!horaValidaJOS(fin)||aMinutos(fin)<=aMinutos(a.inicio)))){
+              alert('Fila '+a.fila+': el término debe ser posterior al inicio.');input.focus();return;
+            }
+            if(fin)listos.push({...a,fin});else quedan.push(a);
+          }
+          if(!listos.length){inputs[0].focus();return}
+          mostrarModalConciliacion({...res,audiencias:[...res.audiencias,...listos],pendientesJOS:quedan},nombreArchivo);
+        };
+        panel.append(aplicar);
+      }
+      if(panel.childElementCount){panel.id='jos-excel-revision';body.prepend(panel);}
+
       const progBox = document.getElementById('reconcile-progress-box');
       if (progBox) progBox.style.display = 'none';
       setBotonesConciliacionHabilitados(true);
       document.getElementById('reconcile-modal').style.display = 'flex';
+      document.querySelector('#reconcile-modal .modal').scrollTop=0;
     }
 
     function setBotonesConciliacionHabilitados(habilitado) {
@@ -5571,25 +5872,47 @@ function informe211(){
       const bSync = document.getElementById('btn-confirm-sync');
       const bRep = document.getElementById('btn-confirm-replace');
       if (bCancel) bCancel.disabled = !habilitado;
-      if (bSync) bSync.disabled = !habilitado;
-      if (bRep) bRep.disabled = !habilitado;
+      const bDep=document.getElementById('btn-depurar213');
+      bDep.hidden=!planConciliacionPendiente?.res.porCausa;
+      bDep.disabled=!habilitado||!planConciliacionPendiente?.seleccion?.length;
+      document.getElementById('depurar213').inert=!habilitado;
+      const res=planConciliacionPendiente?.res;
+      if (bSync) bSync.disabled = !habilitado||!res?.audiencias.length;
+      if (bRep) bRep.disabled = !habilitado||!res?.audiencias.length||!!res?.pendientesJOS?.length;
     }
 
     function cerrarModalConciliacion() {
       if (operacionMasivaEnCurso) return;
       document.getElementById('reconcile-modal').style.display = 'none';
+      document.getElementById('depurar213').replaceChildren();
+      document.getElementById('reconcile-body').replaceChildren();
       planConciliacionPendiente = null;
     }
 
     async function ejecutarRepoblacion(modo) {
       if (!esUsuarioAdmin || !currentUser || !planConciliacionPendiente || operacionMasivaEnCurso) return;
       const { res, nombreArchivo, nuevasEnExcel, conDiferencias, sistemaEnFechas } = planConciliacionPendiente;
+      if(!res.audiencias.length)return;
+      if(res.pendientesJOS?.length){
+        if(modo==='replace')return;
+        if([...document.querySelectorAll('#jos-excel-revision input')].some(x=>x.value||x.validity.badInput)){
+          alert('Pulse Aplicar horarios y recalcular antes de sincronizar.');return;
+        }
+        if(!confirm('Quedarán sin procesar '+res.pendientesJOS.length+' JOS sin término. ¿Sincronizar únicamente los demás registros?'))return;
+      }
+      for(const info of res.conservadosJOS||[]){
+        const actuales=Object.values(eventosCache).filter(e=>e&&!esBloqueoJefatura(e)&&claveHorarioExcel(e)===info.clave);
+        if(actuales.length!==1||!esAudienciaJos(actuales[0])||normalizarHoraExcel(actuales[0].fin)!==info.fin){
+          alert('Cambió el horario de un JOS. Vuelva a cargar el Excel para actualizar la comparación.');return;
+        }
+      }
       const fDesde = res.fechasDetectadas[0] || "-";
       const fHasta = res.fechasDetectadas[res.fechasDetectadas.length - 1] || "-";
 
+      if(modo==='merge'&&planConciliacionPendiente.seleccion?.length&&!confirm('Sincronizar sin eliminar conservará todas las bajas marcadas. ¿Continuar sin eliminar?'))return;
       if (modo === 'replace') {
         const msgConfirm =
-          `¿Confirma REPOBLAR las audiencias del período (${res.fechasDetectadas.map(formatearFechaCL).join(", ")})?
+          `La selección de bajas NO se aplica al reemplazo total. Se retirarán también registros ausentes del Excel en las fechas indicadas. ¿Confirma REPOBLAR las audiencias del período (${res.fechasDetectadas.map(formatearFechaCL).join(", ")})?
 
 ` +
           `Se reemplazarán las ${sistemaEnFechas.length} audiencias actuales por las ${res.audiencias.length} audiencias Programadas del Excel (los bloqueos de Jefatura se mantendrán).`;
@@ -5723,7 +6046,7 @@ function informe211(){
           conDiferencias.forEach(d => {
             syncUpdates[`${d.sistema.id}/rit`] = d.excel.rit;
             syncUpdates[`${d.sistema.id}/tipoCausa`] = d.excel.tipoCausa || d.sistema.tipoCausa || "";
-            syncUpdates[`${d.sistema.id}/fin`] = d.excel.fin;
+            if(d.diffFin)syncUpdates[`${d.sistema.id}/fin`] = d.excel.fin;
             syncUpdates[`${d.sistema.id}/tipo`] = d.excel.tipo;
             syncUpdates[`${d.sistema.id}/codigoTipoAudiencia`] = d.excel.codigoTipoAudiencia || null;
             syncUpdates[`${d.sistema.id}/color`] = d.excel.color;
@@ -5740,13 +6063,13 @@ function informe211(){
           }
 
           actualizarBarraProgreso('reconcile', 94, 'Actualizando bitácora y vista...', 'Renderizando calendario actualizado...', false);
-          registrarUltimaCargaExcel(res.fechasDetectadas, "Conciliar Excel");
+          registrarUltimaCargaExcel([...new Set(res.audiencias.map(a=>a.fecha))].sort(), "Conciliar Excel");
           registrarLogAuditoria(
             "CONCILIACION_EXCEL",
             `${totalOps} causas`,
             fDesde,
             "-",
-            `Sincronización parcial (${formatearFechaCL(fDesde)} al ${formatearFechaCL(fHasta)}) desde Excel: ${nuevasEnExcel.length} nuevas y ${conDiferencias.length} actualizadas.`
+            `Sincronización parcial (${formatearFechaCL(fDesde)} al ${formatearFechaCL(fHasta)}) desde Excel: ${nuevasEnExcel.length} nuevas y ${conDiferencias.length} actualizadas. JOS pendientes: ${res.pendientesJOS?.length||0}.`
           );
 
           operacionMasivaEnCurso = false;
@@ -5759,7 +6082,7 @@ function informe211(){
             'reconcile',
             100,
             '✔ Sincronización completada',
-            `${nuevasEnExcel.length} nuevas agregadas y ${conDiferencias.length} actualizadas.`,
+            `${nuevasEnExcel.length} nuevas agregadas y ${conDiferencias.length} actualizadas. JOS pendientes: ${res.pendientesJOS?.length||0}.`,
             false
           );
           setBotonesConciliacionHabilitados(true);
