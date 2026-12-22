@@ -1390,7 +1390,7 @@
     .detail-lbl { font-weight: 600; color: var(--gcal-text-muted); }
     .detail-val { color: var(--gcal-text); word-break: break-word; }
 
-    /* KPIs, Tablas y Auditoría */
+    /* KPIs, Tablas y Administración */
     .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 0.55rem; margin-bottom: 0.9rem; }
     .kpi-card { border: 1px solid var(--gcal-grid-line); border-radius: 10px; padding: 0.65rem; background: var(--theme-131314); }
     .kpi-card .num { font-size: 1.3rem; font-weight: 600; color: var(--gcal-text); }
@@ -1666,7 +1666,35 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
 @media(max-width:680px){.gcal-top-right{flex-wrap:wrap;min-width:0}.user-pill{max-width:100%;overflow-wrap:anywhere}#account-reset{min-height:44px;white-space:normal}#account-status{max-width:100%}.modal-content{max-width:calc(100vw - 16px);max-height:90dvh;overflow:auto}input,select,textarea{max-width:100%}}
 </style>
 <meta name="application-name" content="Agenda Judicial PAT 2027 v2.3" />
-</head>
+<style>#audit-modal .modal-xl{max-width:1100px;padding:0;display:flex;flex-direction:column;overflow:hidden}
+#audit-modal .modal-xl>h3{padding:16px 20px 10px;margin:0;font-size:1.08rem}
+#audit-modal .admin-tabs{margin:0;padding:0 12px;flex-shrink:0}
+#audit-modal .admin-tab{flex:1;padding:12px 5px;font-weight:600}
+#audit-modal .admin-panel{overflow:auto;padding:14px 18px;min-height:0;overscroll-behavior:contain}
+.adm-fold{border:1px solid var(--gcal-border);border-radius:12px;margin-bottom:10px}
+.adm-fold>summary{cursor:pointer;font-weight:600;font-size:.91rem;padding:14px}
+.adm-fold[open]>summary{background:rgba(100,150,200,.11);border-radius:11px 11px 0 0}
+.adm-fold>div{padding:12px;min-width:0}
+.bar211,.tools211{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:.84rem}
+.bar211{border-top:1px solid var(--gcal-border);padding:10px 18px;flex-shrink:0}
+.bar211 span{flex:1;min-width:125px;overflow-wrap:anywhere}
+.tools211 label{display:flex;align-items:center;gap:6px}
+.tools211 input,.tools211 select{width:auto!important;margin:0!important;color:inherit;background:var(--theme-1e1f20);padding:7px;border:1px solid var(--gcal-border);border-radius:7px}
+.scroll211{max-height:315px;overflow:auto;border:1px solid var(--gcal-border);border-radius:10px}
+.grid211{width:100%;border-collapse:collapse;font-size:.81rem;white-space:nowrap;text-align:left}
+.grid211 td,.grid211 th{padding:9px;border-bottom:1px solid var(--gcal-border);text-align:left}
+.grid211 th{position:sticky;top:0;background:var(--theme-1e1f20);color:var(--gcal-text-muted)}
+.grid211 button{background:none;border:none;cursor:pointer;color:var(--gcal-accent);text-decoration:underline;font:inherit}
+.grid211 tr:hover,.grid211 .picked{background:rgba(110,160,225,.14)}
+#rows211 tr{cursor:pointer}
+.grid211 .bad{background:#dc46461f}.grid211 .auto{background:#20b88222}.grid211 .manual{background:#438cf429}.grid211 .rpa{background:#aa68d72b}
+#detail211:not(:empty){margin:10px 0;padding:12px;border-left:3px solid var(--gcal-accent);background:#8296a511;font-size:.85rem}
+#audit-modal .meta-info{line-height:1.45;font-size:.8rem;margin:10px 0}
+@media(max-width:620px){#audit-modal .admin-tabs{padding:0;gap:0}#audit-modal .admin-tab{font-size:.72rem;padding:10px 2px}#audit-modal .admin-panel,.adm-fold>div{padding:7px}.bar211{padding:8px;gap:5px}.bar211 .btn{font-size:.74rem;padding:8px}.bar211 span{font-size:.73rem}}
+#pub211[hidden]{display:none!important}
+#detail211{scroll-margin:8px}
+#rows211 tr.picked{box-shadow:inset 3px 0 var(--gcal-accent)}
+</style></head>
 <body>
 
   <!-- 1. PANTALLA DE INICIO DE SESIÓN -->
@@ -1730,8 +1758,8 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
 
 
 
-        <button type="button" class="btn btn-purple" id="btn-auditoria-admin" style="display:none;" onclick="abrirModalAuditoria()" title="Panel de Auditoría, Depuración y Privilegios">
-          <span>🛡️</span><span class="btn-text-hide-mobile">Auditoría</span>
+        <button type="button" class="btn btn-purple" id="btn-auditoria-admin" style="display:none;" onclick="abrirModalAuditoria()" title="Administración">
+          <span>🛡️</span><span class="btn-text-hide-mobile">Administración</span>
         </button>
 
         <div class="view-dropdown-wrap" id="view-dropdown-wrap">
@@ -2045,7 +2073,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
     <div class="modal modal-lg">
       <h3>⚡ Motor Predictivo de Disponibilidad — JG Illapel</h3>
       <p style="font-size:0.82rem; color:var(--theme-9aa0a6); margin-top:0; margin-bottom:0.75rem;">
-        Encuadre oficial <strong style="color:var(--theme-fde293);">Matriz PAT 2027 (Anexo N.° 3)</strong>: Lunes a Jueves, <strong style="color:var(--theme-e3e3e3);">08:45–13:15</strong> (Bloques 1–6; 17 cupos). El receso 10:45–11:00 permanece fuera de los bloques. Los bloqueos de Jefatura no descuentan cupos. Búsqueda hasta <strong style="color:var(--theme-81c995);">120 días corridos</strong>, respetando los plazos configurados.
+        Encuadre oficial <strong style="color:var(--theme-fde293);">Matriz PAT 2027 (Anexo N.° 3)</strong>: Lunes a Jueves, <strong style="color:var(--theme-e3e3e3);">08:45–13:15</strong> (Bloques 1–6; 17 cupos). El receso 10:45–11:00 permanece fuera de los bloques. Los bloqueos de Jefatura no descuentan cupos. Los días se cuentan desde la fecha base. Consulte el rango aplicado antes de confirmar.
       </p>
 
       <div class="filter-bar" style="margin-bottom:0.75rem;">
@@ -2058,7 +2086,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
           <input type="date" id="pred-fecha-base" onchange="ejecutarBusquedaPredictiva()" />
         </div>
         <div class="fg" style="max-width:175px;">
-          <label>¿Tiene Plazo Legal?</label>
+          <label for="pred-tiene-plazo" id="pred-etiqueta-plazo">¿Tiene Plazo Legal?</label>
           <select id="pred-tiene-plazo" onchange="onCambioPlazoPredictivo()">
             
             <option value="NO">No (Estimación hasta día 120)</option>
@@ -2106,241 +2134,36 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
   <!-- 8. MODAL ADMINISTRATIVO: AUDITORÍA, DEPURACIÓN, PRIVILEGIOS -->
   <div class="modal-backdrop" id="audit-modal">
     <div class="modal modal-xl">
-      <h3>Panel de Auditoría y Administración — JG Illapel</h3>
-
-      <div class="admin-tabs">
-        <button type="button" class="admin-tab active" data-tab="tab-log" onclick="cambiarTabAdmin('tab-log')">
-          1. Bitácora de Programaciones
-        </button>
-        <button type="button" class="admin-tab" data-tab="tab-purge" onclick="cambiarTabAdmin('tab-purge')">
-          2. Depuración de Base de Datos
-        </button>
-        <button type="button" class="admin-tab" data-tab="tab-roles" onclick="cambiarTabAdmin('tab-roles')">
-          3. Control de Privilegios
-        </button>
-        <button type="button" class="admin-tab" data-tab="tab-predict-cfg" onclick="cambiarTabAdmin('tab-predict-cfg')">
-          4. Criterios de agendamiento
-        </button>
-        <button type="button" class="admin-tab" data-tab="tab-overload" onclick="cambiarTabAdmin('tab-overload')">5. Control de Sobrecarga PAT 2027</button>
-        <button type="button" class="admin-tab" data-tab="tab-historical" onclick="cambiarTabAdmin('tab-historical')">6. Estadísticas históricas UNIJUD</button>
-        <button class="admin-tab" data-tab="tab-diagnostico" onclick="cambiarTabAdmin('tab-diagnostico')">7. Diagnóstico Firebase</button>
-<button class="admin-tab" data-tab="tab-jef-reservas" onclick="cambiarTabAdmin('tab-jef-reservas')">8. Reservas de Jefatura</button>
-<button type="button" class="admin-tab" data-tab="tab-unijud-import" onclick="cambiarTabAdmin('tab-unijud-import')">9. Importación y conciliación UNIJUD</button>
-      </div>
-
-      <div id="tab-unijud-import" class="admin-panel"><h3>Importación y conciliación UNIJUD</h3><p>Operaciones reservadas a usuarios autorizados de Auditoría.</p>        <!-- Carga y Conciliación Excel Unijud -->
-        <div class="sidebar-section">
-          <div class="sidebar-section-title">
-            <span>Sincronización Unijud</span>
-          </div>
-
-          <label class="sidebar-action-btn" title="Agrega audiencias nuevas desde Excel sin borrar las existentes">
-            <span>📥 Importar Excel (Agregar)</span>
-            <input type="file" id="excel-input-append" accept=".xlsx,.xls" style="display:none;" />
-          </label>
-          <div class="last-import-tag" id="last-import-info">Última carga: sin registros</div>
-
-          <label class="sidebar-action-btn" title="Compara con el sistema, muestra diferencias y repuebla los días incluidos en el Excel">
-            <span>🔄 Repoblar / Conciliar Excel</span>
-            <input type="file" id="excel-input-repopulate" accept=".xlsx,.xls" style="display:none;" />
-          </label>
+<h3>Administración · JG Illapel</h3><div class="admin-tabs"><button type="button" class="admin-tab" data-tab="cap211" onclick="cambiarTabAdmin('cap211')">Capacidad</button><button type="button" class="admin-tab" data-tab="tab-predict-cfg" onclick="cambiarTabAdmin('tab-predict-cfg')">Matriz</button><button type="button" class="admin-tab" data-tab="data211" onclick="cambiarTabAdmin('data211')">Datos</button><button type="button" class="admin-tab" data-tab="tab-log" onclick="cambiarTabAdmin('tab-log')">Actividad</button><button type="button" class="admin-tab" data-tab="tab-roles" onclick="cambiarTabAdmin('tab-roles')">Usuarios</button></div><section class="admin-panel" id="cap211"><details class="adm-fold" open id="legal211"><summary>Control de reservas PS / PJO</summary><div><div class="tools211"><label>Desde <input type="date" id="from211" onchange="render211()"></label>
+<label>Período <select id="range211" onchange="render211()"><option>30</option><option>60</option><option>90</option><option>120</option></select> días</label>
+<button class="btn btn-outline" onclick="render211()">Actualizar</button><button class="btn btn-primary" id="pdf211" onclick="informe211()">Exportar PDF</button></div>
+<p class="meta-info">Matriz publicada · Lunes a jueves. Distribución posible de la reserva semanal, sujeta a cambios. PS incluye simplificados y PJO incluye abreviados. La jornada RPA exclusiva se gestiona por separado.</p>
+<div id="summary211" aria-live="polite"></div>
+<p class="meta-info">Seleccione una fecha para ver los bloques. Las liberaciones corresponden a la cuota sin usar según la agenda actual. No reconstruyen cupos reutilizados. PS se libera a 20 días y PJO a 25 días corridos, inclusive.</p>
+<div class="scroll211"><table class="grid211"><thead><tr><th>Fecha</th><th>Días</th><th>PS proteg.</th><th>PJO proteg.</th><th>Lib. PS</th><th>Lib. PJO</th><th>Jornada</th></tr></thead><tbody id="rows211"></tbody></table></div>
+<div id="detail211"></div>
+<details class="adm-fold" id="params211"><summary>Ajustar protección semanal y excepciones por fecha</summary><div>        <div class="rule-card"><strong>Protección semanal PS / PJO + PA</strong><p>Edite los valores y pulse Publicar cambios. Los cupos sin usar se liberan automáticamente cuando faltan 20 días corridos o menos para PS y 25 o menos para PJO + PA. Restaurar protección solo revierte liberaciones manuales. Se mantienen las restricciones RPA y de Jefatura.</p><div class="row-2"><label>Base PS <input id="pat29-ps" type="number" min="0" max="20" onchange="pat29Editar()"></label><label>Complemento PS (%) <input id="pat29-extraPS" type="number" min="0" max="100" onchange="pat29Editar()"></label><label>Base PJO + PA <input id="pat29-pjo" type="number" min="0" max="12" onchange="pat29Editar()"></label><label>Complemento PJO + PA (%) <input id="pat29-extraPJO" type="number" min="0" max="150" onchange="pat29Editar()"></label></div><p id="pat29-info"></p><label>Fecha <input type="date" id="pat29-fecha"></label><select id="pat29-familia"><option value="AMBAS">Ambas familias</option><option value="PS">Solo PS</option><option value="PJO">Solo PJO + PA</option></select><button class="btn btn-outline" onclick="pat29Liberar()">Liberar fecha</button> <button class="btn btn-outline" onclick="pat29Liberar(true)">Restaurar protección</button></div><!-- Parámetros estructurales PAT 2027 -->
+</div></details></div></details><details class="adm-fold" id="over211" ontoggle="if(this.open) abrirSobre211()"><summary>Sobrecarga de agenda</summary><div>      <div id="tab-overload" class="admin-sub">
+        <h4>Informe de jornadas con sobrecarga</h4>
+        <p class="meta-info">Referencias diarias: 17 audiencias y 255 minutos ponderados P75/P90. * Total parcial: tipologías sin correspondencia inequívoca. Se excluyen recesos, controles de detención y bloqueos de Jefatura. Informe del estado actual, no histórico de alertas.</p>
+        <div class="filter-bar">
+          <div class="fg"><label for="over-from">Desde</label><input type="date" id="over-from" onchange="renderSobrecarga()"></div>
+          <div class="fg"><label for="over-to">Hasta</label><input type="date" id="over-to" onchange="renderSobrecarga()"></div>
+          <div class="fg"><label for="over-filter">Tipo de alerta</label><select id="over-filter" onchange="renderSobrecarga()"><option value="all">Todas las alertas</option><option value="count">Exceso de audiencias</option><option value="minutes">Exceso P75 o P90</option><option value="p75">Exceso P75</option><option value="p90">Exceso P90</option><option value="unknown">Sin ponderación completa</option><option value="both">Sobrecarga doble</option></select></div>
+          <button class="btn btn-outline" onclick="periodoSobrecarga('month')">Mes actual</button><button class="btn btn-outline" onclick="periodoSobrecarga('year')">Año actual</button><button class="btn btn-outline" onclick="periodoSobrecarga('all')">Toda la agenda</button>
         </div>
-
-</div>
-      <div id="tab-jef-reservas" class="admin-panel">
+        <div id="over-status" role="status" class="meta-info"></div><div id="over-kpis" class="kpi-grid"></div>
+        <div class="diff-section" style="max-height:350px;overflow:auto"><table class="diff-table"><thead><tr><th>Fecha</th><th>Aud.</th><th>Exceso aud.</th><th>P75 min.</th><th>Exceso P75</th><th>P90 min.</th><th>Exceso P90</th><th>Sin matriz</th><th>Alerta</th><th>Agenda</th></tr></thead><tbody id="over-body"></tbody></table></div>
+        <div class="modal-actions"><button class="btn btn-info" id="over-pdf" onclick="pdfSobrecarga()">Generar PDF Oficio</button></div>
+      </div>
+</div></details><details class="adm-fold" id="jef211" ontoggle="if(this.open) abrirJef211()"><summary>Reservas de Jefatura y RPA</summary><div><button class="btn btn-outline" onclick="pat2Liberar()">Liberar / proteger fecha RPA</button><p class="meta-info">Los cambios RPA requieren publicación. Las reservas de Jefatura se registran directamente.</p>      <div id="tab-jef-reservas" class="admin-sub">
 <h3>Reservas y restricciones de Jefatura</h3><p>Las reservas excluyen la programación predictiva afectada. El registro manual requiere confirmación excepcional.</p>
 <div class="row-2"><div class="form-group"><label>Fecha</label><input type="date" id="jef-fecha"></div><div class="form-group"><label>Motivo</label><select id="jef-motivo"><option>Audiencias complejas</option><option>Permiso compensatorio</option><option>Bloqueo administrativo</option><option>Reserva RPA</option><option>Otro motivo</option></select></div></div>
 <div class="form-group"><label>Período</label><select id="jef-periodo" onchange="document.getElementById('jef-horas').hidden=this.value==='dia'"><option value="dia">Jornada completa</option><option value="parcial">Horario específico</option></select></div>
 <div id="jef-horas" hidden><div class="row-2"><div class="form-group"><label>Inicio</label><input type="time" id="jef-inicio" value="08:45"></div><div class="form-group"><label>Término</label><input type="time" id="jef-fin" value="13:15"></div></div></div>
 <div class="form-group"><label>Instrucción visible para todos</label><textarea id="jef-nota" maxlength="500"></textarea></div><input type="hidden" id="jef-id"><button class="btn btn-primary" id="jef-save" onclick="guardarReservaJef()">Registrar reserva</button> <button class="btn" onclick="resetReservaJef()">Nuevo / cancelar edición</button><h4>Reservas registradas</h4><div id="jef-lista"></div></div>
-<!-- SUBPANEL 1: BITÁCORA DE AUDITORÍA -->
-      <div id="tab-log" class="admin-panel active">
-        <div class="filter-bar">
-          <div class="fg">
-            <label>Período rápido</label>
-            <select id="audit-preset" onchange="aplicarPresetAuditoria()">
-              <option value="hoy">Hoy (Diario)</option>
-              <option value="semana" selected>Últimos 7 días (Semanal)</option>
-              <option value="mes">Mes actual (Mensual)</option>
-              <option value="todo">Todo el historial</option>
-              <option value="custom">Rango personalizado</option>
-            </select>
-          </div>
-          <div class="fg">
-            <label>Desde (fecha acción)</label>
-            <input type="date" id="audit-desde" onchange="document.getElementById('audit-preset').value='custom'; renderizarTablaAuditoria();" />
-          </div>
-          <div class="fg">
-            <label>Hasta (fecha acción)</label>
-            <input type="date" id="audit-hasta" onchange="document.getElementById('audit-preset').value='custom'; renderizarTablaAuditoria();" />
-          </div>
-          <div class="fg">
-            <label>Funcionario</label>
-            <select id="audit-usuario" onchange="renderizarTablaAuditoria()">
-              <option value="">Todos los usuarios</option>
-            </select>
-          </div>
-          <div class="fg">
-            <label>Acción</label>
-            <select id="audit-accion" onchange="renderizarTablaAuditoria()">
-              <option value="">Todas las acciones</option>
-              <option value="CREACION">Creación manual</option>
-              <option value="EDICION">Edición / Arrastre</option>
-              <option value="ELIMINACION">Eliminación</option>
-              <option value="IMPORTACION_EXCEL">Importación Excel</option>
-              <option value="CONCILIACION_EXCEL">Conciliación Excel</option>
-              <option value="DEPURACION_PRIVACIDAD">Depuración de datos personales</option>
-              <option value="DEPURACION_BD">Depuración de BD</option>
-            </select>
-          </div>
-          <button type="button" class="btn btn-info" onclick="exportarAuditoriaExcel()">Exportar Excel</button>
-        </div>
-
-        <div class="kpi-grid" id="audit-kpis"></div>
-
-        <div style="max-height: 360px; overflow: auto; border: 1px solid var(--theme-2c2d30); border-radius: 8px;">
-          <table class="diff-table" style="margin-bottom:0;">
-            <thead>
-              <tr>
-                <th style="width:130px;">Fecha / Hora Acción</th>
-                <th style="width:165px;">Funcionario</th>
-                <th style="width:135px;">Operación</th>
-                <th style="width:100px;">Causa / Ref.</th>
-                <th style="width:115px;">Fecha / Hora Aud.</th>
-                <th>Detalle / Resumen del Cambio</th>
-              </tr>
-            </thead>
-            <tbody id="audit-tbody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- SUBPANEL 2: DEPURACIÓN DE BASE DE DATOS -->
-      <div id="tab-purge" class="admin-panel">
-        <div class="purge-box">
-          <h4>Depuración Histórica de Audiencias</h4>
-          <p style="font-size:0.84rem; color:var(--theme-e3e3e3); margin-top:0;">
-            Elimina definitivamente de Firebase los registros cuya <strong>fecha de realización sea anterior</strong> a la fecha de corte indicada, conservando únicamente los registros presentes y futuros.
-          </p>
-
-          <div class="row-2" style="max-width:520px; margin-bottom:0.8rem;">
-            <div class="form-group" style="margin-bottom:0;">
-              <label>Conservar registros desde el día (inclusive) *</label>
-              <input type="date" id="purge-cutoff-date" onchange="previsualizarDepuracion()" />
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label>Depurar también bitácora anterior a esa fecha</label>
-              <select id="purge-include-logs">
-                <option value="no">No, conservar toda la bitácora de auditoría</option>
-                <option value="si">Sí, depurar también registros antiguos de bitácora</option>
-              </select>
-            </div>
-          </div>
-
-          <div id="purge-preview-box" style="background:var(--theme-131314); border:1px solid var(--theme-2c2d30); border-radius:8px; padding:0.75rem; font-size:0.84rem; margin-bottom:0.9rem;"></div>
-
-          <button type="button" class="btn btn-danger" id="btn-ejecutar-depuracion" onclick="ejecutarDepuracionBD()">
-            Ejecutar Depuración Definitiva
-          </button>
-        </div>
-        <div class="purge-box" style="margin-top:1rem">
-          <h4>Depuración de datos personales</h4>
-          <p>Elimina campos identificativos antiguos y detalles de sala de audiencias ordinarias, sin borrar registros ni cambiar horarios. Excluye reservas y recesos. No modifica la bitácora histórica.</p>
-          <div id="privacy-preview" role="status" aria-live="polite" style="margin:0.8rem 0">Seleccione Analizar registros.</div>
-          <button type="button" class="btn btn-primary" id="privacy-analyze" onclick="analizarPrivacidadAgenda()">Analizar registros</button>
-          <button type="button" class="btn btn-danger" id="privacy-run" disabled onclick="depurarPrivacidadAgenda()">Confirmar depuración de datos personales</button>
-        </div>
-        <div class="purge-box" style="margin-top:1rem">
-          <h4>Normalización de tipologías UNIJUD</h4>
-          <p>Unifica nombres y códigos inequívocos sin eliminar audiencias ni modificar horarios. Las coincidencias ambiguas se omiten.</p>
-          <div id="norm-pat-status" role="status" aria-live="polite"></div>
-          <div id="norm-pat-preview" style="max-height:240px;overflow:auto;margin:0.8rem 0"></div>
-          <button class="btn btn-primary" id="norm-pat-analyze" onclick="analizarNormalizacionPAT()">Analizar tipologías</button>
-          <button class="btn btn-primary" id="norm-pat-run" disabled onclick="aplicarNormalizacionPAT()">Aplicar normalización</button>
-        </div>
-      </div>
-
-      <!-- SUBPANEL 3: CONTROL DE PRIVILEGIOS -->
-      <div id="tab-roles" class="admin-panel">
-        <p style="font-size:0.84rem; color:var(--theme-e3e3e3); margin-top:0;">
-          Solo los correos electrónicos autorizados en esta lista pueden visualizar el botón <strong>Auditoría</strong>, consultar la bitácora, ejecutar depuraciones de base de datos.
-        </p>
-
-        <div class="filter-bar">
-          <div class="fg" style="flex:1; min-width:240px;">
-            <label>Correo institucional del nuevo administrador</label>
-            <input type="email" id="new-admin-email" placeholder="usuario@pjud.cl" />
-          </div>
-          <button type="button" class="btn btn-primary" onclick="agregarAdministrador()">Otorgar Privilegio Admin</button>
-        </div>
-
-        <div id="admin-users-list"></div>
-      </div>
-
-      <!-- SUBPANEL 5: ADMINISTRADOR DE REGLAS DINÁMICAS (MATRIZ OPERATIVA PAT 2027 - ANEXO N.° 3) -->
-      <div id="tab-predict-cfg" class="admin-panel">
-        <p style="font-size:0.83rem; color:var(--theme-e3e3e3); margin-top:0; margin-bottom:0.75rem;">
-          Configure dinámicamente los parámetros oficiales de la <strong>Matriz Operativa de Programación de Sala PAT 2027 (Anexo N.° 3)</strong> en <code>agenda_config/criterios_predictivos</code>. Los cambios se sincronizan en tiempo real con todo el equipo.
-        </p>
-
-        <div class="rule-card"><strong>Protección semanal PS / PJO + PA</strong><p>Edite los valores y publique con la sincronización habitual. No hay liberación automática.</p><div class="row-2"><label>Base PS <input id="pat29-ps" type="number" min="0" max="20" onchange="pat29Editar()"></label><label>Complemento PS (%) <input id="pat29-extraPS" type="number" min="0" max="100" onchange="pat29Editar()"></label><label>Base PJO + PA <input id="pat29-pjo" type="number" min="0" max="12" onchange="pat29Editar()"></label><label>Complemento PJO + PA (%) <input id="pat29-extraPJO" type="number" min="0" max="150" onchange="pat29Editar()"></label></div><p id="pat29-info"></p><label>Fecha <input type="date" id="pat29-fecha"></label><select id="pat29-familia"><option value="AMBAS">Ambas familias</option><option value="PS">Solo PS</option><option value="PJO">Solo PJO + PA</option></select><button class="btn btn-outline" onclick="pat29Liberar()">Liberar fecha</button> <button class="btn btn-outline" onclick="pat29Liberar(true)">Restaurar protección</button></div><!-- Parámetros estructurales PAT 2027 -->
-        <div class="rule-card" style="border-left:4px solid #1a73e8;">
-          <div class="rule-card-hdr">
-            <strong style="font-size:0.88rem; color:var(--theme-8ab4f8);">Parámetros Estructurales PAT 2027 (Lunes a Jueves: 17 cupos / 18 int. 15')</strong>
-            <button type="button" class="btn btn-outline" style="padding:0.25rem 0.65rem; font-size:0.75rem;" onclick="restaurarCriteriosPredictivosDefault()">Restaurar Matriz PAT 2027 Oficial</button>
-          </div>
-          <div class="row-2" style="margin-bottom:0.55rem;">
-            <div class="form-group" style="margin-bottom:0;">
-              <label>Tramo Ordinario Bloques 1–5 Lunes a Jueves (Inicio - Fin)</label>
-              <div style="display:flex; gap:0.4rem;">
-                <input type="time" id="cfg-pred-b15-ini" value="08:45" />
-                <input type="time" id="cfg-pred-b15-fin" value="12:15" />
-              </div>
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label>Bloque 6 Exclusivo Lunes a Jueves (Inicio - Fin)</label>
-              <div style="display:flex; gap:0.4rem;">
-                <input type="time" id="cfg-pred-b6-ini" value="12:15" />
-                <input type="time" id="cfg-pred-b6-fin" value="13:15" />
-              </div>
-            </div>
-          </div>
-          <div class="row-2" style="margin-bottom:0.55rem;">
-            <div class="form-group" style="margin-bottom:0;">
-              <label>Receso Protegido Aislado (Circular 6RH-205-2025)</label>
-              <div style="display:flex; gap:0.4rem;">
-                <input type="time" id="cfg-pred-pausa-ini" value="10:45" />
-                <input type="time" id="cfg-pred-pausa-fin" value="11:00" />
-              </div>
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label>Días Hábiles de Sala (1=Lun, 2=Mar, 3=Mié, 4=Jue, 5=Vie)</label>
-              <input type="text" id="cfg-pred-dias-habiles" value="1,2,3,4" placeholder="1,2,3,4" />
-            </div>
-          </div>
-          <div class="row-2" style="margin-bottom:0.55rem;">
-            <div class="form-group" style="margin-bottom:0;">
-              <label>Horizonte máximo búsqueda sin plazo legal (días corridos)</label>
-              <input type="number" id="cfg-pred-horizonte-sin-plazo" min="15" max="120" value="120" />
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label>Bloques estandarizados admitidos (min, sep. por coma)</label>
-              <input type="text" id="cfg-pred-bloques" value="5,10,15,20,30,45,50,60" />
-            </div>
-          </div>
-          <div style="display:flex; gap:0.9rem; align-items:center; flex-wrap:wrap;">
-            <label style="font-size:0.8rem; color:var(--theme-e3e3e3); display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
-              <input type="checkbox" id="cfg-pred-auto-p90" checked />
-              Conversión automática a duración P90 cuando el día supera 65% de carga
-            </label>
-            <label style="font-size:0.8rem; color:var(--theme-e3e3e3); display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
-              <input type="checkbox" id="cfg-pred-descontar-jef" checked />
-              Descontar bloqueos de Jefatura / Google Calendar como franjas no disponibles
-            </label>
-          </div>
-        </div>
-
-        <!-- Tabla Editable de Bloques 1 a 6 PAT 2027 -->
+</div></details></section>      <div id="tab-predict-cfg" class="admin-panel">
+<details class="adm-fold" open><summary>Bloques horarios</summary><div>        <!-- Tabla Editable de Bloques 1 a 6 PAT 2027 -->
         <div class="rule-card" style="border-left:4px solid var(--theme-a8c7fa);">
           <div class="rule-card-hdr">
             <strong style="font-size:0.88rem; color:var(--theme-a8c7fa);">Estructura Horaria y Cupos por Bloque (B1 a B6 — UNIJUD)</strong>
@@ -2363,61 +2186,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
           </div>
         </div>
 
-        <!-- Reglas Manuales Adicionales de Administración (reducción cupos, bloqueo día semana, tope diario) -->
-        <div class="rule-card" style="border-left:4px solid #fbbc04;">
-          <div class="rule-card-hdr">
-            <strong style="font-size:0.88rem; color:var(--theme-fde293);">Reglas Manuales de Excepción / Administración (Sin alterar Matriz Base)</strong>
-          </div>
-          <div class="row-2" style="margin-bottom:0.45rem;">
-            <div class="form-group" style="margin-bottom:0;">
-              <label>Descripción Regla *</label>
-              <input type="text" id="cfg-exc-nombre" placeholder="Ej: Reserva 1 cupo B4 jueves Ley 21.675" />
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label>Tipo de Restricción</label>
-              <select id="cfg-exc-tipo">
-                <option value="REDUCCION_CUPOS_BLOQUE">Reducir cupos en bloque específico</option>
-                <option value="BLOQUEO_DIA_SEMANA">Bloquear día de semana específico</option>
-                <option value="LIMITE_DIARIO_TOTAL">Tope máximo diario de audiencias</option>
-              </select>
-            </div>
-          </div>
-          <div class="row-2" style="margin-bottom:0.45rem;">
-            <div class="form-group" style="margin-bottom:0;">
-              <label>Bloque Afectado</label>
-              <select id="cfg-exc-bloque">
-                <option value="TODOS">Todos los bloques</option>
-                <option value="B1">Bloque 1 (08:45–09:15)</option>
-                <option value="B2">Bloque 2 (09:15–10:00)</option>
-                <option value="B3">Bloque 3 (10:00–10:45)</option>
-                <option value="B4">Bloque 4 (11:00–11:45)</option>
-                <option value="B5">Bloque 5 (11:45–12:15)</option>
-                <option value="B6">Bloque 6 (12:15–13:15)</option>
-              </select>
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label>Día Semana (0=Todos, 1=Lun, 2=Mar, 3=Mié, 4=Jue, 5=Vie)</label>
-              <input type="number" id="cfg-exc-dia" min="0" max="6" value="0" />
-            </div>
-          </div>
-          <div class="row-2" style="margin-bottom:0.45rem;">
-            <div class="form-group" style="margin-bottom:0;">
-              <label>Vigencia Desde - Hasta (opcional)</label>
-              <div style="display:flex; gap:0.4rem;">
-                <input type="date" id="cfg-exc-desde" />
-                <input type="date" id="cfg-exc-hasta" />
-              </div>
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label>Valor Numérico (Cupos a descontar o Tope máximo)</label>
-              <input type="number" id="cfg-exc-valor" min="0" max="30" value="1" />
-            </div>
-          </div>
-          <button type="button" class="btn btn-outline" style="margin-bottom:0.5rem;" onclick="agregarExcepcionAdminPredictiva()">+ Agregar Regla de Excepción</button>
-          <div id="cfg-excepciones-admin-list" style="max-height:130px; overflow-y:auto;"></div>
-        </div>
-
-        <!-- Formulario Agregar / Editar Regla por Tipología de Audiencia PAT 2027 -->
+</div></details><details class="adm-fold" ><summary>Tipologías de audiencia</summary><div>        <!-- Formulario Agregar / Editar Regla por Tipología de Audiencia PAT 2027 -->
         <div class="rule-card" style="border-left:4px solid #34a853;">
           <div class="rule-card-hdr">
             <strong id="cfg-rule-form-title" style="font-size:0.88rem; color:var(--theme-81c995);">+ Agregar / Editar Tipología de Audiencia PAT 2027</strong>
@@ -2503,16 +2272,137 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
           <button type="button" class="btn btn-success" onclick="guardarReglaIndividualPredictiva()">Guardar Tipología en Lista</button>
         </div>
 
-        <div class="modal-actions"><button class="btn btn-outline" onclick="pat2Preparar()">Preparar matriz revisión 2</button><button class="btn btn-outline" onclick="pat2Liberar()">Liberar / proteger fecha RPA</button></div><div id="cfg-predict-rules-list" style="max-height:240px; overflow-y:auto; margin-bottom:0.65rem;"></div>
-
-        <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap;">
-          <button type="button" class="btn btn-primary" onclick="guardarCriteriosPredictivosFirebase()">💾 Sincronizar Matriz PAT 2027 con Firebase</button>
-          <span id="cfg-predict-status" style="font-size:0.82rem; color:var(--theme-9aa0a6);"></span>
+<div id="cfg-predict-rules-list" style="max-height:240px; overflow-y:auto; margin-bottom:0.65rem;"></div>
+</div></details><details class="adm-fold" ><summary>Excepciones</summary><div>        <!-- Reglas Manuales Adicionales de Administración (reducción cupos, bloqueo día semana, tope diario) -->
+        <div class="rule-card" style="border-left:4px solid #fbbc04;">
+          <div class="rule-card-hdr">
+            <strong style="font-size:0.88rem; color:var(--theme-fde293);">Reglas Manuales de Excepción / Administración (Sin alterar Matriz Base)</strong>
+          </div>
+          <div class="row-2" style="margin-bottom:0.45rem;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Descripción Regla *</label>
+              <input type="text" id="cfg-exc-nombre" placeholder="Ej: Reserva 1 cupo B4 jueves Ley 21.675" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Tipo de Restricción</label>
+              <select id="cfg-exc-tipo">
+                <option value="REDUCCION_CUPOS_BLOQUE">Reducir cupos en bloque específico</option>
+                <option value="BLOQUEO_DIA_SEMANA">Bloquear día de semana específico</option>
+                <option value="LIMITE_DIARIO_TOTAL">Tope máximo diario de audiencias</option>
+              </select>
+            </div>
+          </div>
+          <div class="row-2" style="margin-bottom:0.45rem;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Bloque Afectado</label>
+              <select id="cfg-exc-bloque">
+                <option value="TODOS">Todos los bloques</option>
+                <option value="B1">Bloque 1 (08:45–09:15)</option>
+                <option value="B2">Bloque 2 (09:15–10:00)</option>
+                <option value="B3">Bloque 3 (10:00–10:45)</option>
+                <option value="B4">Bloque 4 (11:00–11:45)</option>
+                <option value="B5">Bloque 5 (11:45–12:15)</option>
+                <option value="B6">Bloque 6 (12:15–13:15)</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Día Semana (0=Todos, 1=Lun, 2=Mar, 3=Mié, 4=Jue, 5=Vie)</label>
+              <input type="number" id="cfg-exc-dia" min="0" max="6" value="0" />
+            </div>
+          </div>
+          <div class="row-2" style="margin-bottom:0.45rem;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Vigencia Desde - Hasta (opcional)</label>
+              <div style="display:flex; gap:0.4rem;">
+                <input type="date" id="cfg-exc-desde" />
+                <input type="date" id="cfg-exc-hasta" />
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Valor Numérico (Cupos a descontar o Tope máximo)</label>
+              <input type="number" id="cfg-exc-valor" min="0" max="30" value="1" />
+            </div>
+          </div>
+          <button type="button" class="btn btn-outline" style="margin-bottom:0.5rem;" onclick="agregarExcepcionAdminPredictiva()">+ Agregar Regla de Excepción</button>
+          <div id="cfg-excepciones-admin-list" style="max-height:130px; overflow-y:auto;"></div>
         </div>
-      </div>
 
-      <div id="tab-diagnostico" class="admin-panel"><h4>Diagnóstico Firebase</h4><p class="meta-info">Estimaciones locales de memoria y operaciones; no equivalen a tráfico facturable.</p><pre id="diagnostico-text" style="white-space:pre-wrap"></pre><button class="btn btn-outline" onclick="renderDiagnostico()">Actualizar diagnóstico local</button> <a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Consultar uso oficial</a></div>
-      <div id="tab-historical" class="admin-panel">
+</div></details><details class="adm-fold" ><summary>Configuración avanzada</summary><div>        <div class="rule-card" style="border-left:4px solid #1a73e8;">
+          <div class="rule-card-hdr">
+            <strong style="font-size:0.88rem; color:var(--theme-8ab4f8);">Parámetros Estructurales PAT 2027 (Lunes a Jueves: 17 cupos / 18 int. 15')</strong>
+            <button type="button" class="btn btn-outline" style="padding:0.25rem 0.65rem; font-size:0.75rem;" onclick="restaurarCriteriosPredictivosDefault()">Restaurar Matriz PAT 2027 Oficial</button>
+          </div>
+          <div class="row-2" style="margin-bottom:0.55rem;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Tramo Ordinario Bloques 1–5 Lunes a Jueves (Inicio - Fin)</label>
+              <div style="display:flex; gap:0.4rem;">
+                <input type="time" id="cfg-pred-b15-ini" value="08:45" />
+                <input type="time" id="cfg-pred-b15-fin" value="12:15" />
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Bloque 6 Exclusivo Lunes a Jueves (Inicio - Fin)</label>
+              <div style="display:flex; gap:0.4rem;">
+                <input type="time" id="cfg-pred-b6-ini" value="12:15" />
+                <input type="time" id="cfg-pred-b6-fin" value="13:15" />
+              </div>
+            </div>
+          </div>
+          <div class="row-2" style="margin-bottom:0.55rem;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Receso Protegido Aislado (Circular 6RH-205-2025)</label>
+              <div style="display:flex; gap:0.4rem;">
+                <input type="time" id="cfg-pred-pausa-ini" value="10:45" />
+                <input type="time" id="cfg-pred-pausa-fin" value="11:00" />
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Días Hábiles de Sala (1=Lun, 2=Mar, 3=Mié, 4=Jue, 5=Vie)</label>
+              <input type="text" id="cfg-pred-dias-habiles" value="1,2,3,4" placeholder="1,2,3,4" />
+            </div>
+          </div>
+          <div class="row-2" style="margin-bottom:0.55rem;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Horizonte máximo sin plazo o fuera de plazo (días corridos desde la fecha base)</label>
+              <input type="number" id="cfg-pred-horizonte-sin-plazo" min="15" max="120" value="120" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Bloques estandarizados admitidos (min, sep. por coma)</label>
+              <input type="text" id="cfg-pred-bloques" value="5,10,15,20,30,45,50,60" />
+            </div>
+          </div>
+          <div style="display:flex; gap:0.9rem; align-items:center; flex-wrap:wrap;">
+            <label style="font-size:0.8rem; color:var(--theme-e3e3e3); display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" id="cfg-pred-auto-p90" checked />
+              Conversión automática a duración P90 cuando el día supera 65% de carga
+            </label>
+            <label style="font-size:0.8rem; color:var(--theme-e3e3e3); display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+              <input type="checkbox" id="cfg-pred-descontar-jef" checked />
+              Descontar bloqueos de Jefatura / Google Calendar como franjas no disponibles
+            </label>
+          </div>
+        </div>
+
+<button class="btn btn-outline" onclick="pat2Preparar()">Preparar matriz revisión 2</button></div></details></div><section class="admin-panel" id="data211"><details class="adm-fold" open><summary>Importar o conciliar agenda</summary><div>      <div id="tab-unijud-import" class="admin-sub"><h3>Importación y conciliación UNIJUD</h3><p>Operaciones reservadas a usuarios autorizados de Administración.</p>        <!-- Carga y Conciliación Excel Unijud -->
+        <div class="sidebar-section">
+          <div class="sidebar-section-title">
+            <span>Sincronización Unijud</span>
+          </div>
+
+          <label class="sidebar-action-btn" title="Agrega audiencias nuevas desde Excel sin borrar las existentes">
+            <span>📥 Importar Excel (Agregar)</span>
+            <input type="file" id="excel-input-append" accept=".xlsx,.xls" style="display:none;" />
+          </label>
+          <div class="last-import-tag" id="last-import-info">Última carga: sin registros</div>
+
+          <label class="sidebar-action-btn" title="Compara con el sistema, muestra diferencias y repuebla los días incluidos en el Excel">
+            <span>🔄 Repoblar / Conciliar Excel</span>
+            <input type="file" id="excel-input-repopulate" accept=".xlsx,.xls" style="display:none;" />
+          </label>
+        </div>
+
+</div>
+</div></details><details class="adm-fold" ><summary>Actualizar histórico UNIJUD</summary><div>      <div id="tab-historical" class="admin-sub">
         <h4>Repoblar estimación histórica por tipología</h4>
         <p>Importe el Excel original UNIJUD (estado Realizada, fechas y horas reales de bloque) o el formato Fecha, Tipologia, Duracion_min. Se detectan encabezados automáticamente. Los percentiles históricos no modifican las duraciones operativas del motor predictivo.</p>
         <div class="filter-bar"><div class="fg"><label>Archivo Excel</label><input id="hist-file" type="file" accept=".xlsx,.xls" onchange="histReset()"></div><div class="fg"><label>Año histórico</label><input id="hist-year" type="number" value="2026" min="1900" max="2100" onchange="histReset()"></div><div class="fg"><label>Muestra mínima por tipología</label><input id="hist-min" type="number" value="20" min="1" onchange="histReset()"></div><button id="hist-analyze" class="btn btn-primary" onclick="histAnalyze()">Analizar Excel</button></div>
@@ -2520,24 +2410,124 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
         <p id="hist-status" role="status" class="meta-info"></p><div class="diff-section" style="max-height:350px;overflow:auto"><table class="diff-table"><thead><tr><th>Tipología</th><th>N</th><th>P75 vigente</th><th>P90 vigente</th><th>Promedio</th><th>P50</th><th>P75 histórico</th><th>P90 histórico</th><th>Acción</th></tr></thead><tbody id="hist-body"></tbody></table></div>
         <button id="hist-publish" class="btn btn-warning" disabled onclick="histPublish()">Publicar ponderaciones en matriz</button>
       </div>
-      <div id="tab-overload" class="admin-panel">
-        <h4>Informe de jornadas con sobrecarga</h4>
-        <p class="meta-info">Referencias diarias: 17 audiencias y 255 minutos ponderados P75/P90. * Total parcial: tipologías sin correspondencia inequívoca. Se excluyen recesos, controles de detención y bloqueos de Jefatura. Informe del estado actual, no histórico de alertas.</p>
-        <div class="filter-bar">
-          <div class="fg"><label for="over-from">Desde</label><input type="date" id="over-from" onchange="renderSobrecarga()"></div>
-          <div class="fg"><label for="over-to">Hasta</label><input type="date" id="over-to" onchange="renderSobrecarga()"></div>
-          <div class="fg"><label for="over-filter">Tipo de alerta</label><select id="over-filter" onchange="renderSobrecarga()"><option value="all">Todas las alertas</option><option value="count">Exceso de audiencias</option><option value="minutes">Exceso P75 o P90</option><option value="p75">Exceso P75</option><option value="p90">Exceso P90</option><option value="unknown">Sin ponderación completa</option><option value="both">Sobrecarga doble</option></select></div>
-          <button class="btn btn-outline" onclick="periodoSobrecarga('month')">Mes actual</button><button class="btn btn-outline" onclick="periodoSobrecarga('year')">Año actual</button><button class="btn btn-outline" onclick="periodoSobrecarga('all')">Toda la agenda</button>
+</div></details><details class="adm-fold" ><summary>Normalizar tipologías</summary><div>        <div class="purge-box" style="margin-top:1rem">
+          <h4>Normalización de tipologías UNIJUD</h4>
+          <p>Unifica nombres y códigos inequívocos sin eliminar audiencias ni modificar horarios. Las coincidencias ambiguas se omiten.</p>
+          <div id="norm-pat-status" role="status" aria-live="polite"></div>
+          <div id="norm-pat-preview" style="max-height:240px;overflow:auto;margin:0.8rem 0"></div>
+          <button class="btn btn-primary" id="norm-pat-analyze" onclick="analizarNormalizacionPAT()">Analizar tipologías</button>
+          <button class="btn btn-primary" id="norm-pat-run" disabled onclick="aplicarNormalizacionPAT()">Aplicar normalización</button>
         </div>
-        <div id="over-status" role="status" class="meta-info"></div><div id="over-kpis" class="kpi-grid"></div>
-        <div class="diff-section" style="max-height:350px;overflow:auto"><table class="diff-table"><thead><tr><th>Fecha</th><th>Aud.</th><th>Exceso aud.</th><th>P75 min.</th><th>Exceso P75</th><th>P90 min.</th><th>Exceso P90</th><th>Sin matriz</th><th>Alerta</th><th>Agenda</th></tr></thead><tbody id="over-body"></tbody></table></div>
-        <div class="modal-actions"><button class="btn btn-info" id="over-pdf" onclick="pdfSobrecarga()">Generar PDF Oficio</button></div>
-      </div>
+</div></details><details class="adm-fold" ontoggle="if(this.open)previsualizarDepuracion()"><summary>Mantenimiento avanzado · depuración definitiva</summary><div>      <div id="tab-purge" class="admin-sub">
+        <div class="purge-box">
+          <h4>Depuración Histórica de Audiencias</h4>
+          <p style="font-size:0.84rem; color:var(--theme-e3e3e3); margin-top:0;">
+            Elimina definitivamente de Firebase los registros cuya <strong>fecha de realización sea anterior</strong> a la fecha de corte indicada, conservando únicamente los registros presentes y futuros.
+          </p>
 
-      <div class="modal-actions">
-        <button type="button" class="btn btn-outline" onclick="cerrarModalAuditoria()">Cerrar Panel</button>
+          <div class="row-2" style="max-width:520px; margin-bottom:0.8rem;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Conservar registros desde el día (inclusive) *</label>
+              <input type="date" id="purge-cutoff-date" onchange="previsualizarDepuracion()" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Depurar también bitácora anterior a esa fecha</label>
+              <select id="purge-include-logs">
+                <option value="no">No, conservar toda la bitácora de auditoría</option>
+                <option value="si">Sí, depurar también registros antiguos de bitácora</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="purge-preview-box" style="background:var(--theme-131314); border:1px solid var(--theme-2c2d30); border-radius:8px; padding:0.75rem; font-size:0.84rem; margin-bottom:0.9rem;"></div>
+
+          <button type="button" class="btn btn-danger" id="btn-ejecutar-depuracion" onclick="ejecutarDepuracionBD()">
+            Ejecutar Depuración Definitiva
+          </button>
+        </div>
+        <div class="purge-box" style="margin-top:1rem">
+          <h4>Depuración de datos personales</h4>
+          <p>Elimina campos identificativos antiguos y detalles de sala de audiencias ordinarias, sin borrar registros ni cambiar horarios. Excluye reservas y recesos. No modifica la bitácora histórica.</p>
+          <div id="privacy-preview" role="status" aria-live="polite" style="margin:0.8rem 0">Seleccione Analizar registros.</div>
+          <button type="button" class="btn btn-primary" id="privacy-analyze" onclick="analizarPrivacidadAgenda()">Analizar registros</button>
+          <button type="button" class="btn btn-danger" id="privacy-run" disabled onclick="depurarPrivacidadAgenda()">Confirmar depuración de datos personales</button>
+        </div>
+</div></div></details></section>      <div id="tab-log" class="admin-panel">
+        <div class="filter-bar">
+          <div class="fg">
+            <label>Período rápido</label>
+            <select id="audit-preset" onchange="aplicarPresetAuditoria()">
+              <option value="hoy">Hoy (Diario)</option>
+              <option value="semana" selected>Últimos 7 días (Semanal)</option>
+              <option value="mes">Mes actual (Mensual)</option>
+              <option value="todo">Todo el historial</option>
+              <option value="custom">Rango personalizado</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label>Desde (fecha acción)</label>
+            <input type="date" id="audit-desde" onchange="document.getElementById('audit-preset').value='custom'; renderizarTablaAuditoria();" />
+          </div>
+          <div class="fg">
+            <label>Hasta (fecha acción)</label>
+            <input type="date" id="audit-hasta" onchange="document.getElementById('audit-preset').value='custom'; renderizarTablaAuditoria();" />
+          </div>
+          <div class="fg">
+            <label>Funcionario</label>
+            <select id="audit-usuario" onchange="renderizarTablaAuditoria()">
+              <option value="">Todos los usuarios</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label>Acción</label>
+            <select id="audit-accion" onchange="renderizarTablaAuditoria()">
+              <option value="">Todas las acciones</option>
+              <option value="CREACION">Creación manual</option>
+              <option value="EDICION">Edición / Arrastre</option>
+              <option value="ELIMINACION">Eliminación</option>
+              <option value="IMPORTACION_EXCEL">Importación Excel</option>
+              <option value="CONCILIACION_EXCEL">Conciliación Excel</option>
+              <option value="DEPURACION_PRIVACIDAD">Depuración de datos personales</option>
+              <option value="DEPURACION_BD">Depuración de BD</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-info" onclick="exportarAuditoriaExcel()">Exportar Excel</button>
+        </div>
+
+        <div class="kpi-grid" id="audit-kpis"></div>
+
+        <div style="max-height: 360px; overflow: auto; border: 1px solid var(--theme-2c2d30); border-radius: 8px;">
+          <table class="diff-table" style="margin-bottom:0;">
+            <thead>
+              <tr>
+                <th style="width:130px;">Fecha / Hora Acción</th>
+                <th style="width:165px;">Funcionario</th>
+                <th style="width:135px;">Operación</th>
+                <th style="width:100px;">Causa / Ref.</th>
+                <th style="width:115px;">Fecha / Hora Aud.</th>
+                <th>Detalle / Resumen del Cambio</th>
+              </tr>
+            </thead>
+            <tbody id="audit-tbody"></tbody>
+          </table>
+        </div>
       </div>
-    </div>
+      <div id="tab-roles" class="admin-panel">
+        <p style="font-size:0.84rem; color:var(--theme-e3e3e3); margin-top:0;">
+          Solo los correos electrónicos autorizados en esta lista pueden visualizar el botón <strong>Administración</strong>, consultar la bitácora, ejecutar depuraciones de base de datos.
+        </p>
+
+        <div class="filter-bar">
+          <div class="fg" style="flex:1; min-width:240px;">
+            <label>Correo institucional del nuevo administrador</label>
+            <input type="email" id="new-admin-email" placeholder="usuario@pjud.cl" />
+          </div>
+          <button type="button" class="btn btn-primary" onclick="agregarAdministrador()">Otorgar Privilegio Admin</button>
+        </div>
+
+        <div id="admin-users-list"></div>
+      </div>
+<footer class="bar211"><span id="cfg-predict-status" role="status"></span><button id="pub211" class="btn btn-primary" onclick="publicar211()">Publicar cambios</button><button class="btn btn-outline" onclick="cerrarModalAuditoria()">Cerrar</button></footer>    </div>
   </div>
 
   <script>
@@ -2793,7 +2783,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
     function fechaSiguienteJef(iso){const d=new Date(iso+'T12:00:00');d.setDate(d.getDate()+1);return fechaLocalISO(d);}
     function reservasJefDia(iso){return Object.entries(eventosCache||{}).filter(([k,e])=>esBloqueoJefatura(e)&&e.fecha===iso);}
     function resetReservaJef(fecha){document.getElementById('jef-id').value='';document.getElementById('jef-fecha').value=fecha||fechaLocalISO(new Date());document.getElementById('jef-motivo').selectedIndex=0;document.getElementById('jef-periodo').value='dia';document.getElementById('jef-horas').hidden=true;document.getElementById('jef-nota').value='';document.getElementById('jef-save').textContent='Registrar reserva';}
-    function abrirReservaJefRapida(fecha,id){if(!esUsuarioAdmin)return;abrirModalAuditoria();cambiarTabAdmin('tab-jef-reservas');resetReservaJef(fecha);if(id)editarReservaJef(id);}
+    function abrirReservaJefRapida(fecha,id){if(!esUsuarioAdmin)return;abrirModalAuditoria();el211('legal211').open=false;el211('jef211').open=true;abrirJef211();resetReservaJef(fecha);if(id)editarReservaJef(id);}
     function editarReservaJef(id){if(!esUsuarioAdmin)return;const e=eventosCache[id];if(!e?.reservaJefatura)return;resetReservaJef(e.fecha);document.getElementById('jef-id').value=id;document.getElementById('jef-motivo').value=e.tipo;document.getElementById('jef-periodo').value=e.jornadaCompleta?'dia':'parcial';document.getElementById('jef-horas').hidden=e.jornadaCompleta;document.getElementById('jef-inicio').value=e.inicio;document.getElementById('jef-fin').value=e.fin;document.getElementById('jef-nota').value=e.sala||'';document.getElementById('jef-save').textContent='Guardar cambios';}
     function renderReservasJef(){const el=document.getElementById('jef-lista');if(!el||!esUsuarioAdmin)return;el.replaceChildren();for(const [id,e] of Object.entries(eventosCache||{}).filter(([k,e])=>esBloqueoJefatura(e)).sort((a,b)=>a[1].fecha.localeCompare(b[1].fecha))){const row=document.createElement('div'),t=document.createElement('span');t.textContent=e.fecha+' · '+e.tipo+' · '+(e.jornadaCompleta?'Jornada completa':e.inicio+'–'+e.fin)+' · '+(e.sala||'');row.append(t);if(e.reservaJefatura){for(const [label,fn] of [['Editar',()=>editarReservaJef(id)],['Levantar',()=>levantarReservaJef(id)]]){const b=document.createElement('button');b.className='btn';b.textContent=label;b.onclick=fn;row.append(b);}}else{const t=document.createElement('small');t.textContent='Bloqueo existente';row.append(t);}el.append(row);}}
     async function guardarReservaJef(){if(!esUsuarioAdmin||!currentUser||!agendaRef)return;const v=id=>document.getElementById(id).value, id=v('jef-id'),fecha=v('jef-fecha'),dia=v('jef-periodo')==='dia',inicio=dia?'00:00':v('jef-inicio'),fin=dia?'23:59':v('jef-fin'),tipo=v('jef-motivo'),sala=v('jef-nota').trim();if(!fecha||!tipo||!inicio||!fin||fin<=inicio||(tipo==='Otro motivo'&&!sala)){alert('Revise fecha, horario y motivo.');return;}const btn=document.getElementById('jef-save');btn.disabled=true;try{const key=id||agendaRef.push().key,now=new Date().toISOString(),email=currentUser.email;const result=await agendaRef.child(key).transaction(old=>{if(id&&!old?.reservaJefatura||!id&&old)return;return {...(old||{creadoPor:email,creadoEn:now}),rit:'JEFATURA',tipoRegistro:'bloqueo_jefatura',reservaJefatura:true,jornadaCompleta:dia,fecha,inicio,fin,tipo,sala,color:'#475569',modificadoPor:email,modificadoEn:now};});if(!result.committed)throw Error('La reserva cambió.');registrarLogAuditoria(id?'EDICION':'CREACION','JEFATURA',fecha,inicio,'Reserva: '+tipo+' · '+sala);resetReservaJef(fecha);}catch(e){alert('No se pudo registrar: '+e.message);}finally{btn.disabled=false;}}
@@ -2864,7 +2854,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
     // =========================================================================
     function registrarLogAuditoria(accion, rit, fechaAud, horaAud, detalle) {
       if (!auditLogsRef || !currentUser) return;
-      diagnostico.escrituras++; auditLogsRef.push({
+       auditLogsRef.push({
         timestamp: new Date().toISOString(),
         usuario: currentUser.email,
         accion: accion,
@@ -2900,7 +2890,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
         if (esUsuarioAdmin) {
           btnAdmin.style.display = 'inline-flex';
           userBadge.innerHTML = `<span>${currentUser.email}</span><span class="admin-pill">Admin</span>`;
-          if (document.getElementById("audit-modal").style.display === "flex") escucharLogsAuditoria();
+          if (el211('audit-modal').style.display==='flex'&&el211('tab-log').classList.contains('active')) escucharLogsAuditoria();
         } else {
           btnAdmin.style.display = 'none';
           userBadge.textContent = currentUser.email;
@@ -2924,7 +2914,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
       if (consultaAuditoria) return;
       consultaAuditoria = auditLogsRef.limitToLast(1500);
       consultaAuditoria.on('value', (snap) => {
-        diagnostico.audit++; 
+         
         const raw = snap.val() || {};
         auditLogsCache = Object.entries(raw)
           .map(([id, item]) => ({ id, ...item }))
@@ -2951,11 +2941,12 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
 
       renderizarPanelCriteriosAdmin();
 
-      document.getElementById('audit-modal').style.display = 'flex'; escucharLogsAuditoria();
-      if (document.getElementById('tab-overload').classList.contains('active')) renderSobrecarga();
+      document.getElementById('audit-modal').style.display = 'flex'; iniciar211();
     }
 
-    function cerrarModalAuditoria() {
+    function cerrarModalAuditoria(forzar=false) {
+      if(!forzar&&esUsuarioAdmin&&currentUser&&pendiente211&&!confirm('¿Descartar los cambios de matriz pendientes?'))return false;
+      pendiente211=false;cambiosCampos211.clear();
       document.getElementById('audit-modal').style.display = 'none'; detenerAuditoria(); borradorCriterios=null; firmaCriterios=null;
     }
 
@@ -2967,12 +2958,151 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
       document.querySelectorAll('.admin-panel').forEach(panel => {
         panel.classList.toggle('active', panel.id === tabId);
       });
-      if(tabId==='tab-jef-reservas'){if(!document.getElementById('jef-fecha').value)resetReservaJef();renderReservasJef();}
-      if (tabId === 'tab-diagnostico') renderDiagnostico();
-      if (tabId === 'tab-overload') { if (!document.getElementById('over-from').value) periodoSobrecarga('month'); else renderSobrecarga(); }
-      if (tabId === 'tab-purge') previsualizarDepuracion();
+      if(tabId==='tab-log')escucharLogsAuditoria();
+      if(tabId==='cap211')actualizar211();
+      el211(tabId).scrollTop=0;
+      estado211();
       if (tabId === 'tab-roles') renderizarListaAdministradores();
     }
+
+    const el211=id=>document.getElementById(id);
+let pendiente211=false, lista211=[], seleccion211='', publicando211=false;
+const sumar211=(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10);
+const cambiosCampos211=new Map();
+function iniciar211(){
+ cambiosCampos211.clear();
+ pendiente211=false;seleccion211='';
+ const hoy=fechaLocalISO(new Date());
+ el211('rows211').closest('.scroll211').scrollTop=0;
+ el211('cap211').scrollTop=0;
+ el211('from211').min=hoy;el211('from211').value=hoy;
+ for(const x of el211('audit-modal').querySelectorAll('details.adm-fold'))x.open=x.id==='legal211'||x.parentElement.id==='data211'&&x===x.parentElement.firstElementChild;
+ cambiarTabAdmin('cap211');
+}
+function estado211(){
+ const st=el211('cfg-predict-status');
+ st.style.color='';st.textContent=pendiente211?'Matriz · Cambios pendientes de publicación':'Matriz · Sin cambios pendientes';
+ el211('pub211').disabled=!pendiente211||publicando211;
+ el211('pub211').hidden=!pendiente211&&!el211('tab-predict-cfg').classList.contains('active');
+}
+function marcar211(){pendiente211=true;estado211()}
+el211('tab-predict-cfg').addEventListener('input',e=>{const el=e.target;
+ if(!/^(cfg-pred-|pat_b_)/.test(el.id))return;
+ marcar211();
+ cambiosCampos211.set(el.id,el.type==='checkbox'?el.checked:el.value)});
+async function publicar211(){
+ if(publicando211||!pendiente211||!esUsuarioAdmin||!currentUser)return;
+ publicando211=true;el211('audit-modal').querySelector('.modal').inert=true;
+ try{await guardarCriteriosPredictivosFirebase()}finally{publicando211=false;el211('audit-modal').querySelector('.modal').inert=false;el211('pub211').disabled=!pendiente211}
+}
+function abrirSobre211(){if(esUsuarioAdmin&&currentUser){if(!el211('over-from').value)periodoSobrecarga('month');else renderSobrecarga()}}
+function abrirJef211(){if(!esUsuarioAdmin||!currentUser)return;if(!el211('jef-fecha').value)resetReservaJef();renderReservasJef()}
+function actualizar211(){
+ if(!esUsuarioAdmin||!currentUser||el211('audit-modal').style.display!=='flex')return;
+ if(el211('cap211').classList.contains('active'))render211();
+ if(el211('over211').open)abrirSobre211();
+ if(el211('jef211').open)abrirJef211();
+}
+// Conserva una asignación conjunta por cada par alcanzable. En empates se
+// favorece el reparto diario teórico sin sumar dos veces un mismo intervalo.
+function distribuir211(filas,falta){
+ let dp=new Map([['0,0',{n:[0,0],coste:0,plan:[]}]]);
+ for(const f of filas){
+  const prox=new Map();
+  for(const x of dp.values())for(const par of f.pares){
+   const n=par.map((v,k)=>x.n[k]+v);
+   if(n.some((v,k)=>v>falta[k]))continue;
+   const coste=x.coste+par.reduce((s,v,k)=>s+(v-Math.max(0,f.cuota[k]-f.usadosDia[k]))**2,0);
+   const key=n.join(',');
+   if(!prox.has(key)||prox.get(key).coste>coste)prox.set(key,{n,coste,plan:[...x.plan,par]});
+  }
+  dp=prox;
+ }
+ const best=[...dp.values()].sort((a,b)=>b.n[0]+b.n[1]-a.n[0]-a.n[1]||a.coste-b.coste)[0];
+ filas.forEach((f,i)=>{
+  f.prot=best.plan[i];f.def=falta.map((v,k)=>v-best.n[k]);
+  f.libres=f.cuota.map((v,k)=>f.lib[k?'PJO':'PS']?Math.max(0,v-f.usadosDia[k]):0);
+ });
+}
+function estadoDia211(f){
+ return [f.cierre||(f.jef?'Jefatura parcial':f.rpa?'RPA liberada':f.lib.PS&&f.lib.PJO?'Liberada':f.lib.PS||f.lib.PJO?'Parcial':'Vigente'),f.def.some(Boolean)?'Déficit semanal '+f.def.join('/'):''].filter(Boolean).join(' · ');
+}
+function textoLib211(f,k){
+ const clave=k?'PJO':'PS';
+ return !f.lib[clave]?'—':f.libres[k]+(f.manual[clave]?' manual':' auto');
+}
+function valores211(f){return [formatearFechaCL(f.d),f.dias,...f.prot,textoLib211(f,0),textoLib211(f,1),estadoDia211(f)]}
+function tabla211(head,body){return '<div class="scroll211"><table class="grid211"><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+body.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
+const cab211=['Familia','Previstos','Agendados','Protegidos','Lib. auto','Lib. manual'];
+function totales211(){
+ return ['PS','PJO + PA'].map((tipo,k)=>{
+  const suma=fn=>lista211.reduce((s,f)=>s+fn(f),0),manual=f=>!!f.manual[k?'PJO':'PS'];
+  return [tipo,suma(f=>f.cuota[k]),suma(f=>f.usadosDia[k]),suma(f=>f.prot[k]),suma(f=>manual(f)?0:f.libres[k]),suma(f=>manual(f)?f.libres[k]:0)];
+ });
+}
+function render211(){
+ if(!esUsuarioAdmin||!currentUser)return;
+ const cfg=obtenerCriteriosActivos(),hoy=fechaLocalISO(new Date()),desde=el211('from211').value,n=+el211('range211').value;
+ const body=el211('rows211'),res=el211('summary211');
+ lista211=[];body.replaceChildren();el211('detail211').replaceChildren();el211('pdf211').disabled=true;
+ if(!cfg.pat2||!desde||desde<hoy||desde>'9998-12-31'){res.textContent=!cfg.pat2?'Protección inactiva. Revise la matriz publicada.':'Seleccione una fecha desde hoy.';return}
+ const hasta=sumar211(desde,n-1),c=pat29Config(cfg);
+ const semanas=new Set();
+ for(let i=0;i<n;i++)semanas.add(pat29Dias(sumar211(desde,i))[0]);
+ for(const lunes of semanas){
+  const filas=[];
+  for(const year of new Set(pat29Dias(lunes).map(d=>+d.slice(0,4))))cargarFeriadosChile(year);
+  pat29Estado(lunes,eventosCache,cfg,filas);
+  for(const f of filas){
+   if(f.d<desde||f.d>hasta)continue;
+   f.dias=(Date.parse(f.d)-Date.parse(hoy))/86400000;f.manual=c.liberadas[f.d]||{};
+   lista211.push(f);
+  }
+ }
+ res.innerHTML=tabla211(cab211,totales211())+'<p class="meta-info">El déficit semanal se indica en orden PS / PJO y se calcula de lunes a jueves completos. Las excepciones manuales prevalecen en el desglose.</p>';
+ for(const f of lista211){
+  const tr=body.insertRow();tr.dataset.fecha=f.d;tr.onclick=()=>{detalle211(f);el211('detail211').scrollIntoView({block:'nearest'})};
+  valores211(f).forEach((v,i)=>{
+   const td=tr.insertCell();
+   if(i===0){const btn=document.createElement('button');btn.textContent=v;td.append(btn)}else td.textContent=v;
+   if(i===4||i===5)td.className=v.includes('auto')?'auto':v.includes('manual')?'manual':'';
+   if(i===6)td.className=f.def.some(Boolean)?'bad':f.rpa?'rpa':'';
+  });
+ }
+ el211('pdf211').disabled=!lista211.length;
+ const actual=lista211.find(f=>f.d===seleccion211);if(actual)detalle211(actual);
+}
+function detalle211(f){
+ if(!esUsuarioAdmin||!currentUser)return;
+ seleccion211=f.d;
+ for(const tr of el211('rows211').rows)tr.classList.toggle('picked',tr.dataset.fecha===f.d);
+ const info=el211('detail211');
+ info.innerHTML='<strong>'+formatearFechaCL(f.d)+' · '+estadoDia211(f)+'</strong>'+tabla211(['Familia','Previstos','Agendados','Protegidos','Liberados','Umbral automático'],['PS','PJO + PA'].map((t,k)=>[t,f.cuota[k],f.usadosDia[k],f.prot[k],textoLib211(f,k),formatearFechaCL(sumar211(f.d,k?-25:-20))]))+
+ (f.bloques.length?tabla211(['Bloque','Máximo','Cupos libres','Min libres','Mayor tramo (min)'],f.bloques)+'<p class="meta-info">Los minutos libres describen la franja horaria. Para agendar también deben quedar cupos y cumplirse los plazos y restricciones.</p>':'')+
+ '<div class="tools211"><button class="btn btn-outline" onclick="accion211(0)">Liberar PS</button><button class="btn btn-outline" onclick="accion211(1)">Liberar PJO</button><button class="btn btn-outline" onclick="accion211(2)">Liberar ambas</button><button class="btn btn-outline" onclick="accion211(3)">Restaurar ambas</button><button class="btn btn-primary" onclick="accion211(4)">Ir al día</button></div>';
+ if(!el211('params211').open)el211('pat29-fecha').value=f.d;
+ const botones=info.querySelectorAll('button');
+ botones[0].disabled=f.dias<=20;botones[1].disabled=f.dias<=25;botones[2].disabled=f.dias<=25;
+}
+function accion211(i){
+ if(!esUsuarioAdmin||!currentUser||!lista211.some(f=>f.d===seleccion211))return;
+ if(i===4){if(calendar&&cerrarModalAuditoria()!==false)calendar.changeView('timeGridDay',seleccion211);return}
+ if(i<3&&lista211.find(f=>f.d===seleccion211).dias<=(i===1?25:20))return alert('La reserva seleccionada ya se liberó automáticamente.');
+ el211('pat29-fecha').value=seleccion211;el211('pat29-familia').value=['PS','PJO','AMBAS','AMBAS'][i];pat29Liberar(i===3);
+}
+function informe211(){
+ if(!esUsuarioAdmin||!currentUser)return;
+ render211();if(!lista211.length)return;
+ if(!window.jspdf?.jsPDF)return alert('No se pudo cargar la biblioteca PDF.');
+ const doc=new window.jspdf.jsPDF({orientation:'landscape'});
+ doc.setFontSize(16);doc.text('JG Illapel   /   Control de reservas PAT 2027',14,16);
+ doc.setFontSize(10);doc.text('Matriz publicada al '+formatearFechaCL(fechaLocalISO(new Date()))+'   |   Desde '+formatearFechaCL(el211('from211').value)+'   |   '+el211('range211').value+' días',14,24);
+ doc.autoTable({startY:29,head:[cab211],body:totales211(),styles:{fontSize:9}});
+ doc.setFontSize(9);doc.text(['Distribución semanal posible de lunes a jueves. PJO incluye abreviados. RPA exclusiva se administra aparte. Déficit semanal en orden PS / PJO.','Liberación sobre cuota sin usar al consultar, sin reconstruir usos anteriores. PS a 20 días y PJO a 25 días. Se prioriza la marca manual.'],14,doc.lastAutoTable.finalY+7);
+ doc.autoTable({startY:doc.lastAutoTable.finalY+17,head:[['Fecha','Días','PS proteg.','PJO proteg.','Lib. PS','Lib. PJO','Jornada']],body:lista211.map(valores211),styles:{fontSize:9},margin:{bottom:16}});
+ const total=doc.getNumberOfPages();for(let i=1;i<=total;i++){doc.setPage(i);doc.text('PAT 2027   /   '+i+' de '+total,263,203)}
+ doc.save('Reservas_PAT_'+el211('from211').value+'.pdf');
+}
 
     function aplicarPresetAuditoria() {
       const preset = document.getElementById('audit-preset').value;
@@ -3362,7 +3492,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
             Object.keys(feriadosChileMap).forEach(k => {
               if (k.startsWith(`${anio}-`)) delete feriadosChileMap[k];
             });
-            Object.assign(feriadosChileMap, parsed);
+            Object.assign(feriadosChileMap, parsed);actualizar211();
             break;
           }
         } catch (err) {
@@ -3453,7 +3583,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
           }return copia;
         },undefined,false);
         if(!resultado.committed)throw Error('Agenda cambió o horario no verificable');
-        diagnostico.escrituras++;
+        
         try{await auditLogsRef.push({timestamp:new Date().toISOString(),usuario:currentUser.email,accion:'DEPURACION_PRIVACIDAD',rit:'MASIVO',fechaAudiencia:'-',horaAudiencia:'-',detalle:`Campos retirados de ${plan.length} audiencias.`});}
         catch(e){status.textContent='Depuración realizada; no se pudo registrar la bitácora. Informe al administrador.';return;}
         status.textContent=`Depuración completada: ${plan.length} audiencias. No se eliminaron registros completos.`;
@@ -3629,7 +3759,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
         const colorEv = resolverColorEvento(item);
         const inicioNorm = normalizarHoraExcel(item.inicio) || item.inicio;
         const finEv = calcularFinEfectivo({ ...item, inicio: inicioNorm });
-        const durMin = Math.max(15, aMinutos(finEv) - aMinutos(inicioNorm));
+        const durMin = minutosJOS(item) || Math.max(15, aMinutos(finEv) - aMinutos(inicioNorm));
 
         calendar.addEvent({
           id: id,
@@ -3646,7 +3776,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
             duracionMin: durMin,
             salaDetalle: esBloqueoJefatura(item) ? (item.sala || '') : '',
             esBloqueo: esBloqueoJefatura(item),
-            esJosReserva: esAudienciaJos(item),
+            esJosReserva: esAudienciaJos(item), josSinFin:esAudienciaJos(item)&&!minutosJOS(item),
             patVisual: clasificacionVisualPAT(item),
             esReceso: false
           }
@@ -3730,7 +3860,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
 
     function extraerHoraTerminoDesdeTexto(texto, inicioMin) {
       const s = String(texto || "");
-      const mRango = s.match(/(\d{1,2}:\d{2})\s*(?:-|a|hasta|al)\s*(\d{1,2}:\d{2})/i);
+      const mRango = s.match(/(\d{1,2}:\d{2})(?::\d{2})?\s*(?:-|–|—|a|hasta|al)\s*(\d{1,2}:\d{2})/i);
       if (mRango) {
         const finM = aMinutos(mRango[2]);
         if (finM > inicioMin) return deMinutos(finM);
@@ -4002,7 +4132,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
           if (isList) {
             const subDetalle = props.salaDetalle
               ? `<div class="agenda-list-submeta">${props.salaDetalle} (${props.inicioHora} – ${props.finHora})</div>`
-              : `<div class="agenda-list-submeta">${props.inicioHora} – ${props.finHora} (${props.duracionMin || 15} min)</div>`;
+              : `<div class="agenda-list-submeta">${props.josSinFin?props.inicioHora+' · Verificar término JOS':`${props.inicioHora} – ${props.finHora} (${props.duracionMin || 15} min)`}</div>`;
             return {
               html: `<div class="fc-event-title">${props.patVisual?.fuera?'<span class="pat-warning" aria-label="Fuera de bloque autorizado">⚠ </span>':''}${arg.event.title}</div>${subDetalle}`
             };
@@ -4011,7 +4141,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
           if (isTimeGrid && props.duracionMin > 15) {
             return {
               html: `<div class="fc-event-title">${props.patVisual?.fuera?'<span class="pat-warning" aria-label="Fuera de bloque autorizado">⚠ </span>':''}${arg.event.title}</div>
-                     <div class="ev-extended-badge">⏱ ${props.inicioHora} – ${props.finHora} (${props.duracionMin} min)</div>`
+                     <div class="ev-extended-badge">⏱ ${props.josSinFin?props.inicioHora+' · Verificar término JOS':`${props.inicioHora} – ${props.finHora} (${props.duracionMin} min)`}</div>`
             };
           }
           return {
@@ -4092,7 +4222,8 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
       for (const item of Object.values(eventosCache)) {
         if (!item || !item.fecha || !cuentaCupo(item)) continue;
         const f = item.fecha, cfg = obtenerCriteriosActivos();
-        const r = histCarga(item, cfg);
+        const tramo = minutosJOS(item);
+        const r = esAudienciaJos(item) ? (tramo ? {p:tramo,q:tramo} : null) : histCarga(item, cfg);
         const p = Number(r?.p), q = Number(r?.q);
         if (!r || !Number.isFinite(p) || !Number.isFinite(q) || p <= 0 || q < p) { sinMatrizPorFecha[f] = (sinMatrizPorFecha[f] || 0) + 1; continue; }
         p75PorFecha[f] = Math.round(((p75PorFecha[f] || 0) + p)*100)/100;
@@ -4215,17 +4346,17 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
 
     function escucharBaseDatos() {
       metaCargaRef.on('value', (snap) => {
-        diagnostico.meta++; ultimaMetaCarga=snap.val(); actualizarEtiquetaUltimaCarga(ultimaMetaCarga);
+         ultimaMetaCarga=snap.val(); actualizarEtiquetaUltimaCarga(ultimaMetaCarga);
       });
 
       if (criteriosPredictivosRef) {
         criteriosPredictivosRef.on('value', (snap) => {
-          diagnostico.criterios++;
+          
           const val = snap.val();
           criteriosPredictivosCache = normalizarCriteriosPredictivos(val);
           renderizarEventosCalendario();
           recalcularCargaPonderada(); actualizarContadoresVisuales(); renderReferencia(); if(document.getElementById("tiempos-modal").style.display==="flex") renderTiempos();
-          if (esUsuarioAdmin && document.getElementById("tab-overload").classList.contains("active")) renderSobrecarga();
+          actualizar211();
           if (document.getElementById('predict-modal').style.display === 'flex') {
             poblarSelectorTiposPredictivo(true);
             ejecutarBusquedaPredictiva();
@@ -4237,7 +4368,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
       }
 
       agendaRef.on('value', (snapshot) => {
-        diagnostico.agenda++; eventosCache = snapshot.val() || {};
+         eventosCache = snapshot.val() || {};
         busquedaAgendaLista = true;
         renderReservasJef();
         actualizarAlertasJornada();
@@ -4252,7 +4383,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
         });
 
         recalcularCargaPonderada();
-        if (esUsuarioAdmin && document.getElementById('tab-overload').classList.contains('active')) renderSobrecarga();
+        actualizar211();
         if (!ultimaMetaCarga) actualizarEtiquetaUltimaCarga(null);
 
         if (!calendar || operacionMasivaEnCurso) return;
@@ -4370,7 +4501,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
       const esBloq = esBloqueoJefatura(item);
       const inicioNorm = normalizarHoraExcel(item.inicio) || item.inicio;
       const finEfectivo = calcularFinEfectivo({ ...item, inicio: inicioNorm });
-      const durMin = Math.max(15, aMinutos(finEfectivo) - aMinutos(inicioNorm));
+      const durMin = minutosJOS(item) || Math.max(15, aMinutos(finEfectivo) - aMinutos(inicioNorm));
       const feriadoDia = item.fecha ? feriadosChileMap[item.fecha] : null;
 
       document.getElementById('det-id').value = id;
@@ -4396,7 +4527,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
         const filas = [
           ["Tipo de Audiencia:", item.tipo || "-"],
           ["Fecha:", `${formatearFechaCL(item.fecha)}${feriadoDia ? ` (Feriado: ${feriadoDia})` : ''}`],
-          ["Horario:", `${inicioNorm || "-"} a ${finEfectivo} hrs (${durMin} min)`]
+          ["Horario:", esAudienciaJos(item)&&!minutosJOS(item)?inicioNorm+' · Verificar término JOS':`${inicioNorm || "-"} a ${finEfectivo} hrs (${durMin} min)`]
         ];
         document.getElementById('det-content').innerHTML = filas
           .map(([lbl, val]) => `<div class="detail-lbl">${lbl}</div><div class="detail-val">${textoDetalleSeguro(val)}</div>`)
@@ -4435,7 +4566,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
     }
 
     function eliminarDesdeDetalle() {
-      if(eventosCache[document.getElementById("det-id")?.value]?.reservaJefatura){alert("Gestione la reserva desde Auditoría.");return;}
+      if(eventosCache[document.getElementById("det-id")?.value]?.reservaJefatura){alert("Gestione la reserva desde Administración.");return;}
       const id = document.getElementById('det-id').value;
       const item = eventosCache[id];
       if (id && confirm("¿Eliminar este registro de la agenda?")) {
@@ -4947,7 +5078,7 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
         return { inicio: normalizarHoraExcel(val), fin: null };
       }
       const str = String(val).trim();
-      const mRango = str.match(/(\d{1,2}:\d{2})\s*(?:-|a|hasta|al)\s*(\d{1,2}:\d{2})/i);
+      const mRango = str.match(/(\d{1,2}:\d{2})(?::\d{2})?\s*(?:-|–|—|a|hasta|al)\s*(\d{1,2}:\d{2})/i);
       if (mRango) {
         return {
           inicio: normalizarHoraExcel(mRango[1]),
@@ -5031,7 +5162,9 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
         let finRaw = finCol || horarioParsed.fin;
 
         if (!finRaw && colDuracion !== -1 && inicio) {
-          const durVal = parseInt(String(row[colDuracion] ?? "").replace(/\D/g, ""), 10);
+          const valorDur=row[colDuracion], textoDur=String(valorDur??'').trim();
+          const reloj=textoDur.match(/^(\d{1,2}):([0-5]\d)(?::[0-5]\d)?$/);
+          const durVal=reloj?Number(reloj[1])*60+Number(reloj[2]):typeof valorDur==='number'&&valorDur>0&&valorDur<1?Math.round(valorDur*1440):Math.round(parseFloat(textoDur.replace(',','.')));
           if (durVal > 0) {
             finRaw = deMinutos(aMinutos(inicio) + durVal);
           }
@@ -5046,6 +5179,9 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
           continue;
         }
 
+        if(esAudienciaJos({tipo})&&(!finRaw||aMinutos(finRaw)<=aMinutos(inicio))){
+          return {error:'Fila '+(r+1)+': falta un término o duración válida para JOS. Revise el Excel antes de continuar.'};
+        }
         const fin = calcularFinEfectivo({ inicio, fin: finRaw, tipo });
 
         fechasDetectadas.add(fecha);
@@ -5168,8 +5304,8 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
       const importUid=currentUser.uid;
       const file = e.target.files[0];
       if (!file) return;
+      if(cerrarModalAuditoria()===false){e.target.value='';return;}
       cerrarSidebarMovil();
-      cerrarModalAuditoria();
 
       const modalImp = document.getElementById('import-progress-modal');
       const actionsImp = document.getElementById('import-progress-actions');
@@ -5291,8 +5427,8 @@ html:root .fc .fc-list-event.pat-visual .fc-list-event-dot{border-color:var(--pa
       const importUid=currentUser.uid;
       const file = e.target.files[0];
       if (!file) return;
+      if(cerrarModalAuditoria()===false){e.target.value='';return;}
       cerrarSidebarMovil();
-      cerrarModalAuditoria();
 
       leerArchivoExcel(file, (res, nombreArchivo) => {
         e.target.value = '';
@@ -5869,7 +6005,7 @@ function pat2Reglas(cfg){const especiales=cfg.reglas.filter(r=>['pat_b6_jos_efec
 function pat2Preparar(){if(!esUsuarioAdmin)return;if(!confirm('Preparar matriz revisión 2 como borrador. Reemplaza las reglas agrupadas; conserva bloques, histórico y excepciones. Revise antes de publicar.'))return;const c=criteriosEdicion();c.reglas=pat2Reglas(c);c.pat2=true;renderizarPanelCriteriosAdmin();}
 function pat2Activo(){return !!obtenerCriteriosActivos().pat2;}
 function pat2Liberada(fecha){return !!obtenerCriteriosActivos().rpaLiberadas?.[fecha];}
-function pat2Liberar(){if(!esUsuarioAdmin)return;const f=prompt('Fecha RPA (AAAA-MM-DD)');if(!f||!esDiaReservadoRPA(f))return alert('Fecha RPA inválida');const c=criteriosEdicion();c.rpaLiberadas={...(c.rpaLiberadas||{})};if(c.rpaLiberadas[f])delete c.rpaLiberadas[f];else c.rpaLiberadas[f]=true;alert('Cambio en borrador. Publique para aplicar.');}
+function pat2Liberar(){if(!esUsuarioAdmin)return;const f=prompt('Fecha RPA (AAAA-MM-DD)');if(!f||!esDiaReservadoRPA(f))return alert('Fecha RPA inválida');const c=criteriosEdicion();c.rpaLiberadas={...(c.rpaLiberadas||{})};if(c.rpaLiberadas[f])delete c.rpaLiberadas[f];else c.rpaLiberadas[f]=true;marcar211();alert('Cambio en borrador. Publique para aplicar.');}
 function pat2Complejidad(r){const f=patFamilia(r);const n=Number(document.getElementById('pat2-acusados')?.value||0);const ab=document.getElementById('pat2-abrev')?.checked;return {forzar:f==='PJO'&&(n>=2||ab||document.getElementById('pat2-compleja')?.checked),compleja:!!document.getElementById('pat2-compleja')?.checked};}
 function pat2FamiliaEvento(e){const t=normTxt(e.tipo);if(/preparacion.*juicio oral/.test(t)&&!/simplificado/.test(t))return 'PJO';if(/procedimiento simplificado/.test(t)&&!/preparacion|juicio oral/.test(t))return 'PS';return patFamilia(histMatch(e.tipo,obtenerCriteriosActivos().reglas));}
 function pat2ReservaAnterior(fecha,regla,datos,bloque,duracion){if(esDiaReservadoRPA(fecha))return true;const f=patFamilia(regla),dow=new Date(fecha+'T12:00:00').getDay();if(![1,2,3,4].includes(dow))return true;const es=Object.values(datos||{}).filter(e=>cuentaCupo(e)&&e.fecha===fecha);const falt={PS:Math.max(0,3-es.filter(e=>pat2FamiliaEvento(e)==='PS').length-(f==='PS'?1:0)),PJO:Math.max(0,([2,4].includes(dow)?2:1)-es.filter(e=>pat2FamiliaEvento(e)==='PJO').length-(f==='PJO'?1:0))};const bs=bloquesVigentes().filter(b=>['B3','B4','B5'].includes(b.id)).map(b=>{const a=aMinutos(b.inicio),z=aMinutos(b.fin),occ=es.filter(e=>aMinutos(e.inicio)>=a&&aMinutos(e.inicio)<z);return {id:b.id,c:Math.max(0,maxBloque(fecha,b)-occ.length-(b.id===bloque?1:0)),m:Math.max(0,z-a-occ.reduce((sum,e)=>sum+pat2Min(e),0)-(b.id===bloque?duracion:0))};});for(const b of bs){const orig=bloquesVigentes().find(x=>x.id===b.id);if(Object.values(datos||{}).some(e=>e.fecha===fecha&&(esBloqueoJefatura(e)||esAudienciaJos(e))&&solapaJefatura(e,aMinutos(orig.inicio),aMinutos(orig.fin)))){b.c=0;b.m=0;}}const jobs=[...Array(falt.PS).fill(23),...Array(falt.PJO).fill(11)];function fit(i){if(i===jobs.length)return true;for(const b of bs){if(b.c&&b.m>=jobs[i]){b.c--;b.m-=jobs[i];if(fit(i+1))return true;b.c++;b.m+=jobs[i];}}return false;}return fit(0);}
@@ -5879,31 +6015,50 @@ function pat29Familia(r){return [69,129].includes(+r?.codigo)?'PJO':patFamilia(r
 function pat29Evento(e){return pat29Familia({codigo:e.codigoTipoAudiencia})||pat29Familia(histMatch(e.tipo,obtenerCriteriosActivos().reglas))||pat2FamiliaEvento(e);}
 function pat29Dias(f){const d=new Date(f+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return Array.from({length:4},(_,i)=>{const x=new Date(d);x.setDate(x.getDate()+i);return fechaLocalISO(x);});}
 function pat29Objetivo(c){return [Math.ceil(c.ps*(1+c.extraPS/100)),Math.ceil(c.pjo*(1+c.extraPJO/100))];}
-function pat29Estado(fecha,datos,cfg=obtenerCriteriosActivos()){
+function liberacionPAT(d,hoy,manual={}){
+ const dias=(Date.parse(d)-Date.parse(hoy))/86400000;
+ return {PS:!!manual.PS||dias<=20,PJO:!!manual.PJO||dias<=25};
+}
+function pat29Estado(fecha,datos,cfg=obtenerCriteriosActivos(),vista=null){
  const c=pat29Config(cfg), t=pat29Objetivo(c), dias=pat29Dias(fecha), all=Object.values(datos||{}), hoy=fechaLocalISO(new Date());
  const dur=code=>Math.ceil(Number(cfg.reglas.find(r=>+r.codigo===code)?.duracionP75)|| (code===21?23:11));
  const ps=dur(21), pj=dur(19);let usados=[0,0], opciones=[];
- for(const d of dias){const es=all.filter(e=>e&&e.fecha===d), rpa=esDiaReservadoRPA(d), lib=c.liberadas[d];
-  if(lib){const i=dias.indexOf(d);for(let k=0;k<2;k++)if(lib[k===0?'PS':'PJO'])t[k]-=Math.floor(pat29Objetivo(c)[k]/4)+(i<pat29Objetivo(c)[k]%4?1:0);}
-  for(const e of es.filter(cuentaCupo)){if(patRpa(e.tipo))continue;const f=pat29Evento(e);if(f)usados[f==='PS'?0:1]++;}
-  if(d<hoy||feriadosChileMap[d]||(rpa&&!pat2Liberada(d))||es.some(e=>esBloqueoJefatura(e)&&e.jornadaCompleta)||(cfg.excepcionesAdmin||[]).some(r=>r.tipo==='BLOQUEO_DIA_SEMANA'&&+r.diaSemana===new Date(d+'T12:00:00').getDay()&&(!r.desde||d>=r.desde)&&(!r.hasta||d<=r.hasta)))continue;
+ for(const d of dias){const es=all.filter(e=>e&&e.fecha===d), rpa=esDiaReservadoRPA(d), lib=liberacionPAT(d,hoy,c.liberadas[d]);
+  // Descontar solo la parte aún sin ocupar de la cuota diaria.
+  const usadosDia=[0,0], objetivo=pat29Objetivo(c), i=dias.indexOf(d);
+  for(const e of es.filter(cuentaCupo)){if(patRpa(e.tipo))continue;const f=pat29Evento(e);if(f)usadosDia[f==='PS'?0:1]++;}
+  for(let k=0;k<2;k++){
+   usados[k]+=usadosDia[k];
+   const cuota=Math.floor(objetivo[k]/4)+Number(i<objetivo[k]%4);
+   if(lib[k?'PJO':'PS'])t[k]-=Math.max(0,cuota-usadosDia[k]);
+  }
+  const fila=vista?{d,usadosDia,lib,cuota:objetivo.map(x=>Math.floor(x/4)+Number(i<x%4)),pares:[[0,0]],bloques:[],rpa,jef:es.some(esBloqueoJefatura)}:null;
+  if(vista)vista.push(fila);
+  if(!vista&&lib.PS&&lib.PJO)continue;
+  if(d<hoy||feriadosChileMap[d]||(rpa&&!pat2Liberada(d))||es.some(e=>esBloqueoJefatura(e)&&e.jornadaCompleta)||(cfg.excepcionesAdmin||[]).some(r=>r.tipo==='BLOQUEO_DIA_SEMANA'&&+r.diaSemana===new Date(d+'T12:00:00').getDay()&&(!r.desde||d>=r.desde)&&(!r.hasta||d<=r.hasta))){if(fila)fila.cierre=feriadosChileMap[d]?'Feriado':rpa&&!pat2Liberada(d)?'RPA exclusiva':fila.jef?'Jefatura':'Día bloqueado';continue;}
   let day=[[0,0]];const cap=Math.max(0,17-es.filter(cuentaCupo).length);
   for(const b of bloquesVigentes().filter(b=>['B3','B4','B5','B6'].includes(b.id))){const a=aMinutos(b.inicio),z=aMinutos(b.fin);let gaps=[[a,z]];for(const e of es){if(esRecesoPredefinido(e))continue;const x=aMinutos(e.inicio),y=Math.max(aMinutos(calcularFinEfectivo(e)),x+pat2Min(e));if(!Number.isFinite(x)||!Number.isFinite(y))continue;gaps=gaps.flatMap(([l,h])=>x>=h||y<=l?[[l,h]]:[[l,Math.max(l,x)],[Math.min(h,y),h]].filter(([u,v])=>v>u));}
    const slots=Math.max(0,maxBloque(d,b)-es.filter(e=>cuentaCupo(e)&&aMinutos(e.inicio)>=a&&aMinutos(e.inicio)<z).length);let pairs=[[0,0]];const p=b.id==='B6'||lib?.PS?Infinity:ps,j=lib?.PJO?Infinity:b.id==='B6'?60:pj;
+   if(fila)fila.bloques.push([b.id,maxBloque(d,b),slots,gaps.reduce((s,[l,h])=>s+h-l,0),Math.max(0,...gaps.map(([l,h])=>h-l))]);
    for(const [l,h] of gaps){const next=[];for(const [u,v] of pairs)for(let i=0;i<=slots-u-v;i++)for(let k=0;k<=slots-u-v-i;k++)if((i?i*p:0)+(k?k*j:0)<=h-l)next.push([u+i,v+k]);pairs=pat29Unique(next);}
    day=pat29Unique(day.flatMap(([u,v])=>pairs.map(([i,k])=>[u+i,v+k])).filter(([u,v])=>u+v<=cap));
-  }opciones.push(day);
+  }if(fila)fila.pares=day;opciones.push(day);
  }
- const falta=t.map((v,i)=>Math.max(0,v-usados[i]));let estados=[[0,0]];for(const day of opciones)estados=pat29Unique(estados.flatMap(([a,b])=>day.map(([u,v])=>[Math.min(falta[0],a+u),Math.min(falta[1],b+v)])));
+ const falta=t.map((v,i)=>Math.max(0,v-usados[i]));if(vista)return distribuir211(vista,falta);let estados=[[0,0]];for(const day of opciones)estados=pat29Unique(estados.flatMap(([a,b])=>day.map(([u,v])=>[Math.min(falta[0],a+u),Math.min(falta[1],b+v)])));
  return Math.min(...estados.map(([a,b])=>falta[0]+falta[1]-a-b));
 }
 function pat29Unique(a){return [...new Map(a.map(x=>[x.join(','),x])).values()];}
 function pat29Permite(datos,p,id=''){if(!pat2Activo()||!p.fecha||!pat29Dias(p.fecha).includes(p.fecha)||esDiaReservadoRPA(p.fecha)&&!pat2Liberada(p.fecha))return true;const base={...datos};delete base[id];const nuevo={...base,[id||'_pat29']:p};return pat29Estado(p.fecha,nuevo)<=pat29Estado(p.fecha,datos);}
-function pat29Render(){const c=pat29Config(criteriosEdicion()), el=document.getElementById('pat29-info');if(!el)return;for(const k of ['ps','pjo','extraPS','extraPJO'])document.getElementById('pat29-'+k).value=c[k];el.textContent='Objetivo semanal: '+pat29Objetivo(c).join(' PS / ')+' PJO + PA. Fechas liberadas: '+Object.entries(c.liberadas).map(([d,v])=>d+' ('+[v.PS?'PS':'',v.PJO?'PJO/PA':''].filter(Boolean).join(', ')+')').join('; ');}
-function pat29Editar(){if(!esUsuarioAdmin)return;const c=pat29Config(criteriosEdicion());for(const k of ['ps','pjo','extraPS','extraPJO'])c[k]=Number(document.getElementById('pat29-'+k).value);criteriosEdicion().proteccionLegal=pat29Config({proteccionLegal:c});pat29Render();}
-function pat29Liberar(restaurar=false){if(!esUsuarioAdmin)return;const d=document.getElementById('pat29-fecha').value,f=document.getElementById('pat29-familia').value;if(!d||!pat29Dias(d).includes(d))return alert('Seleccione una fecha de lunes a jueves.');const c=pat29Config(criteriosEdicion());if(!confirm((restaurar?'Restaurar':'Liberar')+' protección '+f+' para '+d+'? No modifica audiencias ni reservas RPA/Jefatura. Publique para aplicar.'))return;const v={...c.liberadas[d]};for(const k of f==='AMBAS'?['PS','PJO']:[f]){if(restaurar)delete v[k];else v[k]=true;}if(Object.keys(v).length)c.liberadas[d]=v;else delete c.liberadas[d];criteriosEdicion().proteccionLegal=c;pat29Render();}
+function pat29Render(){const c=pat29Config(criteriosEdicion()), el=document.getElementById('pat29-info');if(!el)return;for(const k of ['ps','pjo','extraPS','extraPJO'])document.getElementById('pat29-'+k).value=c[k];el.textContent='Objetivo semanal: '+pat29Objetivo(c).join(' PS / ')+' PJO + PA. Liberaciones manuales: '+Object.entries(c.liberadas).map(([d,v])=>d+' ('+[v.PS?'PS':'',v.PJO?'PJO/PA':''].filter(Boolean).join(', ')+')').join('; ');}
+function pat29Editar(){if(!esUsuarioAdmin)return;const c=pat29Config(criteriosEdicion());for(const k of ['ps','pjo','extraPS','extraPJO'])c[k]=Number(document.getElementById('pat29-'+k).value);criteriosEdicion().proteccionLegal=pat29Config({proteccionLegal:c});pat29Render();marcar211();}
+function pat29Liberar(restaurar=false){if(!esUsuarioAdmin)return;const d=document.getElementById('pat29-fecha').value,f=document.getElementById('pat29-familia').value;if(!d||!pat29Dias(d).includes(d))return alert('Seleccione una fecha de lunes a jueves.');const c=pat29Config(criteriosEdicion());if(!confirm((restaurar?'Restaurar':'Liberar')+' protección '+f+' para '+d+'? No modifica audiencias ni reservas RPA/Jefatura. Publique para aplicar.'))return;const v={...c.liberadas[d]};for(const k of f==='AMBAS'?['PS','PJO']:[f]){if(restaurar)delete v[k];else v[k]=true;}if(Object.keys(v).length)c.liberadas[d]=v;else delete c.liberadas[d];criteriosEdicion().proteccionLegal=c;pat29Render();marcar211();}
 
-function pat2Min(e){return Math.max(0,Number(e.patMinEstimados)||aMinutos(calcularFinEfectivo(e))-aMinutos(e.inicio)||0);}
+function minutosJOS(e){
+ if(!esAudienciaJos(e))return 0;
+ const inicio=normalizarHoraExcel(e.inicio), fin=normalizarHoraExcel(e.fin);
+ return inicio&&fin?Math.max(0,aMinutos(fin)-aMinutos(inicio)):0;
+}
+function pat2Min(e){return minutosJOS(e)||Math.max(0,Number(e.patMinEstimados)||aMinutos(calcularFinEfectivo(e))-aMinutos(e.inicio)||0);}
 function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspdf.jsPDF({orientation:'landscape'});doc.setFontSize(15);doc.text('Agenda JG Illapel | Matriz PAT vigente',14,15);doc.setFontSize(10);doc.text('Generado: '+new Date().toLocaleString('es-CL')+' | '+(cfg.pat2?'Revision 2':'Matriz anterior'),14,23);doc.autoTable({startY:28,head:[['Codigo','Tipologia','Bloque','Alternativas','N','P75','P90','Plazo','Restriccion']],body:cfg.reglas.map(r=>[r.codigo||'-',r.nombre,r.bloquePat,(r.alternativos||[]).join(', '),r.n??'-',r.duracionP75,r.duracionP90,r.tienePlazoLegal?r.diasMin+'-'+r.diasMax:'-',r.bloqueoTematico||'-']),styles:{fontSize:8},headStyles:{fillColor:[23,70,158]}});doc.addPage();doc.text(['Politica revision 2 (si esta publicada):','PS: 20-40 dias; PJO: 25-35 dias.','Reservas semanales PS / PJO+PA: '+pat29Objetivo(pat29Config(cfg)).join(' / ')+'. Liberacion administrativa por fecha.','PJO desde 2 acusados o abreviado conocido: B6, 60 min.','RPA: ultimo miercoles no feriado; liberacion por administracion autorizada.','B6 protegido; sin liberacion automatica.','N inferior a 20: referencia de muestra reducida.','Fechas RPA liberadas: '+Object.keys(cfg.rpaLiberadas||{}).join(', ')],14,18);doc.save('Matriz_PAT_vigente.pdf');}
 
     function obtenerCriteriosPredictivosDefault() {
@@ -6319,7 +6474,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
         bloque6LJFin: raw.bloque6LJFin || def.bloque6LJFin,
         pausaLJInicio: raw.pausaLJInicio || def.pausaLJInicio,
         pausaLJFin: raw.pausaLJFin || def.pausaLJFin,
-        horizonteSinPlazoDias: Math.min(120, Math.max(15, Number(raw.horizonteSinPlazoDias) === 100 ? 120 : Number(raw.horizonteSinPlazoDias) || 120)),
+        horizonteSinPlazoDias: Math.min(120, Math.max(15, Math.floor(Number(raw.horizonteSinPlazoDias) || 120))),
         bloquesPermitidos: bloquesNorm,
         autoConversionP90: raw.autoConversionP90 !== undefined ? Boolean(raw.autoConversionP90) : def.autoConversionP90,
         descontarBloqueosJefatura: false,
@@ -6475,7 +6630,9 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
       if([69,129].includes(+regla.codigo))bs=['B5','B6'];
       if(!c.forzar&&c.compleja&&bs.includes('B5'))bs=['B5',...bs.filter(b=>b!=='B5')];
       if(!c.forzar&&f==='PJO'&&!c.compleja)bs=bs.filter(b=>b!=='B6');
-      const res=[...new Set(bs)].map(b=>evaluarBloquePAT(isoDate,{...regla,bloquePat:b},duracionesReq,opts));return res.find(x=>x.disponible&&!x.exceso)||res.find(x=>x.disponible)||res[0]||{disponible:false};
+      if(c.compleja)bs.push('B6');
+      if(opts.bloqueElegido)bs=bs.filter(b=>b===opts.bloqueElegido);
+      const res=[...new Set(bs)].map(b=>evaluarBloquePAT(isoDate,{...regla,bloquePat:b},duracionesReq,opts));if(opts.todas&&c.compleja)return res.filter(x=>x.disponible);return res.find(x=>x.disponible&&!x.exceso)||res.find(x=>x.disponible)||res[0]||{disponible:false};
     }
     function evaluarBloquePAT(isoDate, regla, duracionesReq, opts = {}) {
       const cfg = obtenerCriteriosActivos();
@@ -6677,17 +6834,33 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
       const maxTotalDia = maxOrdinario + maxB6;
       const cargaTotalRatio = maxTotalDia > 0 ? (audienciasDia.length / maxTotalDia) : 0;
       const usoP90 = cfg.pat2 ? pat2Complejidad(regla).compleja : Boolean(cfg.autoConversionP90 && cargaTotalRatio >= 0.65 && duracionesReq.p90 > duracionesReq.p75);
-      const duracionAplicada = Math.ceil(cfg.pat2 && pat2Complejidad(regla).forzar ? 60 : usoP90 ? duracionesReq.p90 : duracionesReq.p75);
+      const duracionAplicada = Math.ceil(cfg.pat2 && pat2Complejidad(regla).forzar ? Math.max(60,usoP90?duracionesReq.p90:0) : usoP90 ? duracionesReq.p90 : duracionesReq.p75);
       const cargaBloque=audienciasDia.filter(e=>aMinutos(e.inicio)>=targetBlq.bIniM&&aMinutos(e.inicio)<targetBlq.bFinM).reduce((a,e)=>a+pat2Min(e),0);
       const exceso=cfg.pat2?Math.max(0,cargaBloque+duracionAplicada-(targetBlq.bFinM-targetBlq.bIniM)):0;
       
 
       // Regla Operativa N.° 4: Juicios efectivos (JOS) en Bloque 6 se calculan retrospectivamente desde las 13:15 hrs
+      if(usoP90&&exceso)return {disponible:false,motivo:'Minutos insuficientes para P90'};
+      let libresContinuos=0;
       const esJosRetrospectivo = regla.id === "pat_b6_jos_efectivo" || normTxt(regla.nombre).includes("retrospectivo");
       let horaInicioSug = targetBlq.citacion || targetBlq.inicio;
       let horaFinSug = deMinutos(Math.min(targetBlq.bFinM, aMinutos(horaInicioSug) + duracionAplicada));
 
-      if (esJosRetrospectivo) {
+      if (usoP90) {
+        let inicioLibre=null, corrida=0;
+        const ocupados=eventosDia.map(e=>{
+          const x=aMinutos(normalizarHoraExcel(e.inicio)||e.inicio);
+          return [x,Math.max(aMinutos(calcularFinEfectivo(e)),x+pat2Min(e))];
+        });
+        for(let m=targetBlq.bIniM;m<targetBlq.bFinM;m++){
+          corrida=ocupados.some(([x,y])=>x<=m&&m<y)?0:corrida+1;
+          libresContinuos=Math.max(libresContinuos,corrida);
+          if(inicioLibre===null&&corrida>=duracionAplicada)inicioLibre=m+1-duracionAplicada;
+        }
+        if(inicioLibre===null)return {disponible:false,motivo:'Sin tiempo continuo para P90'};
+        horaInicioSug=deMinutos(inicioLibre);
+        horaFinSug=deMinutos(inicioLibre+duracionAplicada);
+      } else if (esJosRetrospectivo) {
         const cierreB6M = aMinutos(cfg.bloque6LJFin || "13:15");
         const iniRetroM = Math.max(aMinutos(cfg.bloque6LJInicio || "12:15"), cierreB6M - duracionAplicada);
         horaInicioSug = deMinutos(iniRetroM);
@@ -6714,7 +6887,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
         diaSemana: fechaObj.toLocaleDateString('es-CL', { weekday: 'long' }),
         inicio: horaInicioSug,
         fin: horaFinSug,
-        duracion: duracionAplicada,
+        duracion: duracionAplicada, libresContinuos,
         usoP90,
         bloqueId: targetBlq.id,
         bloqueNombre: targetBlq.nombre,
@@ -6736,16 +6909,55 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
       };
     }
 
+    // v2.12. La ventana de búsqueda es local y no modifica las reservas de la matriz.
+    function familiaVentana(regla){
+      if(!regla || esReglaJos(regla))return '';
+      const f=patFamilia(regla);
+      if(f)return f;
+      if(['pat_b4_simplificado_scp','pat_b3_vif_simp_scp'].includes(regla.id))return 'PS';
+      if(['pat_b4_pjo_ordinaria','pat_b5_pjo_incidencia','pat_b6_pjo_compleja'].includes(regla.id))return 'PJO';
+      return '';
+    }
+    function ventanaFamilia(regla,modo){
+      const f=familiaVentana(regla);
+      if(!f)return null;
+      const [min,max]=f==='PS'?[20,40]:[25,35];
+      const fuera=modo==='FUERA';
+      const tope=Math.min(120,Math.max(15,Math.floor(Number(obtenerCriteriosActivos().horizonteSinPlazoDias)||120)));
+      return {tienePlazo:true,fuera,dMin:fuera?max+1:min,dMax:fuera?tope:max,limite:max};
+    }
+    function ajustarVentana(regla,reset=false){
+      const sel=document.getElementById('pred-tiene-plazo'),familia=familiaVentana(regla);
+      if(reset||sel.dataset.familia!==familia||sel.dataset.regla!==(regla?.id||'')){
+        sel.dataset.familia=familia;sel.dataset.regla=regla?.id||'';
+        document.getElementById('pred-etiqueta-plazo').textContent=familia?'Programación':'¿Tiene Plazo Legal?';
+        if(familia){
+          sel.replaceChildren(new Option('Dentro de plazo','SI'),new Option('Fuera de plazo','FUERA'));
+          sel.value='SI';
+        }else{
+          sel.replaceChildren(new Option('No (según matriz)','NO'),new Option('Sí (Acotar a plazo legal)','SI'));
+          sel.value=regla?.tienePlazoLegal?'SI':'NO';
+          precargarPlazoPredictivo(regla);
+        }
+      }
+      const rango=ventanaFamilia(regla,sel.value);
+      for(const [id,key] of [['pred-dias-min','dMin'],['pred-dias-plazo','dMax']]){
+        const input=document.getElementById(id);input.disabled=!!rango;
+        if(rango)input.value=rango[key];
+      }
+      mostrarCamposPlazo();
+    }
     function rangoPredictivo(regla,override) {
       const min=Number(regla.diasMin ?? 1), max=Number(regla.diasMax ?? 120);
       const dMin=Math.max(0,min), dMax=Math.min(120,max);
-      if(pat2Activo()&&patFamilia(regla))return {tienePlazo:true,dMin:patFamilia(regla)==="PS"?20:25,dMax:patFamilia(regla)==="PS"?40:35};
+      const ventana=ventanaFamilia(regla,override?.modo);
+      if(ventana)return ventana;
       if(override?.modo==='SI') return {tienePlazo:true,dMin:Math.max(dMin,override.min),dMax:Math.min(dMax,override.max)};
       return {tienePlazo:override?.modo==='NO'?false:Boolean(regla.tienePlazoLegal),dMin,dMax};
     }
     function leerPlazoPredictivo(){
       const modo=document.getElementById('pred-tiene-plazo').value;
-      if(modo==='NO')return {modo};
+      if(modo==='NO'||modo==='FUERA')return {modo};
       const a=document.getElementById('pred-dias-min'),b=document.getElementById('pred-dias-plazo');
       const min=a.valueAsNumber,max=b.valueAsNumber;
       return Number.isInteger(min)&&Number.isInteger(max)&&min>=0&&max>=min&&max<=120?{modo,min,max}:null;
@@ -6755,7 +6967,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
       document.getElementById('pred-dias-plazo').value=Math.min(120,regla?.diasMax??120);
     }
     function mostrarCamposPlazo(){
-      const visible=document.getElementById('pred-tiene-plazo').value==='SI';
+      const visible=document.getElementById('pred-tiene-plazo').value!=='NO';
       for(const id of ['pred-fg-dias-plazo','pred-fg-max-plazo'])document.getElementById(id).style.display=visible?'block':'none';
     }
     function buscarPrimerosCuposCompatibles(regla, fechaBaseISO, extraIntervinientes = 0, duracionManual = null, maxResultados = 8, overridePlazo = null) {
@@ -6763,7 +6975,10 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
       const duraciones = calcularDuracionesRequeridas(regla, extraIntervinientes, duracionManual);
       const [yb, mb, db] = fechaBaseISO.split("-").map(Number);
 
-      const {tienePlazo,dMin,dMax}=rangoPredictivo(regla,overridePlazo);
+      const {tienePlazo,dMin,dMax,fuera}=rangoPredictivo(regla,overridePlazo);
+      const hoy=fechaLocalISO(new Date());
+      // Una fecha puede generar varias tarjetas P90. Paginar por pantalla, sin truncar el horizonte.
+      if(fuera)maxResultados=Infinity;
 
       const esUrgencia = false;
 
@@ -6772,7 +6987,9 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
         const cursor = new Date(yb, mb - 1, db + offset);
         cargarFeriadosChile(cursor.getFullYear());
         const iso = fechaLocalISO(cursor);
-        const evalDia = evaluarDisponibilidadDiaMemoria(iso, regla, duraciones, { esControlDetencionUrgente: esUrgencia });
+        if(familiaVentana(regla)&&iso<hoy)continue;
+        const opciones = evaluarDisponibilidadDiaMemoria(iso, regla, duraciones, { todas:true, esControlDetencionUrgente: esUrgencia });
+        for(const evalDia of [opciones].flat())
         if (evalDia.disponible) {
           resultados.push({
             ...evalDia,
@@ -6780,11 +6997,15 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
             tienePlazoLegal: tienePlazo,
             plazoMaxAplicado: dMax
           });
-          if (resultados.length >= maxResultados) break;
         }
+        if(resultados.length>=maxResultados&&resultados.some(x=>x.bloqueId==='B6'||!x.usoP90))break;
+
       }
       if(cfg.pat2)resultados.sort((a,b)=>Number(!!a.exceso)-Number(!!b.exceso)||a.offsetDias-b.offsetDias);
-      return { duraciones, resultados, tienePlazo, dMin, dMax };
+      // Mantener visible el primer B6 aunque haya muchas alternativas anteriores.
+      const idx=resultados.findIndex(x=>x.usoP90&&x.bloqueId==='B6');
+      if(idx>=5)resultados.splice(4,0,resultados.splice(idx,1)[0]);
+      return { duraciones, resultados:resultados.slice(0,maxResultados), tienePlazo, dMin, dMax };
     }
 
     // -------------------------------------------------------------------------
@@ -6849,7 +7070,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
     }
 
     function onCambioPlazoPredictivo() {
-      mostrarCamposPlazo();
+      limiteResultadosPredictivos=5;
       ejecutarBusquedaPredictiva();
     }
 
@@ -6858,8 +7079,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
       const cfg = obtenerCriteriosActivos();
       const selId = document.getElementById('pred-tipo-select').value;
       const regla = cfg.reglas.find(r => r.id === selId);
-      document.getElementById('pred-tiene-plazo').value=regla?.tienePlazoLegal?'SI':'NO';
-      precargarPlazoPredictivo(regla);mostrarCamposPlazo();
+      ajustarVentana(regla,true);
       const durInput = document.getElementById('pred-duracion-override');
       if (regla && durInput) {
         durInput.value = regla.duracionP75 || 15;
@@ -6880,7 +7100,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
       const regla = cfg.reglas.find(r => r.id === selId);
       const contManual=document.getElementById('pred-resultados-container');
       document.getElementById('pat2-controls').style.display=cfg.pat2&&regla&&!esReglaJos(regla)?'block':'none';document.getElementById('pat2-pjo').style.display=patFamilia(regla)==='PJO'?'inline':'none';
-      for(const id of ['pred-tiene-plazo','pred-dias-min','pred-dias-plazo'])document.getElementById(id).disabled=!!(cfg.pat2&&patFamilia(regla));
+      ajustarVentana(regla);
       if(selId.startsWith('manual:')||!regla||esControlDetencion(regla.nombre)||!/^B[1-6]$/.test(regla.bloquePat)){
         const tipo=selId.startsWith('manual:')?selId.slice(7):regla?.nombre||'', h=histCarga({tipo},cfg);
         document.getElementById('pred-regla-resumen').textContent='Sin bloque predictivo predefinido. Utilice el registro manual.';
@@ -6888,13 +7108,18 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
         contManual.replaceChildren();const msg=document.createElement('p');msg.textContent='Seleccione un horario manualmente considerando la duración histórica. No se ejecutará una búsqueda sin criterio.';contManual.append(msg);const btn=document.createElement('button');btn.className='btn btn-success';btn.textContent='Ir a agendamiento manual';btn.onclick=()=>derivarManualPredictivo(tipo);contManual.append(btn);return;
       }
       if(!busquedaAgendaLista){contManual.textContent='Espere la carga de la agenda y vuelva a buscar.';return;}
-      const fechaBase = document.getElementById('pred-fecha-base').value || fechaLocalISO(new Date());
+      const baseInput=document.getElementById('pred-fecha-base');
+      if(familiaVentana(regla)&&(!baseInput.value||baseInput.value>'9998-12-31')){
+        contManual.textContent='Indique una fecha base válida para calcular el plazo.';
+        document.getElementById('pred-regla-resumen').textContent='Revise la fecha base.';return;
+      }
+      const fechaBase=baseInput.value||fechaLocalISO(new Date());
       const extraCount = Number(document.getElementById('pred-extra-count').value) || 0;
       const durOverride = Number(document.getElementById('pred-duracion-override').value) || 0;
       const plazo=leerPlazoPredictivo();
       if(!plazo){contManual.textContent='Revise el rango: mínimo y máximo deben ser enteros entre 0 y 120, con mínimo menor o igual al máximo.';document.getElementById('pred-regla-resumen').textContent='Rango inválido';return;}
       const rango=rangoPredictivo(regla,plazo);
-      if(rango.dMin>rango.dMax){contManual.textContent='El rango ingresado no coincide con los criterios temporales de la matriz.';document.getElementById('pred-regla-resumen').textContent='Sin rango compatible';return;}
+      if(rango.dMin>rango.dMax){contManual.textContent=rango.fuera?'Fuera de plazo comienza en el día '+rango.dMin+'. El horizonte configurado llega al día '+rango.dMax+'. Consulte a Administración para ampliar el horizonte.':'El rango ingresado no coincide con los criterios temporales de la matriz.';document.getElementById('pred-regla-resumen').textContent='Sin rango compatible';return;}
       const esUrgencia = false;
 
       renderReferencia();
@@ -6913,9 +7138,11 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
         plazo
       );
 
-      const descBloque = jos ? "JOS · 08:45–13:15" : `${regla.bloquePat} (${regla.bloquePat === "B6" ? "12:15–13:15" : "08:45–12:15"})`;
+      const descBloque = cfg.pat2&&!jos&&(pat2Complejidad(regla).compleja||pat2Complejidad(regla).forzar) ? (pat2Complejidad(regla).forzar?'B6 obligatorio':'Bloques de la tipología y B6') : jos ? "JOS · 08:45–13:15" : `${regla.bloquePat} (${regla.bloquePat === "B6" ? "12:15–13:15" : "08:45–12:15"})`;
 
-      const descVentana = tienePlazo
+      const descVentana = familiaVentana(regla)
+        ? (rango.fuera?'Fuera de plazo':'Dentro de plazo')+' · días '+dMin+' a '+dMax+' · '+formatearFechaCL(sumar211(fechaBase,dMin))+' al '+formatearFechaCL(sumar211(fechaBase,dMax))
+        : tienePlazo
         ? `Plazo legal acotado: +${dMin} a +${dMax} días`
         : `Sin plazo legal: búsqueda +${dMin} a +${dMax} días (según matriz)`;
 
@@ -6930,17 +7157,23 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
       }
 
       const cont = document.getElementById('pred-resultados-container');
+      cont.scrollTop=0;
       if (!resultados.length) {
         cont.innerHTML = `<div role="alert" style="padding:1rem; background:rgba(197,34,31,0.16); border:1px solid #c5221f; border-radius:10px; color:var(--theme-f28b82); font-size:0.84rem;">
           <strong>ALERTA: SIN DISPONIBILIDAD.</strong><br>
           No se encontraron cupos en los bloques PAT B1-B6, de lunes a jueves, entre 08:45 y 13:15 (con receso 10:45–11:00), dentro del rango consultado (+${dMin} a +${dMax} días).
         </div>`;
+        if(familiaVentana(regla)&&!rango.fuera){
+          const ampliar=document.createElement('button');ampliar.className='btn btn-primary';ampliar.type='button';
+          ampliar.textContent='Ver fuera de plazo';
+          ampliar.onclick=()=>{document.getElementById('pred-tiene-plazo').value='FUERA';onCambioPlazoPredictivo()};cont.append(ampliar);
+        }
         const btn=document.createElement("button");btn.className="btn btn-outline";btn.textContent="Ir a agendamiento manual";btn.onclick=()=>derivarManualPredictivo(regla.nombre);cont.append(btn);
         return;
       }
 
-      cont.innerHTML = resultados.slice(0,limiteResultadosPredictivos).map((slot,idx)=>`<div class="predict-slot-card"><div class="pred-compact"><strong>${formatearFechaCL(slot.fecha)} · ${slot.inicio}–${slot.fin}</strong> <span class="pred-days">En ${Math.round((Date.parse(slot.fecha)-Date.parse(fechaBase))/86400000)} días</span><br>${slot.esJosEspecial?'Reserva JOS · '+slot.duracion+' min efectivos':slot.bloqueId+' · '+slot.cuposBloqueDisp+'/'+slot.cuposBloqueMax+' cupos libres'} · ${textoCantidadAudiencias(ocupacionPAT(slot.fecha))}${slot.usoP90?' · P90':''}${slot.exceso?' · EXCESO ESTIMADO +'+slot.exceso+' min':''}${alertasJornadaHtml(slot.fecha)}</div><div class="pred-acciones"><button type="button" class="btn btn-outline" data-ir-dia="${idx}">Ir al día</button><button type="button" class="btn btn-success" data-agendar="${idx}">Agendar en 1 clic</button></div></div>`).join('');
-      if(resultados.length>limiteResultadosPredictivos){const mas=document.createElement('button');mas.className='btn btn-outline';mas.textContent='Ver más fechas';mas.onclick=()=>{limiteResultadosPredictivos+=5;ejecutarBusquedaPredictiva();};cont.append(mas);}
+      cont.innerHTML = resultados.slice(0,limiteResultadosPredictivos).map((slot,idx)=>`<div class="predict-slot-card"><div class="pred-compact">${rango.fuera?'<strong style="background:#ffe4bf;color:#7c3500;padding:2px 6px;border-radius:5px">Fuera de plazo</strong> ':''}<strong>${formatearFechaCL(slot.fecha)} · ${slot.inicio}–${slot.fin}</strong> <span class="pred-days">${familiaVentana(regla)?'Día '+slot.offsetDias+' desde la base':'En '+slot.offsetDias+' días'}</span><br>${slot.esJosEspecial?'Reserva JOS · '+(aMinutos(slot.fin)-aMinutos(slot.inicio))+' min de agenda · '+slot.duracion+' min efectivos':slot.bloqueId+' · '+slot.cuposBloqueDisp+'/'+slot.cuposBloqueMax+' cupos libres'} · ${textoCantidadAudiencias(ocupacionPAT(slot.fecha))}${slot.usoP90?' · P90 '+slot.duracion+' min · mayor tramo libre '+slot.libresContinuos+' min':''}${slot.exceso?' · EXCESO ESTIMADO +'+slot.exceso+' min':''}${alertasJornadaHtml(slot.fecha)}</div><div class="pred-acciones"><button type="button" class="btn btn-outline" data-ir-dia="${idx}">Ir al día</button><button type="button" class="btn btn-success" data-agendar="${idx}">Agendar en 1 clic</button></div></div>`).join('');
+      if(resultados.length>limiteResultadosPredictivos){const mas=document.createElement('button');mas.className='btn btn-outline';mas.textContent='Ver más fechas';mas.onclick=()=>{const pos=cont.scrollTop;limiteResultadosPredictivos+=5;ejecutarBusquedaPredictiva();cont.scrollTop=pos;};cont.append(mas);}
       cont.querySelectorAll("[data-ir-dia]").forEach(btn=>btn.onclick=()=>previsualizarDiaPredictivo(resultados[Number(btn.dataset.irDia)]));
       cont.querySelectorAll("[data-agendar]").forEach(btn => {
         const slot = resultados[Number(btn.dataset.agendar)];
@@ -7041,7 +7274,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
       const plazo=leerPlazoPredictivo();if(!plazo){alert('Revise el rango de plazos.');ejecutarBusquedaPredictiva();return;}
       const vigentes=buscarPrimerosCuposCompatibles(regla,base,extra,!jos&&override>0&&override!==Number(regla.duracionP75||15)?override:null,120,plazo);
       if(!vigentes.resultados.some(x=>x.fecha===fecha&&x.inicio===inicio&&x.fin===fin)){alert('La sugerencia cambió. Actualice la búsqueda.');ejecutarBusquedaPredictiva();return;}
-      const opcionesJos = jos ? {horarioSolicitado:{inicio,fin}} : {};
+      const opcionesJos = jos ? {horarioSolicitado:{inicio,fin}} : {bloqueElegido:bloque.id};
       const disponibilidadActual = evaluarDisponibilidadDiaMemoria(fecha, regla, duraciones, opcionesJos);
       if (!disponibilidadActual.disponible || disponibilidadActual.inicio !== inicio || disponibilidadActual.fin !== fin) {
         alert("No se pudo agendar porque el cupo ya no está disponible.\n" + (disponibilidadActual.motivo || "Selecciona otra fecha disponible."));
@@ -7050,7 +7283,10 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
       }
 
       if(disponibilidadActual.exceso&&!confirm(`Exceso estimado de ${disponibilidadActual.exceso} minutos. ¿Confirmar excepción?`))return;
-      if(!confirm(`Confirmar ${tipoAudiencia} para ${formatearFechaCL(fecha)}, ${inicio}–${fin}?`))return;
+      const ventana=ventanaFamilia(regla,plazo.modo);
+      const diasBase=Math.round((Date.parse(fecha)-Date.parse(base))/86400000);
+      const avisoFecha=ventana?.fuera?`FUERA DE PLAZO · Día ${diasBase} desde ${formatearFechaCL(base)} (máximo ordinario ${ventana.limite} días).\n`:'';
+      if(!confirm(avisoFecha+`Confirmar ${tipoAudiencia} para ${formatearFechaCL(fecha)}, ${inicio}–${fin}?`))return;
       const ritFormateado = formatearRitVisual(ritRaw).replace(/^RIT\s*/i, "");
       if (!/^[A-Z]-\d+-\d{4}$/.test(ritFormateado)) { alert("Ingrese un RIT válido, por ejemplo O-123-2027."); return; }
       const color = inferirColorAudiencia(tipoAudiencia);
@@ -7060,7 +7296,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
         inicio,
         fin,
         ...datosTipoPAT({tipo:tipoAudiencia,codigoTipoAudiencia:regla.codigo}),
-        ...(pat2Activo()?{patMinEstimados:disponibilidadActual.duracion,codigoTipoAudiencia:regla.codigo||0,patExceso:disponibilidadActual.exceso||0}:{}),
+        ...(pat2Activo()?{patMinEstimados:jos?duracionSeleccionada:disponibilidadActual.duracion,codigoTipoAudiencia:regla.codigo||0,patExceso:disponibilidadActual.exceso||0}:{}),
         color,
         tipoRegistro: 'audiencia',
         creadoPor: currentUser.email,
@@ -7072,12 +7308,16 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
       botones.forEach(btn => { btn.disabled = true; });
       try {
         const nuevoId = agendaRef.push().key;
-        // Cargar el estado antes de la transacción para evitar evaluar una caché vacía.
-        await agendaRef.once('value');
         const firmaActual=firmaOperativa(obtenerCriteriosActivos());
+        // Rechazar cambios de matriz durante la lectura o la transacción.
+        await agendaRef.once('value');
         const resultado = await agendaRef.transaction(datosActuales => {
           const datos = datosActuales || {};
           if(firmaOperativa(obtenerCriteriosActivos())!==firmaActual)return;
+          if(ventana){
+            const vigente=ventanaFamilia(regla,plazo.modo);
+            if(!vigente||diasBase<vigente.dMin||diasBase>vigente.dMax||fecha<fechaLocalISO(new Date()))return;
+          }
           if(Object.values(datos).some(e=>e&&e.fecha===fecha&&e.inicio===inicio&&claveCanonRit(e.rit)===claveCanonRit(ritFormateado)&&normTxt(e.tipo)===normTxt(tipoAudiencia)))return;
           const actual = evaluarDisponibilidadDiaMemoria(fecha, regla, duraciones, { ...opcionesJos, eventos: datos });
           if (!actual.disponible || actual.inicio !== inicio || actual.fin !== fin || (actual.exceso||0)!==(disponibilidadActual.exceso||0)) return;
@@ -7094,7 +7334,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
           `RIT ${ritFormateado}`,
           fecha,
           `${inicio}-${fin}`,
-          `Agendamiento predictivo PAT 2027 en 1 clic "${tipoAudiencia}".`
+          `Agendamiento predictivo PAT 2027 en 1 clic "${tipoAudiencia}".${ventana?` ${ventana.fuera?"Fuera de plazo":"Dentro de plazo"} · base ${base} · día ${diasBase}.`:""}`
         );
 
         if (ritEl) ritEl.value = "";
@@ -7119,6 +7359,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
     // ADMINISTRADOR DE REGLAS DINÁMICAS (SUBPANEL 5 EN AUDITORÍA - SOLO ADMIN)
     // -------------------------------------------------------------------------
     function renderizarPanelCriteriosAdmin() {
+      if(el211("audit-modal").style.display==="flex"&&borradorCriterios&&firmaOperativa(borradorCriterios)!==firmaCriterios)marcar211();
       const cfg = criteriosEdicion();
       renderCatalogoPendientePAT();
       pat29Render();
@@ -7154,6 +7395,9 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
         `).join("");
       }
 
+      for(const [id,v] of cambiosCampos211){
+        const campo=el211(id);if(campo)campo[typeof v==='boolean'?'checked':'value']=v;
+      }
       // Renderizar excepciones manuales de Administración
       const excListEl = document.getElementById('cfg-excepciones-admin-list');
       if (excListEl) {
@@ -7370,7 +7614,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
       const st = document.getElementById('cfg-predict-status');
       if (st) {
         st.style.color = "#fde293";
-        st.textContent = "Tipología PAT 2027 actualizada en pantalla. Presione «Sincronizar Matriz PAT 2027 con Firebase» para publicar al equipo.";
+        st.textContent = "Tipología PAT 2027 actualizada en pantalla. Presione «Publicar cambios» para publicar al equipo.";
       }
     }
 
@@ -7391,7 +7635,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
     function restaurarCriteriosPredictivosDefault() {
       if (!esUsuarioAdmin) return;
       if (!confirm("¿Restaurar todos los parámetros, bloques 1–6 y tipologías a la Matriz Operativa PAT 2027 Oficial?")) return;
-      const historicoCarga=obtenerCriteriosActivos().historicoCarga||{}; criteriosEdicion(); borradorCriterios = {...obtenerCriteriosPredictivosDefault(),historicoCarga};
+      const historicoCarga=obtenerCriteriosActivos().historicoCarga||{}; criteriosEdicion(); cambiosCampos211.clear();borradorCriterios = {...obtenerCriteriosPredictivosDefault(),historicoCarga};
       renderizarPanelCriteriosAdmin();
     }
 
@@ -7450,7 +7694,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
 
       const st = document.getElementById('cfg-predict-status');
       try {
-        const resultado=await criteriosPredictivosRef.transaction(raw=>{if(!esUsuarioAdmin||!currentUser)return; const previo=raw||{}; if(firmaOperativa(normalizarCriteriosPredictivos(raw))!==firmaCriterios)return; return {...previo,...payload,ultimaRevision:{fecha:payload.actualizadoEn,usuario:payload.actualizadoPor,anterior:{reglas:previo.reglas||[],bloquesPat:previo.bloquesPat||[],horizonteSinPlazoDias:previo.horizonteSinPlazoDias||120}}};},undefined,false); if(!resultado.committed)throw Error("Los criterios cambiaron; cierre y vuelva a abrir auditoría antes de editar."); borradorCriterios=null; firmaCriterios=null;
+        const resultado=await criteriosPredictivosRef.transaction(raw=>{if(!esUsuarioAdmin||!currentUser)return; const previo=raw||{}; if(firmaOperativa(normalizarCriteriosPredictivos(raw))!==firmaCriterios)return; return {...previo,...payload,ultimaRevision:{fecha:payload.actualizadoEn,usuario:payload.actualizadoPor,anterior:{reglas:previo.reglas||[],bloquesPat:previo.bloquesPat||[],horizonteSinPlazoDias:previo.horizonteSinPlazoDias||120}}};},undefined,false); if(!resultado.committed)throw Error("Los criterios cambiaron; cierre y vuelva a abrir Administración antes de editar."); borradorCriterios=null; firmaCriterios=null;
         registrarLogAuditoria(
           "EDICION",
           "MATRIZ_PAT_2027",
@@ -7458,6 +7702,8 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
           "-",
           `Actualizada Matriz Operativa PAT 2027 (${payload.reglas.length} tipologías, protección PS/PJO ${pat29Objetivo(pat29Config(payload)).join("/")}, fechas liberadas ${Object.keys(pat29Config(payload).liberadas).join(", ")}, tramo B1-5 ${payload.bloques15LJInicio}-${payload.bloques15LJFin}, B6 ${payload.bloque6LJInicio}-${payload.bloque6LJFin}).`
         );
+        cambiosCampos211.clear();criteriosPredictivosCache=normalizarCriteriosPredictivos(resultado.snapshot.val());
+        renderizarPanelCriteriosAdmin();pendiente211=false;estado211();actualizar211();
         if (st) {
           st.style.color = "#81c995";
           st.textContent = "✔ Matriz PAT 2027 guardada y sincronizada en tiempo real con todo el equipo.";
@@ -7466,7 +7712,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
         console.error("Error guardando criterios PAT 2027:", err);
         if (st) {
           st.style.color = "#f28b82";
-          st.textContent = `✖ Error al guardar en Firebase: ${err && err.message ? err.message : String(err)}`;
+          st.textContent = `Error al publicar: ${err && err.message ? err.message : String(err)}`;
         }
       }
     }
@@ -7802,7 +8048,6 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
     let consultaAuditoria=null, ultimaMetaCarga=null, borradorCriterios=null, firmaCriterios=null;
     function criteriosEdicion(){if(!borradorCriterios){const cfg=obtenerCriteriosActivos();borradorCriterios=JSON.parse(JSON.stringify(cfg));firmaCriterios=firmaOperativa(cfg);}return borradorCriterios;}
     function firmaOperativa(cfg){const {historicoCarga,...rest}=cfg;return JSON.stringify(rest);}
-    const diagnostico={agenda:0,criterios:0,meta:0,audit:0,escrituras:0};
     function detenerAuditoria(){if(consultaAuditoria){consultaAuditoria.off();consultaAuditoria=null;}auditLogsCache=[];}
     function desconectarDatos(){limpiarVistaPreviaPredictiva();detenerAuditoria();for(const r of [agendaRef,metaCargaRef,criteriosPredictivosRef,adminRolesRef])if(r)r.off();ultimaMetaCarga=null;for(const k of Object.keys(diagnostico))diagnostico[k]=0;}
     function limpiarTipoVisual(t){return String(t||'').trim().replace(/^(?:audiencia\s+(?:de\s+)?)+/i,'').trim()||String(t||'');}
@@ -7818,7 +8063,6 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
       el.classList.remove('jm-ref-pulso');if(x){void el.offsetWidth;el.classList.add('jm-ref-pulso');}
     }
     function renderReferencia(){const cfg=obtenerCriteriosActivos(),tipo=document.getElementById('ev-tipo')?.value,rule=cfg.reglas.find(r=>r.id===document.getElementById('pred-tipo-select')?.value);for(const [id,x] of [['ev-referencia',tipo?histCarga({tipo},cfg):null],['pred-referencia',rule&&!esControlDetencion(rule.nombre)?(cfg.historicoCarga?.reglas||{})[rule.id]:null]]){const el=document.getElementById(id);pintarReferencia(el,x);}}
-    function renderDiagnostico(){if(!esUsuarioAdmin)return;const bytes=x=>new TextEncoder().encode(JSON.stringify(x||{})).length;document.getElementById('diagnostico-text').textContent=['Agenda en memoria: '+bytes(eventosCache).toLocaleString('es-CL')+' bytes','Audiencias en memoria: '+Object.keys(eventosCache).length,'Configuración en memoria: '+bytes(criteriosPredictivosCache).toLocaleString('es-CL')+' bytes','Notificaciones agenda: '+diagnostico.agenda,'Notificaciones criterios: '+diagnostico.criterios,'Notificaciones metadata: '+diagnostico.meta,'Notificaciones auditoría: '+diagnostico.audit,'Registros de auditoría solicitados: '+diagnostico.escrituras,'Suscripción auditoría: '+(consultaAuditoria?'activa':'inactiva')].join('\n');}
 </script>
 </body>
 </html>
