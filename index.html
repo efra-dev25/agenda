@@ -8049,7 +8049,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
     function criteriosEdicion(){if(!borradorCriterios){const cfg=obtenerCriteriosActivos();borradorCriterios=JSON.parse(JSON.stringify(cfg));firmaCriterios=firmaOperativa(cfg);}return borradorCriterios;}
     function firmaOperativa(cfg){const {historicoCarga,...rest}=cfg;return JSON.stringify(rest);}
     function detenerAuditoria(){if(consultaAuditoria){consultaAuditoria.off();consultaAuditoria=null;}auditLogsCache=[];}
-    function desconectarDatos(){limpiarVistaPreviaPredictiva();detenerAuditoria();for(const r of [agendaRef,metaCargaRef,criteriosPredictivosRef,adminRolesRef])if(r)r.off();ultimaMetaCarga=null;for(const k of Object.keys(diagnostico))diagnostico[k]=0;}
+    function desconectarDatos(){limpiarVistaPreviaPredictiva();detenerAuditoria();for(const r of [agendaRef,metaCargaRef,criteriosPredictivosRef,adminRolesRef])if(r)r.off();ultimaMetaCarga=null;}
     function limpiarTipoVisual(t){return String(t||'').trim().replace(/^(?:audiencia\s+(?:de\s+)?)+/i,'').trim()||String(t||'');}
     function estadisticasExtra(a){const round=n=>Math.round(n*100)/100;return {mean:round(a.reduce((x,y)=>x+y,0)/a.length),p50:histPercentile(a,.5),min:round(a.reduce((x,y)=>Math.min(x,y),Infinity)),max:round(a.reduce((x,y)=>Math.max(x,y),-Infinity))};}
     function formatoEst(v){return typeof v==='number'&&Number.isFinite(v)?v.toLocaleString('es-CL',{maximumFractionDigits:2}):'—';}
