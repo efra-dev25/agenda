@@ -6,7 +6,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Agenda JG Illapel · PAT 2027 · 2.14.1 | Turnos y Visitas</title>
+  <title>Agenda JG Illapel · PAT 2027 · 2.14.2 | Turnos y Visitas</title>
 
   <!-- FullCalendar v6 -->
   <script>/*!
@@ -2398,7 +2398,7 @@ html:root[data-design=petroleo] .jmRit::before{content:'';display:inline-block;w
 >
   <path d="M18 6 6 18" />
   <path d="m6 6 12 12" />
-</svg></button></div><small id="jmMode"></small><div hidden id="perfilCD"><h4>Agenda 2.14.1</h4><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="switchCD" onchange="cambiarCD(this.checked)">Vista de gestión</label><small>Desactive para ver el encabezado operativo.</small></div><h4>Diseño</h4><button type="button" data-kind="design" data-choice="azul"><i style="background:#205de3"></i>Azul institucional<small>Inter</small></button><button type="button" data-kind="design" data-choice="petroleo"><i style="background:#06867a"></i>Petróleo y marfil<small>Manrope</small></button><button type="button" data-kind="design" data-choice="grafito"><i style="background:#8764e8"></i>Grafito y violeta<small>IBM Plex Sans</small></button><h4>Modo</h4><div class="jmLine"><button type="button" data-kind="mode" data-choice="light">Claro</button><button type="button" data-kind="mode" data-choice="dark">Oscuro</button><button type="button" data-kind="mode" data-choice="system">Sistema</button></div><h4>Densidad</h4><div class="jmLine"><button type="button" data-kind="density" data-choice="compacta">Compacta</button><button type="button" data-kind="density" data-choice="normal">Estándar</button><button type="button" data-kind="density" data-choice="confort">Confort</button></div><p>Tu preferencia se guarda en este navegador.</p><button type="button" hidden id="verifyTV" onclick="verifyAccountTV()">Verificar correo para Turnos</button></section><div id="app-screen">
+</svg></button></div><small id="jmMode"></small><div hidden id="perfilCD"><h4>Agenda 2.14.2</h4><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="switchCD" onchange="cambiarCD(this.checked)">Vista de gestión</label><small>Desactive para ver el encabezado operativo.</small></div><h4>Diseño</h4><button type="button" data-kind="design" data-choice="azul"><i style="background:#205de3"></i>Azul institucional<small>Inter</small></button><button type="button" data-kind="design" data-choice="petroleo"><i style="background:#06867a"></i>Petróleo y marfil<small>Manrope</small></button><button type="button" data-kind="design" data-choice="grafito"><i style="background:#8764e8"></i>Grafito y violeta<small>IBM Plex Sans</small></button><h4>Modo</h4><div class="jmLine"><button type="button" data-kind="mode" data-choice="light">Claro</button><button type="button" data-kind="mode" data-choice="dark">Oscuro</button><button type="button" data-kind="mode" data-choice="system">Sistema</button></div><h4>Densidad</h4><div class="jmLine"><button type="button" data-kind="density" data-choice="compacta">Compacta</button><button type="button" data-kind="density" data-choice="normal">Estándar</button><button type="button" data-kind="density" data-choice="confort">Confort</button></div><p>Tu preferencia se guarda en este navegador.</p><button type="button" hidden id="verifyTV" onclick="verifyAccountTV()">Verificar correo para Turnos</button></section><div id="app-screen">
     <header class="gcal-topbar">
       <div class="gcal-top-left">
         <button type="button" class="icon-circle-btn" onclick="toggleSidebar()" title="Mostrar u ocultar menú lateral">
@@ -4338,7 +4338,7 @@ function informe211(){
             Object.keys(feriadosChileMap).forEach(k => {
               if (k.startsWith(`${anio}-`)) delete feriadosChileMap[k];
             });
-            Object.assign(feriadosChileMap, parsed);actualizar211();
+            Object.assign(feriadosChileMap, parsed);actualizar211();TV.refreshVisits();
             break;
           }
         } catch (err) {
@@ -10108,13 +10108,26 @@ const dt=d=>new Date(d+'T12:00:00'), date=x=>fechaLocalISO(x),add=(d,n)=>{const 
 const safe=x=>String(x).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 const between=(f,l)=>{let r=[];for(let d=f;d<=l&&r.length<370;d=add(d,1))r.push(d);return r};
 let overrides=[],turns=[],range,visible=false,tab='summary',chosen=date(new Date()),editing=-1,proposal=null;
+function visitaSemana(d){
+ const lunes=add(d,-((dt(d).getDay()+6)%7));
+ for(let i=5;i>=0;i--){
+  const f=add(lunes,i),y=+f.slice(0,4);
+  const festivo=aniosFeriadosCargados.has(y)?feriadosChileMap[f]:obtenerRespaldoFeriadosChile(y)[f];
+  if(!festivo)return f
+ }
+ return null
+}
+function fechaVisita(f){return f?day(f)+' '+short(f):'Por confirmar'}
 function get(d){
  const work=![0,6].includes(dt(d).getDay())&&!feriadosChileMap[d],r={work,aud:work?T:'',desk:work?T:'',turn:'',visit:'',cases:[]};
  for(const x of [...turns,...overrides])if(x.f<=d&&x.l>=d){
  if(x.role==='both')r.aud=r.desk=x.name;
  else if(x.role==='case')r.cases.push(x);
  else r[x.role]=x.name}
- if(!r.visit&&day(d)==='Vie'&&work)r.visit=r.aud===r.desk?r.aud:'Por confirmar';
+ if(!r.visit&&d===visitaSemana(d)){
+ const asignado=r.aud===r.desk?r.aud:'Por confirmar';
+ r.visit=(work?asignado||r.turn:r.turn||asignado)||'Por confirmar'
+ }
  r.split=r.aud!==r.desk;
  r.main=r.split?'Aud. '+(r.aud||'—')+' · Desp. '+(r.desk||'—'):(r.aud||r.turn||'Sin turno publicado');
  r.extra=r.cases.map(x=>x.from+'–'+x.to+' · '+x.rit+' · '+x.name);
@@ -10128,27 +10141,29 @@ function render(){
  if(!range||!currentUser)return;trimYears();
  $('tvToggle').setAttribute('aria-expanded',visible);strip.hidden=!visible;if(!visible){strip.replaceChildren();requestAnimationFrame(()=>{mark();calendar?.updateSize()});return}
  const {f,l,v}=range,d=f,r=get(d),mon=add(d,-((dt(d).getDay()+6)%7)),sat=add(mon,5),sun=add(mon,6);
- const days=between(f,l);
+ const days=between(f,l),vis=visitaSemana(mon);
+ const responsable=vis?worker(vis).visit:'Por confirmar';
+ const visitaTexto=responsable+(mReady&&vis?' · '+(get(vis).visit||'Por confirmar'):'');
  let html='<div class="mgTop"><b>Turnos y visitas</b><span>Consulta · '+short(f)+(l===f?'':' – '+short(l))+'</span><button onclick="TV.month()">Cuadro mensual ↗</button><button onclick="TV.yearView()">Anual de funcionarios</button></div>';
  const deniedTV=[...years.values()].some(x=>x.data===false);
  if(mError||deniedTV||noteTV)html+=warnTV();
  if(!mReady){
  if(!mError&&!noteTV)html+='<p>Consultando magistrados…</p>';
- html+='<div class="mgSummary">Funcionario F/S · '+safe(staffWeek(mon))+' &nbsp; / &nbsp; Visita · '+safe(worker(add(mon,4)).visit)+'</div>';
+ html+='<div class="mgSummary">Funcionario F/S · '+safe(staffWeek(mon))+' &nbsp; / &nbsp; Visita · '+fechaVisita(vis)+' · '+safe(visitaTexto)+'</div>';
  strip.innerHTML=html;requestAnimationFrame(()=>{mark();calendar?.updateSize()});return
  }
  if(f===l){
- html+='<div class="mgCards">'+(r.work||r.aud?card('Audiencias',r.aud)+card('Despacho',r.desk):card('Magistrado de turno',r.turn||'Sin publicar'))+card('Turno · '+short(sat)+' y '+short(sun),[...new Set([get(sat).turn||'Sin publicar',get(sun).turn||'Sin publicar'])].join(' / '))+card('Funcionario F/S',staffWeek(mon))+card('Visita · '+short(add(mon,4)),worker(add(mon,4)).visit+' · '+(get(add(mon,4)).visit||'Sin publicar'))+'</div>';
+ html+='<div class="mgCards">'+(r.work||r.aud?card('Audiencias',r.aud)+card('Despacho',r.desk):card('Magistrado de turno',r.turn||'Sin publicar'))+card('Turno · '+short(sat)+' y '+short(sun),[...new Set([get(sat).turn||'Sin publicar',get(sun).turn||'Sin publicar'])].join(' / '))+card('Funcionario F/S',staffWeek(mon))+card('Visita · '+fechaVisita(vis),visitaTexto)+'</div>';
  const specialDay=loadYear(+d.slice(0,4))?.days?.find(z=>z.date===d&&z.kind!=='Fin de semana');
  if(specialDay)html+='<div class="mgSummary">Funcionario de feriado · '+safe(specialDay.sub||specialDay.holder)+'</div>';
  if(r.turn&&r.work)html+='<div class="mgSummary">Turno especial · '+safe(r.turn)+'</div>';
- if(r.visit&&day(d)!=='Vie')html+='<div class="mgSummary">Visita de hoy · '+safe(r.visit)+'</div>';
+ if(r.visit&&d!==vis)html+='<div class="mgSummary">Visita de hoy · '+safe(r.visit)+'</div>';
  html+=r.cases.map(x=>'<div class="mgCase"><b>Audiencia específica</b> '+safe(x.from+'–'+x.to+'   ·   '+x.rit+'   ·   '+x.name)+'</div>').join('');
  }else if(v==='dayGridMonth'){
  html+='<div class="mgSummary">Titular en días hábiles <b>'+safe(T||'Sin configurar')+'</b> · '+days.filter(d=>get(d).turn).length+' días con turno · '+days.filter(d=>get(d).split).length+' con funciones separadas · Pulsa una fecha para ver el detalle.</div>';
  }else{
  html+='<div class="mgWeek">'+days.map(x=>{let p=get(x);return '<button onclick="TV.go(\''+x+'\')" class="'+(p.split||p.cases.length?'marked':'')+'"><small>'+day(x)+' '+x.slice(8)+'</small><b>'+safe(p.main)+'</b><span>'+safe(p.extra.join(' · '))+'</span></button>'}).join('')+'</div>';
- html+='<div class="mgSummary">Funcionario F/S · '+safe(staffWeek(mon))+' &nbsp; / &nbsp; Visita · '+safe(worker(add(mon,4)).visit)+'</div>';
+ html+='<div class="mgSummary">Funcionario F/S · '+safe(staffWeek(mon))+' &nbsp; / &nbsp; Visita · '+fechaVisita(vis)+' · '+safe(visitaTexto)+'</div>';
  if(v==='timeGridWorkWeek')html+='<div class="mgSummary">Fin de semana · '+short(sat)+' '+safe(get(sat).turn||'Sin publicar')+' · '+short(sun)+' '+safe(get(sun).turn||'Sin publicar')+'</div>';
  }
  strip.innerHTML=html;
@@ -10360,7 +10375,7 @@ function yearView(y=+chosen.slice(0,4)){
  annual=y;trimYears();const p=loadYear(y);
  dlg.innerHTML='<div class="tvActions"><strong>Funcionarios y visitas · '+y+'</strong><button onclick="TV.yearView('+(y-1)+')">Anterior</button><button onclick="TV.yearView('+(y+1)+')">Siguiente</button><button onclick="this.closest(\'dialog\').close()">Cerrar</button></div><div id="yrBody"></div>';
  if(!p)$('yrBody').textContent=p===undefined?'Consultando…':p===false?'Sin acceso. Verifique su correo en Diseño y los permisos.':'Sin calendario aprobado para este año.';
- else for(const x of p.weeks){const line=document.createElement('div');line.className='tvRow';for(const v of [short(x.start)+' – '+short(x.end),'Turno F/S · '+x.turn,'Visita · '+x.visit,...p.days.filter(z=>z.date>=x.start&&z.date<=x.end&&(z.kind!=='Fin de semana'||z.sub)).map(z=>short(z.date)+' · '+z.kind+' · '+(z.sub||z.holder))]){const cell=document.createElement('span');cell.textContent=v;line.append(cell)}$('yrBody').append(line)}
+ else for(const x of p.weeks){const line=document.createElement('div');line.className='tvRow';for(const v of [short(x.start)+' – '+short(x.end),'Turno F/S · '+x.turn,'Visita · '+fechaVisita(visitaSemana(x.start))+' · '+x.visit,...p.days.filter(z=>z.date>=x.start&&z.date<=x.end&&(z.kind!=='Fin de semana'||z.sub)).map(z=>short(z.date)+' · '+z.kind+' · '+(z.sub||z.holder))]){const cell=document.createElement('span');cell.textContent=v;line.append(cell)}$('yrBody').append(line)}
  if(!dlg.open)dlg.showModal()
 }
 function template(type){
@@ -10421,7 +10436,7 @@ function publish(){
  const first=proposal[0].f;commit({turns:[...byDate.values()]},'Importación de turnos',()=>{go(first);seleccionarVista('dayGridMonth')})
 }
 function shrink(){$('tab-tv').classList.remove('expanded');const b=$('#noop')||document.querySelector('#staffArea button');if(b)b.textContent='Ampliar'}
-return {retryTV,go,dates,mark,init,manage,month,staff,save,initial:w=>w===frame?.contentWindow&&canEdit()?raw:null,label:()=> 'Calendario compartido',ready:()=>$('staffStatus').textContent='Firebase · v'+staffRevision,failed:e=>$('staffStatus').textContent=e,expand(b){b.textContent=$('tab-tv').classList.toggle('expanded')?'Reducir':'Ampliar'},yearView,template,importFile,publish,pick:(i,n)=>proposal[i].name=n,del,toggle,session,reset,forgetStaff,shrink,open:manage}
+return {refreshVisits(){if(visible)render();if(dlg.open){if(annual!==null)yearView(annual);else if(mReady)month()}},retryTV,go,dates,mark,init,manage,month,staff,save,initial:w=>w===frame?.contentWindow&&canEdit()?raw:null,label:()=> 'Calendario compartido',ready:()=>$('staffStatus').textContent='Firebase · v'+staffRevision,failed:e=>$('staffStatus').textContent=e,expand(b){b.textContent=$('tab-tv').classList.toggle('expanded')?'Reducir':'Ampliar'},yearView,template,importFile,publish,pick:(i,n)=>proposal[i].name=n,del,toggle,session,reset,forgetStaff,shrink,open:manage}
 })();
 </script></body>
 </html>
