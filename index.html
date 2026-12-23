@@ -6,7 +6,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Agenda JG Illapel · PAT 2027 · 2.14 | Turnos y Visitas</title>
+  <title>Agenda JG Illapel · PAT 2027 · 2.14.1 | Turnos y Visitas</title>
 
   <!-- FullCalendar v6 -->
   <script>/*!
@@ -2398,7 +2398,7 @@ html:root[data-design=petroleo] .jmRit::before{content:'';display:inline-block;w
 >
   <path d="M18 6 6 18" />
   <path d="m6 6 12 12" />
-</svg></button></div><small id="jmMode"></small><div hidden id="perfilCD"><h4>Agenda 2.14</h4><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="switchCD" onchange="cambiarCD(this.checked)">Vista de gestión</label><small>Desactive para ver el encabezado operativo.</small></div><h4>Diseño</h4><button type="button" data-kind="design" data-choice="azul"><i style="background:#205de3"></i>Azul institucional<small>Inter</small></button><button type="button" data-kind="design" data-choice="petroleo"><i style="background:#06867a"></i>Petróleo y marfil<small>Manrope</small></button><button type="button" data-kind="design" data-choice="grafito"><i style="background:#8764e8"></i>Grafito y violeta<small>IBM Plex Sans</small></button><h4>Modo</h4><div class="jmLine"><button type="button" data-kind="mode" data-choice="light">Claro</button><button type="button" data-kind="mode" data-choice="dark">Oscuro</button><button type="button" data-kind="mode" data-choice="system">Sistema</button></div><h4>Densidad</h4><div class="jmLine"><button type="button" data-kind="density" data-choice="compacta">Compacta</button><button type="button" data-kind="density" data-choice="normal">Estándar</button><button type="button" data-kind="density" data-choice="confort">Confort</button></div><p>Tu preferencia se guarda en este navegador.</p><button type="button" hidden id="verifyTV" onclick="verifyAccountTV()">Verificar correo para Turnos</button></section><div id="app-screen">
+</svg></button></div><small id="jmMode"></small><div hidden id="perfilCD"><h4>Agenda 2.14.1</h4><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="switchCD" onchange="cambiarCD(this.checked)">Vista de gestión</label><small>Desactive para ver el encabezado operativo.</small></div><h4>Diseño</h4><button type="button" data-kind="design" data-choice="azul"><i style="background:#205de3"></i>Azul institucional<small>Inter</small></button><button type="button" data-kind="design" data-choice="petroleo"><i style="background:#06867a"></i>Petróleo y marfil<small>Manrope</small></button><button type="button" data-kind="design" data-choice="grafito"><i style="background:#8764e8"></i>Grafito y violeta<small>IBM Plex Sans</small></button><h4>Modo</h4><div class="jmLine"><button type="button" data-kind="mode" data-choice="light">Claro</button><button type="button" data-kind="mode" data-choice="dark">Oscuro</button><button type="button" data-kind="mode" data-choice="system">Sistema</button></div><h4>Densidad</h4><div class="jmLine"><button type="button" data-kind="density" data-choice="compacta">Compacta</button><button type="button" data-kind="density" data-choice="normal">Estándar</button><button type="button" data-kind="density" data-choice="confort">Confort</button></div><p>Tu preferencia se guarda en este navegador.</p><button type="button" hidden id="verifyTV" onclick="verifyAccountTV()">Verificar correo para Turnos</button></section><div id="app-screen">
     <header class="gcal-topbar">
       <div class="gcal-top-left">
         <button type="button" class="icon-circle-btn" onclick="toggleSidebar()" title="Mostrar u ocultar menú lateral">
@@ -3714,7 +3714,7 @@ html:root[data-design=petroleo] .jmRit::before{content:'';display:inline-block;w
       const u=currentUser;
       if(!u||u.emailVerified)return;
       if(!confirm('¿Enviar un enlace de verificación a '+u.email+'?'))return;
-      try{await u.sendEmailVerification();alert('Revisa tu correo, abre el enlace y vuelve a iniciar sesión.')}catch(e){alert('No se pudo enviar la verificación. '+e.message)}
+      try{await u.sendEmailVerification();alert('Abre el enlace de tu correo y vuelve a Turnos. Pulsa «Ya verifiqué» o vuelve a iniciar sesión.')}catch(e){alert('No se pudo enviar la verificación. '+e.message)}
     }
     function configurarControlPrivilegios() {
       if (!adminRolesRef || !currentUser) return;
@@ -10130,7 +10130,13 @@ function render(){
  const {f,l,v}=range,d=f,r=get(d),mon=add(d,-((dt(d).getDay()+6)%7)),sat=add(mon,5),sun=add(mon,6);
  const days=between(f,l);
  let html='<div class="mgTop"><b>Turnos y visitas</b><span>Consulta · '+short(f)+(l===f?'':' – '+short(l))+'</span><button onclick="TV.month()">Cuadro mensual ↗</button><button onclick="TV.yearView()">Anual de funcionarios</button></div>';
- if(!mReady)html+='<p>'+safe(mError||'Cargando magistrados…')+'</p>';
+ const deniedTV=[...years.values()].some(x=>x.data===false);
+ if(mError||deniedTV||noteTV)html+=warnTV();
+ if(!mReady){
+ if(!mError&&!noteTV)html+='<p>Consultando magistrados…</p>';
+ html+='<div class="mgSummary">Funcionario F/S · '+safe(staffWeek(mon))+' &nbsp; / &nbsp; Visita · '+safe(worker(add(mon,4)).visit)+'</div>';
+ strip.innerHTML=html;requestAnimationFrame(()=>{mark();calendar?.updateSize()});return
+ }
  if(f===l){
  html+='<div class="mgCards">'+(r.work||r.aud?card('Audiencias',r.aud)+card('Despacho',r.desk):card('Magistrado de turno',r.turn||'Sin publicar'))+card('Turno · '+short(sat)+' y '+short(sun),[...new Set([get(sat).turn||'Sin publicar',get(sun).turn||'Sin publicar'])].join(' / '))+card('Funcionario F/S',staffWeek(mon))+card('Visita · '+short(add(mon,4)),worker(add(mon,4)).visit+' · '+(get(add(mon,4)).visit||'Sin publicar'))+'</div>';
  const specialDay=loadYear(+d.slice(0,4))?.days?.find(z=>z.date===d&&z.kind!=='Fin de semana');
@@ -10174,7 +10180,7 @@ function dates(info){
 }
 function go(d){if(dlg.open)dlg.close();if(cerrarModalAuditoria()===false)return;visible=true;start();seleccionarVista('timeGridDay');seleccionarDiaDesdeMiniCal(d);chosen=d;render()}
 function grid(d){const first=d.slice(0,8)+'01',last=date(new Date(dt(d).getFullYear(),dt(d).getMonth()+1,0,12));return '<div class="mgScroll"><table class="mgTable"><thead><tr><th>Fecha</th><th>Audiencias</th><th>Despacho</th><th>Turno</th><th>Visita / audiencia específica</th></tr></thead><tbody>'+between(first,last).map(x=>{const p=get(x);return '<tr><td><button onclick="TV.go(\''+x+'\')">'+day(x)+' '+short(x)+'</button></td><td>'+safe(p.aud||'—')+'</td><td>'+safe(p.desk||'—')+'</td><td>'+safe(p.turn||'—')+'</td><td>'+safe(p.extra.join(' · ')||'—')+'</td></tr>'}).join('')+'</tbody></table></div>'}
-function month(){dlg.innerHTML='<div class="tvActions"><b>Magistrados · '+chosen.slice(0,7)+' · Solo lectura</b><button onclick="this.closest(\'dialog\').close()">Cerrar</button></div>'+grid(chosen);if(!dlg.open)dlg.showModal()}
+function month(){if(!mReady){alert('Primero confirme el acceso a Magistrados en Turnos.');return}dlg.innerHTML='<div class="tvActions"><b>Magistrados · '+chosen.slice(0,7)+' · Solo lectura</b><button onclick="this.closest(\'dialog\').close()">Cerrar</button></div>'+grid(chosen);if(!dlg.open)dlg.showModal()}
 function manage(){abrirModalAuditoria();cambiarTabAdmin('tab-tv')}
 function init(view='summary',i=-1){
  if(!canEdit()||mSaving)return;staff(false);start();tab=view;editing=i;formRevision=revision;
@@ -10208,11 +10214,37 @@ function unpack(data){
  names=[...new Set([...v.people,...turns.map(x=>x.name),...overrides.map(x=>x.name),'Por confirmar'].filter(Boolean))];
  mReady=true;mError=''
 }
+let checkingTV=false,triedTV=false,noteTV='',badTV=false;
+const institutionalTV=()=>/@pjud[.]cl$/i.test(currentUser?.email||'');
+async function retryTV(){
+ const u=currentUser,t=epoch;
+ if(!u||checkingTV||!institutionalTV())return;
+ checkingTV=triedTV=true;noteTV='Comprobando el acceso…';render();
+ try{
+ await u.reload();if(t!==epoch||u!==currentUser)return;
+ await u.getIdToken(true);if(t!==epoch||u!==currentUser)return;
+ $('verifyTV').hidden=!!u.emailVerified;
+ if(!u.emailVerified){noteTV='Falta verificar el correo institucional. Abra el enlace recibido y pulse «Ya verifiqué».';return}
+ noteTV='';
+ if(!mReady){if(mref)mref.off('value',mcb);mref=mcb=null;mError='';badTV=false;start()}
+ for(const [y,x] of years)if(x.data===false){x.ref.off('value',x.cb);years.delete(y);loadYear(y)}
+ if(dlg.open&&annual!==null)yearView(annual)
+ }catch(e){if(t===epoch)noteTV='No se pudo renovar la sesión. Revise la conexión o salga y vuelva a ingresar.'}
+ finally{if(t===epoch){checkingTV=false;render()}}
+}
+function warnTV(){
+ const unverified=!currentUser.emailVerified;
+ const text=!institutionalTV()?'Se requiere una cuenta institucional @pjud.cl.':noteTV||(unverified?'Verifique su correo institucional para consultar los turnos.':badTV?'La programación tiene un formato incompatible. Avise a Administración.':'Correo verificado. Firebase denegó la lectura de '+[mError?'magistrados':'',[...years.values()].some(x=>x.data===false)?'funcionarios y visitas':''].filter(Boolean).join(' y ')+'. Si persiste, solicite revisar las reglas de Turnos.');
+ return '<div class="mgTop" role="status"><span>'+safe(text)+'</span>'+(!checkingTV&&institutionalTV()?((unverified?'<button onclick="verifyAccountTV()">Enviar enlace de verificación</button>':'')+'<button onclick="TV.retryTV()">'+(unverified?'Ya verifiqué':'Reintentar acceso')+'</button>'):'')+'</div>'
+}
+function autoTV(){
+ if(!triedTV&&institutionalTV()&&typeof currentUser.reload==='function'){triedTV=true;const t=epoch;setTimeout(()=>{if(t===epoch&&visible)retryTV()},150)}
+}
 function start(){
  if(!currentUser||!db||mref)return;
  const token=epoch;
  mref=db.ref('turnos_magistrados');
- const fail=()=>{if(token!==epoch)return;mReady=false;mError='No se pudo leer Magistrados. Revise los permisos y la verificación de correo.';T=A=B='';turns=[];overrides=[];names=[];admin.replaceChildren();report(mError);render()};
+ const fail=(err)=>{if(token!==epoch)return;mReady=false;badTV=!err;mError=badTV?'Formato de Magistrados incompatible.':'Acceso a Magistrados pendiente. Revise Turnos en la agenda.';if(!badTV)autoTV();T=A=B='';turns=[];overrides=[];names=[];admin.replaceChildren();report(mError);render()};
  mcb=s=>{
  if(token!==epoch)return;
  const first=!mReady;
@@ -10230,7 +10262,7 @@ function forgetStaff(){
  if(staffRef)staffRef.off('value',staffCb);staffRef=staffCb=frame=null;raw='';staffRevision=0;busy=false;$('staffHost').replaceChildren();$('staffStatus').textContent='';admin.replaceChildren();proposal=null;shrink()
 }
 function reset(){
- epoch++;forgetStaff();if(mref)mref.off('value',mcb);
+ epoch++;checkingTV=triedTV=badTV=false;noteTV='';forgetStaff();if(mref)mref.off('value',mcb);
  for(const x of years.values())x.ref.off('value',x.cb);years.clear();
  mref=mcb=annual=null;visible=mReady=mSaving=false;mError='';revision=formRevision=0;turns=[];overrides=[];names=[];T=A=B='';
  dlg.close();dlg.replaceChildren();strip.hidden=true;strip.replaceChildren();$('tvToggle').setAttribute('aria-expanded','false');document.querySelectorAll('.mgTag').forEach(x=>x.remove());report('');$('mgAdmin').inert=false
@@ -10240,7 +10272,7 @@ function loadYear(y){
  if(!years.has(y)){
  const ref=db.ref('turnos_visitas/publicados/'+y),x={ref,data:undefined};
  const done=v=>{if(years.get(y)!==x)return;x.data=v;queueMicrotask(()=>{if(years.get(y)!==x)return;render();if(annual===y&&dlg.open)yearView(y)})};
- x.cb=s=>done(s.val());years.set(y,x);ref.on('value',x.cb,()=>done(false))
+ x.cb=s=>done(s.val());years.set(y,x);ref.on('value',x.cb,()=>{if(years.get(y)===x){done(false);autoTV()}})
  }
  return years.get(y).data
 }
@@ -10389,7 +10421,7 @@ function publish(){
  const first=proposal[0].f;commit({turns:[...byDate.values()]},'Importación de turnos',()=>{go(first);seleccionarVista('dayGridMonth')})
 }
 function shrink(){$('tab-tv').classList.remove('expanded');const b=$('#noop')||document.querySelector('#staffArea button');if(b)b.textContent='Ampliar'}
-return {go,dates,mark,init,manage,month,staff,save,initial:w=>w===frame?.contentWindow&&canEdit()?raw:null,label:()=> 'Calendario compartido',ready:()=>$('staffStatus').textContent='Firebase · v'+staffRevision,failed:e=>$('staffStatus').textContent=e,expand(b){b.textContent=$('tab-tv').classList.toggle('expanded')?'Reducir':'Ampliar'},yearView,template,importFile,publish,pick:(i,n)=>proposal[i].name=n,del,toggle,session,reset,forgetStaff,shrink,open:manage}
+return {retryTV,go,dates,mark,init,manage,month,staff,save,initial:w=>w===frame?.contentWindow&&canEdit()?raw:null,label:()=> 'Calendario compartido',ready:()=>$('staffStatus').textContent='Firebase · v'+staffRevision,failed:e=>$('staffStatus').textContent=e,expand(b){b.textContent=$('tab-tv').classList.toggle('expanded')?'Reducir':'Ampliar'},yearView,template,importFile,publish,pick:(i,n)=>proposal[i].name=n,del,toggle,session,reset,forgetStaff,shrink,open:manage}
 })();
 </script></body>
 </html>
