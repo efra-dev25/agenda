@@ -1080,6 +1080,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       color: var(--gcal-text-muted);
       padding: 0 6px;
       line-height: 1.3;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
     }
 
     .legend-list {
@@ -3243,7 +3245,7 @@ html:root[data-design=petroleo] .jmRit::before{content:'';display:inline-block;w
           </label>
           <div class="last-import-tag" id="last-import-info">Última carga: sin registros</div>
 
-          <label class="sidebar-action-btn" title="Compara con el sistema, muestra diferencias y repuebla los días incluidos en el Excel">
+          <label class="sidebar-action-btn" title="Compara el Excel UNIJUD con la agenda, muestra diferencias y repuebla los días incluidos en el archivo">
             <span>🔄 Repoblar / Conciliar Excel</span>
             <input type="file" id="excel-input-repopulate" accept=".xlsx,.xls" style="display:none;" />
           </label>
@@ -5264,17 +5266,19 @@ function detalleCD(f){
     // =========================================================================
     // 7. SINCRONIZACIÓN EN TIEMPO REAL CON FIREBASE
     // =========================================================================
-    function registrarUltimaCargaExcel(fechasDetectadas, origen = "Excel") {
+    function registrarUltimaCargaExcel(fechasDetectadas, origen = "Excel", nombreArchivo = "") {
       if (!fechasDetectadas || !fechasDetectadas.length || !metaCargaRef) return;
       const ordenadas = [...fechasDetectadas].sort();
       const desde = ordenadas[0];
       const hasta = ordenadas[ordenadas.length - 1];
-      return metaCargaRef.set({
+      const actualizadoEn = new Date().toISOString();
+      return metaCargaRef.update({
         desde,
         hasta,
         origen,
         actualizadoPor: currentUser ? currentUser.email : "",
-        actualizadoEn: new Date().toISOString()
+        actualizadoEn,
+        ...(nombreArchivo ? { ultimoArchivoExcel: nombreArchivo, ultimaCargaExcelEn: actualizadoEn } : {})
       });
     }
 
@@ -5284,9 +5288,14 @@ function detalleCD(f){
       if (meta && meta.desde && meta.hasta) {
         const d1 = formatearFechaCL(meta.desde);
         const d2 = formatearFechaCL(meta.hasta);
-        el.textContent = d1 === d2
-          ? `Última carga: ${d1}`
-          : `Última carga: ${d1} al ${d2}`;
+        const periodo = d1 === d2
+          ? `Período de audiencias: ${d1}`
+          : `Período de audiencias: ${d1} al ${d2}`;
+        const fechaCarga = meta.ultimaCargaExcelEn ? new Date(meta.ultimaCargaExcelEn) : null;
+        const fechaCargaTexto = fechaCarga && !Number.isNaN(fechaCarga.getTime())
+          ? fechaCarga.toLocaleString('es-CL')
+          : "no registrada";
+        el.textContent = `${periodo}\nArchivo Excel UNIJUD: ${meta.ultimoArchivoExcel || "no registrado"}\nFecha de carga: ${fechaCargaTexto}`;
         el.title = `Período cargado (${meta.origen || 'Excel'}) por ${meta.actualizadoPor || 'N/D'}`;
       } else {
         const fechas = Object.values(eventosCache)
@@ -6182,7 +6191,7 @@ function detalleCD(f){
         actualizarBarraProgreso('reconcile',95,'Cambios confirmados','Registrando actividad...',false);
         if(!auditLogsRef)throw Error('Bitácora no disponible.');
         await auditLogsRef.push({timestamp:ahora,usuario,accion:'CONCILIACION_EXCEL',rit:'Conciliación selectiva',fechaAudiencia:fechas[0],horaAudiencia:'-',detalle});
-        await registrarUltimaCargaExcel(fechas,'Conciliar y depurar');
+        await registrarUltimaCargaExcel(fechas,'Conciliar y depurar',plan.nombreArchivo);
         alert('Agenda conciliada. Altas: '+altas.length+' · Cambios: '+cambios.length+' · Eliminaciones: '+bajas.length+'.');
       }catch(err){
         alert(confirmado?'La agenda ya se modificó. Verifique la bitácora y los metadatos antes de repetir la operación.':'No se confirmó la conciliación. '+err.message);
@@ -6560,7 +6569,7 @@ function detalleCD(f){
             }
 
             actualizarBarraProgreso('import', 94, 'Registrando auditoría y metadatos...', 'Actualizando bitácora y vista del calendario...', false);
-            registrarUltimaCargaExcel(res.fechasDetectadas, "Importar Excel");
+            await registrarUltimaCargaExcel(res.fechasDetectadas, "Importar Excel", nombreArchivo);
 
             const fDesde = res.fechasDetectadas[0] || "-";
             const fHasta = res.fechasDetectadas[res.fechasDetectadas.length - 1] || "-";
@@ -6701,9 +6710,9 @@ function detalleCD(f){
         <div class="kpi-grid">
           <div class="kpi-card"><div class="num">${textoDetalleSeguro(res.audiencias.length)}</div><div class="lbl">Programadas con horario válido</div></div>
           <div class="kpi-card"><div class="num">${textoDetalleSeguro(coincidentes.length)}</div><div class="lbl">Coincidentes exactas</div></div>
-          <div class="kpi-card"><div class="num" style="color:var(--theme-81c995);">${textoDetalleSeguro(nuevasEnExcel.length)}</div><div class="lbl">Nuevas en Excel</div></div>
+          <div class="kpi-card"><div class="num" style="color:var(--theme-81c995);">${textoDetalleSeguro(nuevasEnExcel.length)}</div><div class="lbl">Nuevas en UNIJUD</div></div>
           <div class="kpi-card"><div class="num" style="color:var(--theme-fdd663);">${textoDetalleSeguro(conDiferencias.length)}</div><div class="lbl">Con cambios (datos de audiencia)</div></div>
-          <div class="kpi-card"><div class="num" style="color:var(--theme-f28b82);">${textoDetalleSeguro(sobrantesEnSistema.length)}</div><div class="lbl">En Sistema pero no en Excel</div></div>
+          <div class="kpi-card"><div class="num" style="color:var(--theme-f28b82);">${textoDetalleSeguro(sobrantesEnSistema.length)}</div><div class="lbl">En Agenda pero no en UNIJUD</div></div>
         </div>
       `;
 
@@ -6711,20 +6720,20 @@ function detalleCD(f){
         html+='<p>Sin otras diferencias entre las audiencias cotejadas.</p>';
       }else if (totalNoCoincidentes === 0) {
         html += `<p style="background:rgba(129,201,149,0.16); color:var(--theme-81c995); padding:0.75rem; border-radius:8px; font-weight:500;">
-          ✔ Conciliación perfecta: Todos los registros del Excel coinciden exactamente con las audiencias pobladas en el sistema.
+          ✔ Conciliación perfecta: Todos los registros del Excel UNIJUD coinciden exactamente con las audiencias pobladas en la agenda.
         </p>`;
       } else {
         html += `<p style="font-size:0.83rem; font-weight:500; color:var(--theme-f28b82);">
-          Se detectaron ${textoDetalleSeguro(totalNoCoincidentes)} registros NO coincidentes entre el Excel y el sistema:
+          Se detectaron ${textoDetalleSeguro(totalNoCoincidentes)} registros NO coincidentes entre Excel UNIJUD y la agenda:
         </p>`;
 
         if (nuevasEnExcel.length > 0) {
           html += `<div class="diff-section">
-            <h4>1. En Excel pero NO en Sistema (${textoDetalleSeguro(nuevasEnExcel.length)}) <span class="badge-new">NUEVAS</span></h4>
+            <h4>1. En Sistema UNIJUD pero no en Agenda (${textoDetalleSeguro(nuevasEnExcel.length)}) <span class="badge-new">NUEVAS</span></h4>
             <table class="diff-table">
               <thead><tr><th>Fecha</th><th>Horario</th><th>RIT</th><th>Audiencia</th><th>Usuario que agendó</th></tr></thead>
               <tbody>
-                ${nuevasEnExcel.map(a => `<tr><td>${textoDetalleSeguro(formatearFechaCL(a.fecha))}</td><td>${textoDetalleSeguro(a.inicio)} - ${textoDetalleSeguro(a.fin)}</td><td>${textoDetalleSeguro(formatearRitVisual(a.rit, a.tipoCausa))}</td><td>${textoDetalleSeguro(a.tipo)}</td><td>No existe en sistema</td></tr>`).join('')}
+                ${nuevasEnExcel.map(a => `<tr><td>${textoDetalleSeguro(formatearFechaCL(a.fecha))}</td><td>${textoDetalleSeguro(a.inicio)} - ${textoDetalleSeguro(a.fin)}</td><td>${textoDetalleSeguro(formatearRitVisual(a.rit, a.tipoCausa))}</td><td>${textoDetalleSeguro(a.tipo)}</td><td>No existe en agenda</td></tr>`).join('')}
               </tbody>
             </table>
           </div>`;
@@ -6734,7 +6743,7 @@ function detalleCD(f){
           html += `<div class="diff-section">
             <h4>2. Mismo RIT/Fecha/Hora pero con diferencias (${textoDetalleSeguro(conDiferencias.length)}) <span class="badge-mod">DIFERENTE</span></h4>
             <table class="diff-table">
-              <thead><tr><th>Fecha / Hora</th><th>RIT</th><th>En Sistema</th><th>En Excel</th><th>Usuario que agendó</th></tr></thead>
+              <thead><tr><th>Fecha / Hora</th><th>RIT</th><th>En Agenda</th><th>En UNIJUD</th><th>Usuario que agendó</th></tr></thead>
               <tbody>
                 ${conDiferencias.map(d => `
                   <tr>
@@ -6752,9 +6761,9 @@ function detalleCD(f){
 
         if (sobrantesEnSistema.length > 0) {
           html += `<div class="diff-section">
-            <h4>3. En Sistema pero NO en Excel Programada (${textoDetalleSeguro(sobrantesEnSistema.length)}) <span class="badge-del">SE CONSERVAN AL SINCRONIZAR O DEPURAR</span></h4>
+            <h4>3. Registradas en Agenda pero no en UNIJUD (revisar aplicación de nomenclaturas) (${textoDetalleSeguro(sobrantesEnSistema.length)}) <span class="badge-del">SE CONSERVAN AL SINCRONIZAR O DEPURAR</span></h4>
             <table class="diff-table">
-              <thead><tr><th>Fecha</th><th>Horario</th><th>RIT</th><th>Audiencia en Sistema</th><th>Usuario que agendó</th></tr></thead>
+              <thead><tr><th>Fecha</th><th>Horario</th><th>RIT</th><th>Audiencia en Agenda</th><th>Usuario que agendó</th></tr></thead>
               <tbody>
                 ${sobrantesEnSistema.map(s => `<tr><td>${textoDetalleSeguro(formatearFechaCL(s.fecha))}</td><td>${textoDetalleSeguro(s.inicio)} - ${textoDetalleSeguro(calcularFinEfectivo(s))}</td><td>${textoDetalleSeguro(formatearRitVisual(s.rit, s.tipoCausa))}</td><td>${textoDetalleSeguro(s.tipo)}</td><td>${textoDetalleSeguro(s.creadoPor || 'No registrado')}</td></tr>`).join('')}
               </tbody>
@@ -6923,7 +6932,7 @@ function detalleCD(f){
 
           // 3. Metadatos, bitácora y refresco único de FullCalendar
           actualizarBarraProgreso('reconcile', 94, 'Paso 3/3: Actualizando bitácora y vista...', 'Renderizando calendario consolidado...', false);
-          registrarUltimaCargaExcel(res.fechasDetectadas, "Repoblar Excel");
+          await registrarUltimaCargaExcel(res.fechasDetectadas, "Repoblar Excel", nombreArchivo);
           registrarLogAuditoria(
             "CONCILIACION_EXCEL",
             `${res.audiencias.length} causas`,
@@ -7014,7 +7023,7 @@ function detalleCD(f){
           }
 
           actualizarBarraProgreso('reconcile', 94, 'Actualizando bitácora y vista...', 'Renderizando calendario actualizado...', false);
-          registrarUltimaCargaExcel([...new Set(res.audiencias.map(a=>a.fecha))].sort(), "Conciliar Excel");
+          await registrarUltimaCargaExcel([...new Set(res.audiencias.map(a=>a.fecha))].sort(), "Conciliar Excel", nombreArchivo);
           registrarLogAuditoria(
             "CONCILIACION_EXCEL",
             `${totalOps} causas`,
