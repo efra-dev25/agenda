@@ -1874,6 +1874,22 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     .diff-table { width: 100%; border-collapse: collapse; font-size: 0.79rem; margin-bottom: 0.8rem; min-width: 520px; }
     .diff-table th, .diff-table td { border: 1px solid var(--gcal-grid-line); padding: 0.42rem 0.55rem; text-align: left; vertical-align: top; }
     .diff-table th { background: var(--theme-282a2c); color: var(--gcal-text); font-weight: 600; position: sticky; top: 0; }
+    .hist-dashboard { margin: 1rem 0; padding: 1rem; border: 1px solid var(--gcal-grid-line); border-radius: 10px; background: var(--theme-131314); }
+    .hist-dashboard-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.8rem; }
+    .hist-dashboard-head h4 { margin: 0; }
+    .hist-chart { display: grid; gap: 0.45rem; margin: 0.75rem 0 1rem; }
+    .hist-chart-row { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(100px, 3fr) 70px; align-items: center; gap: 0.6rem; font-size: 0.78rem; }
+    .hist-chart-select { width: 100%; padding: 0; border: 0; color: inherit; background: transparent; text-align: left; cursor: pointer; font: inherit; }
+    .hist-chart-select:hover .hist-chart-track, .hist-chart-select[aria-pressed="true"] .hist-chart-track { outline: 2px solid var(--gcal-accent); outline-offset: 1px; }
+    .hist-chart-select:focus-visible { outline: 2px solid var(--gcal-accent); outline-offset: 3px; border-radius: 4px; }
+    .hist-chart-label { overflow-wrap: anywhere; }
+    .hist-chart-track { height: 14px; background: var(--theme-282a2c); border-radius: 8px; overflow: hidden; }
+    .hist-chart-bar { height: 100%; background: var(--gcal-accent); border-radius: inherit; }
+    .hist-chart-value { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .hist-detail { margin: 1rem 0; padding: 0.9rem; border: 1px solid var(--gcal-grid-line); border-radius: 8px; }
+    .hist-detail h5 { margin: 0 0 0.5rem; }
+    .hist-print-meta { color: var(--gcal-text-muted); font-size: 0.8rem; }
+    @media (max-width: 620px) { .hist-chart-row { grid-template-columns: minmax(90px, 1fr) minmax(60px, 2fr) 58px; gap: 0.35rem; font-size: 0.7rem; } }
     .badge-new { background: rgba(129, 201, 149, 0.18); color: var(--theme-81c995); padding: 2px 7px; border-radius: 6px; font-weight: 600; font-size: 0.72rem; }
     .badge-mod { background: rgba(253, 214, 99, 0.18); color: var(--theme-fdd663); padding: 2px 7px; border-radius: 6px; font-weight: 600; font-size: 0.72rem; }
     .badge-del { background: rgba(242, 139, 130, 0.18); color: var(--theme-f28b82); padding: 2px 7px; border-radius: 6px; font-weight: 600; font-size: 0.72rem; }
@@ -3257,7 +3273,19 @@ html:root[data-design=petroleo] .jmRit::before{content:'';display:inline-block;w
         <p>Importe el Excel original UNIJUD (estado Realizada, fechas y horas reales de bloque) o el formato Fecha, Tipologia, Duracion_min. Se detectan encabezados automáticamente. Los percentiles históricos no modifican las duraciones operativas del motor predictivo.</p>
         <div class="filter-bar"><div class="fg"><label>Archivo Excel</label><input id="hist-file" type="file" accept=".xlsx,.xls" onchange="histReset()"></div><div class="fg"><label>Año histórico</label><input id="hist-year" type="number" value="2026" min="1900" max="2100" onchange="histReset()"></div><div class="fg"><label>Muestra mínima por tipología</label><input id="hist-min" type="number" value="20" min="1" onchange="histReset()"></div><button id="hist-analyze" class="btn btn-primary" onclick="histAnalyze()">Analizar Excel</button></div>
         <p class="meta-info">Se publican estadísticas por tipología UNIJUD y, cuando la asociación es inequívoca, por regla PAT. Las muestras inferiores al mínimo conservan los valores históricos vigentes. Sin historia aplicable, la carga se marca parcial; no se usan horarios reservados.</p>
-        <p id="hist-status" role="status" class="meta-info"></p><div class="diff-section" style="max-height:350px;overflow:auto"><table class="diff-table"><thead><tr><th>Tipología</th><th>N</th><th>P75 vigente</th><th>P90 vigente</th><th>Promedio</th><th>P50</th><th>P75 histórico</th><th>P90 histórico</th><th>Acción</th></tr></thead><tbody id="hist-body"></tbody></table></div>
+        <p id="hist-status" role="status" class="meta-info"></p>
+        <section id="hist-dashboard" class="hist-dashboard" hidden aria-labelledby="hist-dashboard-title">
+          <div class="hist-dashboard-head"><div><h4 id="hist-dashboard-title">Dashboard de duración por tipología</h4><p id="hist-dashboard-meta" class="hist-print-meta"></p></div><button type="button" class="btn btn-outline" onclick="histPrint()">Imprimir / Guardar PDF</button></div>
+          <div id="hist-kpis" class="kpi-grid"></div>
+          <h5>Promedio de duración por tipología</h5><div id="hist-chart" class="hist-chart"></div>
+          <p class="meta-info">Pulse una barra para ver solo las audiencias de esa tipología, con promedio, P75 y P90. El análisis considera el año seleccionado y los registros válidos de esa tipología.</p>
+          <section id="hist-detail" class="hist-detail" hidden aria-live="polite">
+            <h5 id="hist-detail-title"></h5><p id="hist-detail-meta" class="meta-info"></p><div id="hist-detail-kpis" class="kpi-grid"></div>
+            <div class="diff-section" style="max-height:300px;overflow:auto"><table class="diff-table"><thead><tr><th>Fecha</th><th>Duración (min)</th></tr></thead><tbody id="hist-detail-body"></tbody></table></div>
+          </section>
+          <div class="diff-section" style="max-height:420px;overflow:auto"><table class="diff-table"><thead><tr><th>Tipología</th><th>Promedio (min)</th><th>Muestra (N)</th><th>Mediana (P50)</th><th>Mínimo</th><th>Máximo</th><th>Período</th></tr></thead><tbody id="hist-dashboard-body"></tbody></table></div>
+        </section>
+        <div class="diff-section" style="max-height:350px;overflow:auto"><table class="diff-table"><thead><tr><th>Tipología</th><th>N</th><th>P75 vigente</th><th>P90 vigente</th><th>Promedio</th><th>P50</th><th>P75 histórico</th><th>P90 histórico</th><th>Acción</th></tr></thead><tbody id="hist-body"></tbody></table></div>
         <button id="hist-publish" class="btn btn-warning" disabled onclick="histPublish()">Publicar ponderaciones en matriz</button>
       </div>
 </div></details><details class="adm-fold" ><summary>Normalizar tipologías</summary><div>        <div class="purge-box" style="margin-top:1rem">
@@ -3398,6 +3426,7 @@ html:root[data-design=petroleo] .jmRit::before{content:'';display:inline-block;w
 
     let histPreview = null;
     let histBusy = false;
+    let histDashboardSamples = new Map();
     let auth = null;
     let db = null;
     let agendaRef = null;
@@ -9117,6 +9146,53 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
       document.getElementById('hist-publish').disabled = true;
       document.getElementById('hist-body').replaceChildren();
       document.getElementById('hist-status').textContent = '';
+      document.getElementById('hist-dashboard').hidden = true;
+      document.getElementById('hist-kpis').replaceChildren();
+      document.getElementById('hist-chart').replaceChildren();
+      document.getElementById('hist-dashboard-body').replaceChildren();
+      document.getElementById('hist-detail').hidden = true;
+      document.getElementById('hist-detail-kpis').replaceChildren();
+      document.getElementById('hist-detail-body').replaceChildren();
+      histDashboardSamples=new Map();
+    }
+    function renderHistDashboard(preview, groups) {
+      const dashboard=document.getElementById('hist-dashboard'),kpis=document.getElementById('hist-kpis'),chart=document.getElementById('hist-chart'),body=document.getElementById('hist-dashboard-body');
+      const rows=[...preview.results].sort((a,b)=>b.mean-a.mean||a.name.localeCompare(b.name,'es')),total=rows.reduce((sum,r)=>sum+r.n,0);
+      const average=total?rows.reduce((sum,r)=>sum+r.mean*r.n,0)/total:0;
+      histDashboardSamples=new Map(groups.map(g=>[g.code+'|'+g.key,g.observations]));
+      document.getElementById('hist-dashboard-meta').textContent=`Año ${preview.year} · ${preview.file} · ${preview.format} · ${total} audiencias válidas`;
+      const cards=[['Tipologías analizadas',rows.length],['Audiencias válidas',total],['Promedio general ponderado',`${formatoEst(average)} min`]];
+      kpis.replaceChildren(...cards.map(([label,value])=>{const card=document.createElement('div');card.className='kpi-card';const num=document.createElement('div');num.className='num';num.textContent=value;const caption=document.createElement('div');caption.className='lbl';caption.textContent=label;card.append(num,caption);return card;}));
+      const maxMean=Math.max(1,...rows.map(r=>r.mean));
+      chart.replaceChildren(...rows.map(r=>{const row=document.createElement('button');row.type='button';row.className='hist-chart-row hist-chart-select';row.dataset.histKey=r.code+'|'+r.key;row.setAttribute('aria-label',`Ver detalle de ${r.name}`);row.setAttribute('aria-controls','hist-detail');row.setAttribute('aria-pressed','false');row.addEventListener('click',()=>mostrarHistDetalle(r));const label=document.createElement('span');label.className='hist-chart-label';label.textContent=r.name;const track=document.createElement('div');track.className='hist-chart-track';track.setAttribute('aria-hidden','true');const bar=document.createElement('div');bar.className='hist-chart-bar';bar.style.width=`${Math.max(1,r.mean/maxMean*100)}%`;track.append(bar);const value=document.createElement('span');value.className='hist-chart-value';value.textContent=`${formatoEst(r.mean)} min`;row.append(label,track,value);return row;}));
+      body.replaceChildren(...rows.map(r=>{const tr=document.createElement('tr');for(const value of [r.name,formatoEst(r.mean),r.n,formatoEst(r.p50),formatoEst(r.min),formatoEst(r.max),`${r.desde} a ${r.hasta}`]){const td=document.createElement('td');td.textContent=value;tr.append(td);}return tr;}));
+      dashboard.hidden=false;
+    }
+    function mostrarHistDetalle(result) {
+      const key=result.code+'|'+result.key,samples=histDashboardSamples.get(key)||[],detail=document.getElementById('hist-detail'),kpis=document.getElementById('hist-detail-kpis'),body=document.getElementById('hist-detail-body');
+      document.getElementById('hist-detail-title').textContent=`Detalle: ${result.name}`;
+      document.getElementById('hist-detail-meta').textContent=`Año ${document.getElementById('hist-year').value} · ${samples.length} audiencias válidas · fechas ${result.desde} a ${result.hasta}`;
+      const cards=[['Promedio',`${formatoEst(result.mean)} min`],['P75',`${formatoEst(result.p)} min`],['P90',`${formatoEst(result.q)} min`],['Muestra',result.n]];
+      kpis.replaceChildren(...cards.map(([label,value])=>{const card=document.createElement('div');card.className='kpi-card';const num=document.createElement('div');num.className='num';num.textContent=value;const caption=document.createElement('div');caption.className='lbl';caption.textContent=label;card.append(num,caption);return card;}));
+      body.replaceChildren(...[...samples].sort((a,b)=>a.date.localeCompare(b.date)).map(sample=>{const tr=document.createElement('tr');for(const value of [sample.date,formatoEst(sample.duration)]){const td=document.createElement('td');td.textContent=value;tr.append(td);}return tr;}));
+      document.querySelectorAll('#hist-chart .hist-chart-select').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.histKey===key)));
+      detail.hidden=false;
+      detail.scrollIntoView({behavior:'smooth',block:'nearest'});
+    }
+    function histPrint() {
+      const dashboard=document.getElementById('hist-dashboard');
+      if(dashboard.hidden)return;
+      const report=window.open('','_blank');
+      if(!report){document.getElementById('hist-status').textContent='El navegador bloqueó la ventana de impresión. Permita las ventanas emergentes para este sitio e inténtelo nuevamente.';return;}
+      report.document.open();
+      report.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Duración de audiencias por tipología</title><style>body{font:14px Arial,sans-serif;color:#172c4b;margin:24px}h4{font-size:20px;margin:0}h5{font-size:16px;margin:18px 0 8px}.hist-dashboard{display:block!important}.hist-dashboard-head button{display:none}.hist-print-meta{color:#526783}.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}.kpi-card{border:1px solid #dce5ef;border-radius:8px;padding:10px}.kpi-card .num{font-size:20px;font-weight:bold}.kpi-card .lbl{font-size:12px;color:#526783}.hist-chart{display:grid;gap:6px;margin:10px 0 14px}.hist-chart-row{display:grid;grid-template-columns:190px 1fr 80px;align-items:center;gap:8px;font-size:12px}.hist-chart-select{width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left;font:inherit}.hist-chart-track{height:13px;background:#e9f1ff;border-radius:7px;overflow:hidden}.hist-chart-bar{height:100%;background:#164fd5;border-radius:7px}.hist-chart-value{text-align:right;white-space:nowrap}.hist-detail{margin:12px 0;padding:10px;border:1px solid #cbd5e1;border-radius:8px}.hist-dashboard [hidden]{display:none!important}table{width:100%;border-collapse:collapse;font-size:11px;margin-top:12px}th,td{border:1px solid #cbd5e1;padding:5px;text-align:left}th{background:#e9f1ff}.hist-dashboard .diff-section{max-height:none!important;overflow:visible!important}.meta-info{color:#526783;font-size:12px}@media print{body{margin:12mm}.hist-chart-row{break-inside:avoid}tr{break-inside:avoid}thead{display:table-header-group}}</style></head><body></body></html>');
+      report.document.close();
+      const content=dashboard.cloneNode(true);
+      content.querySelector('button')?.remove();
+      report.document.body.append(content);
+      report.document.title=`Duración de audiencias por tipología · ${document.getElementById('hist-year').value}`;
+      report.focus();
+      report.setTimeout(()=>report.print(),250);
     }
     function histPercentile(values,p) {
       const a = [...values].sort((x,y)=>x-y), i=(a.length-1)*p, j=Math.floor(i);
@@ -9285,7 +9361,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
         const record={t,code,v,f};
         if(block){if(seen.has(block)){duplicates++;if(JSON.stringify(seen.get(block))!==JSON.stringify(record))conflicts.add(block);continue;}seen.set(block,record);}else add(record);
       }
-      function add(r){const key=r.code+'|'+histKey(r.t);if(!groups.has(key))groups.set(key,{name:r.t,code:r.code,key:histKey(r.t),values:[],desde:r.f,hasta:r.f});const g=groups.get(key);g.values.push(r.v);if(r.f<g.desde)g.desde=r.f;if(r.f>g.hasta)g.hasta=r.f;}
+      function add(r){const key=r.code+'|'+histKey(r.t);if(!groups.has(key))groups.set(key,{name:r.t,code:r.code,key:histKey(r.t),values:[],observations:[],desde:r.f,hasta:r.f});const g=groups.get(key);g.values.push(r.v);g.observations.push({date:r.f,duration:r.v});if(r.f<g.desde)g.desde=r.f;if(r.f>g.hasta)g.hasta=r.f;}
       for(const [block,r] of seen)if(!conflicts.has(block))add(r);
       return {format,header:ix+1,groups:[...groups.values()],invalid,outside,excluded,duplicates,conflicts:conflicts.size,total};
     }
@@ -9304,6 +9380,7 @@ function pat2PDF(){const cfg=obtenerCriteriosActivos();const doc=new window.jspd
         const results=parsed.groups.map(g=>{const r=histMatch(g.name,rules,g.code),n=g.values.length; if(r){if(!pool.has(r.id))pool.set(r.id,[]);pool.get(r.id).push(...g.values);}return {name:g.name,code:g.code,key:g.key,n,...estadisticasExtra(g.values),desde:g.desde,hasta:g.hasta,p:histPercentile(g.values,.75),q:histPercentile(g.values,.90),rule:r?.id||'',ruleName:r?.nombre||'Sin regla PAT inequívoca'};});
         const pooled=[...pool].map(([id,a])=>({id,n:a.length,...estadisticasExtra(a),p:histPercentile(a,.75),q:histPercentile(a,.90)}));
         histPreview={results,pooled,year,min,user,file:file.name,format:parsed.format,signature:JSON.stringify({rules,old})};
+        renderHistDashboard(histPreview,parsed.groups);
         const body=document.getElementById('hist-body');for(const r of results){const tr=body.insertRow(),prev=Object.values(old.tipos||{}).find(x=>x.code===r.code&&x.key===r.key);for(const v of [r.name+' ['+(r.code||'sin código')+'] — '+r.ruleName,r.n,prev?.p??'—',prev?.q??'—',r.mean,r.p50,r.p,r.q,r.n>=min?'Actualizar':'Referencia de muestra reducida'])tr.insertCell().textContent=v;}
         status.textContent=`${parsed.format} | Hoja ${sheet}, encabezado fila ${parsed.header}. Registros: ${parsed.total}; válidos: ${results.reduce((s,r)=>s+r.n,0)}; excluidos por estado: ${parsed.excluded}; inválidos: ${parsed.invalid}; fuera del año: ${parsed.outside}; duplicados: ${parsed.duplicates}; bloques conflictivos excluidos: ${parsed.conflicts}. Tipologías: ${results.length}; aptas: ${results.filter(r=>r.n>=min).length}. Reglas agrupadas aptas: ${pooled.filter(r=>r.n>=min).length}.`;
         document.getElementById('hist-publish').disabled=!results.length;
