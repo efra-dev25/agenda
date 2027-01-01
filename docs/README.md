@@ -7,10 +7,11 @@ Esta carpeta reúne la documentación técnica y operativa de **Agenda de Audien
 - [Arquitectura](ARQUITECTURA.md): componentes y relaciones técnicas conocidas.
 - [Inventario funcional](INVENTARIO_FUNCIONAL.md): funcionalidades identificadas y aspectos pendientes de comprobación.
 - [Auditoría funcional estática](AUDITORIA_FUNCIONAL.md): hallazgos de lectura del código de producción, sin modificaciones.
+- [Auditoría de importación y conciliación Excel](AUDITORIA_IMPORTACION_EXCEL.md): análisis estático de lectura, validación, duplicados, conciliación, depuración y escritura por lotes.
 - [Firebase](FIREBASE.md): servicios Firebase utilizados y configuración que debe documentarse.
 - [Modelo de datos](BASE_DATOS.md): nodos de Realtime Database identificados.
 - [Seguridad](SEGURIDAD.md): controles conocidos y verificaciones pendientes.
-- [Importación Excel](IMPORTACION_EXCEL.md): descripción inicial del proceso de carga.
+- [Importación Excel](IMPORTACION_EXCEL.md): descripción técnica del proceso de carga y sus límites conocidos.
 - [Instalación y desarrollo](INSTALACION.md): preparación y ejecución local.
 - [Despliegue](DESPLIEGUE.md): publicación y actualización.
 - [Respaldo y recuperación](RESPALDO_RECUPERACION.md): criterios operativos para proteger los datos.
@@ -29,4 +30,4 @@ No se deben incorporar credenciales, tokens, claves privadas, datos personales r
 
 ## Estado
 
-Esta primera versión establece la estructura documental. Los detalles de implementación, reglas de seguridad, esquema completo de datos y procedimientos de operación deben completarse mediante revisión técnica y pruebas.
+La documentación se completa progresivamente mediante inspección estática del código y, cuando exista un entorno aislado, pruebas controladas. Los informes estáticos no certifican por sí solos el comportamiento en producción ni la seguridad de Firebase. El código operativo de `main` debe permanecer intacto durante esta etapa.
