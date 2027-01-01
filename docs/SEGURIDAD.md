@@ -41,6 +41,12 @@ Ante un incidente:
 
 No utilizar datos reales de audiencias, usuarios o causas en ejemplos, capturas públicas, documentación de desarrollo ni pruebas compartidas.
 
-## 6. Pendiente de aprobación
+## 6. Hallazgos de la lectura estática del código
+
+La auditoría funcional estática del `index.html` identificó controles administrativos en JavaScript que consultan `agenda_config/administradores` y condicionan la visibilidad/ejecución de acciones en la interfaz. Esto no acredita autorización en el servidor. También se identificaron operaciones sensibles de importación por lotes, conciliación/repoblación, depuración, administración de usuarios y cambios de criterios. Las reglas reales de Realtime Database no fueron inspeccionadas; por tanto, no es posible concluir que estas operaciones estén protegidas correctamente.
+
+La revisión detallada se encuentra en [Auditoría funcional estática](AUDITORIA_FUNCIONAL.md).
+
+## 7. Pendiente de aprobación
 
 Este documento debe actualizarse después de revisar las reglas efectivamente desplegadas en Firebase y ejecutar pruebas de acceso autorizado y no autorizado.
