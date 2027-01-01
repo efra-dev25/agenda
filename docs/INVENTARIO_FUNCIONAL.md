@@ -41,6 +41,21 @@ Para cada funcionalidad se documentará:
 7. Mensajes de error y recuperación.
 8. Evidencia de prueba.
 
+## Funcionalidades adicionales verificadas mediante lectura estática
+
+La lectura del código identificó, además de la agenda básica:
+
+- Administración de roles y panel de auditoría.
+- Bloqueos y reservas de Jefatura.
+- Importación Excel UNIJUD en dos flujos: agregar nuevas y conciliar/repoblar.
+- Programación predictiva y administración de criterios.
+- Cálculo de plazos procesales.
+- Reportes PDF, exportación Excel y análisis de tiempos/sobrecarga.
+- Gestión auxiliar de turnos de magistrados y turnos de visitas.
+- Carga de feriados de Chile.
+
+La descripción técnica, rutas identificadas y límites de esta lectura constan en [Auditoría funcional estática](AUDITORIA_FUNCIONAL.md). La identificación de funciones no equivale a pruebas de funcionamiento ni a validación de permisos.
+
 ## Pendiente
 
-Realizar un recorrido completo de la interfaz y contrastar cada función con el código de `index.html`. No se deben dar por existentes operaciones que no hayan sido comprobadas.
+Completar pruebas controladas de cada flujo y revisar las reglas efectivamente desplegadas de Firebase. No se deben dar por acreditadas las restricciones de acceso solo por existir controles en la interfaz.
