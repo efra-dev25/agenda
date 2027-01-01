@@ -8,8 +8,9 @@ Esta carpeta reúne la documentación técnica y operativa de **Agenda de Audien
 - [Inventario funcional](INVENTARIO_FUNCIONAL.md): funcionalidades identificadas y aspectos pendientes de comprobación.
 - [Auditoría funcional estática](AUDITORIA_FUNCIONAL.md): hallazgos de lectura del código de producción, sin modificaciones.
 - [Auditoría de importación y conciliación Excel](AUDITORIA_IMPORTACION_EXCEL.md): análisis estático de lectura, validación, duplicados, conciliación, depuración y escritura por lotes.
+- [Auditoría del modelo de datos y reglas de negocio](AUDITORIA_MODELO_DATOS_REGLAS.md): rutas, campos observados, operaciones CRUD, reglas PAT/JOS/RPA y riesgos de consistencia.
 - [Firebase](FIREBASE.md): servicios Firebase utilizados y configuración que debe documentarse.
-- [Modelo de datos](BASE_DATOS.md): nodos de Realtime Database identificados.
+- [Modelo de datos](BASE_DATOS.md): nodos de Realtime Database identificados y diccionario parcial.
 - [Seguridad](SEGURIDAD.md): controles conocidos y verificaciones pendientes.
 - [Importación Excel](IMPORTACION_EXCEL.md): descripción técnica del proceso de carga y sus límites conocidos.
 - [Instalación y desarrollo](INSTALACION.md): preparación y ejecución local.
