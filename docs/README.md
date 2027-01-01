@@ -6,6 +6,7 @@ Esta carpeta reúne la documentación técnica y operativa de **Agenda de Audien
 
 - [Arquitectura](ARQUITECTURA.md): componentes y relaciones técnicas conocidas.
 - [Inventario funcional](INVENTARIO_FUNCIONAL.md): funcionalidades identificadas y aspectos pendientes de comprobación.
+- [Auditoría funcional estática](AUDITORIA_FUNCIONAL.md): hallazgos de lectura del código de producción, sin modificaciones.
 - [Firebase](FIREBASE.md): servicios Firebase utilizados y configuración que debe documentarse.
 - [Modelo de datos](BASE_DATOS.md): nodos de Realtime Database identificados.
 - [Seguridad](SEGURIDAD.md): controles conocidos y verificaciones pendientes.
